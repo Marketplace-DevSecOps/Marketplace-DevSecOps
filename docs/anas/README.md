@@ -1,5 +1,7 @@
 # Documentation mobile et messagerie — Anas
 
+Mise à jour du 29 novembre 2026 : la [session mobile](session-mobile.md) raccorde connexion, SecureStore, restauration, rotation, reprise GET contrôlée et déconnexion. Les tests de logique utilisent des doubles ; la révocation serveur et le stockage sur appareil ne sont pas validés. Les constats initiaux ci-dessous restent historiques.
+
 Étape client REST : le [client API mobile](client-api-mobile.md) ajoute Axios, les six services, les schémas de réponse et le mode mock explicite. Ce relevé contient les commandes, les résultats de tests et les contraintes réseau du poste ; les contrats ci-dessous restent inchangés.
 
 Mise à jour du socle : l’application `mobile/` existe désormais. Le [relevé du socle mobile](socle-mobile.md) décrit son périmètre, ses versions et les vérifications réellement exécutées. Les constats ci-dessous décrivent la révision documentaire initiale et restent historiques pour la présence du mobile. Les contrats métier demeurent des propositions à intégrer.

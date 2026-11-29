@@ -1,5 +1,7 @@
 # Client API mobile — configuration et preuves
 
+Complément du 29 novembre 2026 : la [session mobile](session-mobile.md) est maintenant raccordée. Ce document conserve les résultats historiques de l’étape REST ; les règles de reprise et de session ci-dessous sont mises à jour.
+
 Étape du 25 novembre 2026, après le socle au commit 6939a03. Périmètre : mobile et documentation Anas. Le routeur backend monte toujours uniquement GET /api/v1/health ; les endpoints métier ci-dessous restent des cibles documentaires, non des fonctionnalités serveur disponibles.
 
 ## Organisation et contrats
@@ -48,7 +50,7 @@ Modifier uniquement les variables publiques nécessaires dans mobile/.env, puis 
 
 En livraison, HTTPS est requis même si l’exception HTTP est renseignée. Le client ne désactive aucune vérification TLS et ne modifie pas les politiques natives de cleartext/ATS. L’acceptation d’une URL locale par JavaScript ne prouve pas son accessibilité ni son autorisation par la plateforme.
 
-La validation est paresseuse : sans URL réelle, les écrans provisoires peuvent s’afficher, mais le premier appel getApiServices échoue avec configuration. Il ne bascule pas en mock.
+La validation reste paresseuse au chargement des modules. Le fournisseur de session initialise désormais le runtime au démarrage : sans URL réelle valide, il affiche une erreur de configuration et ferme les vues privées. Il ne bascule pas en mock.
 
 ## Réseau selon la plateforme
 
@@ -103,7 +105,7 @@ Chaque opération accepte { signal } avec AbortController. Le délai Axios et un
 
 Retry-After est accepté en secondes entières et, par robustesse HTTP, en date IMF-fixdate. Sur 429/5xx avec délai valide, retryAt conserve l’échéance. retryDelayMs(error) fournit le délai restant. Une nouvelle demande explicite sur la même méthode et le même chemin est rejetée localement jusqu’à l’échéance ; les autres routes restent disponibles. Cette indication en mémoire est bornée à 100 routes, sans garantie de quota ni persistance. Les dates HTTP reposent sur l’horloge du poste ; préférer les secondes prévues au contrat pour limiter le décalage d’horloge.
 
-Il n’y a aucune nouvelle tentative automatique, y compris après 401, 429 ou 5xx. Aucun ordonnanceur ne rejoue une requête après le délai. L’inscription, le login, le refresh et les PATCH ne sont jamais relancés implicitement. Même l’envoi idempotent d’un message reste une action explicite avec la même clé fournie par l’appelant.
+Le runtime de session autorise désormais une seule reprise d’une lecture GET privée après 401, derrière un renouvellement partagé réussi. Il n’y a aucune reprise automatique après 429/5xx, ni pour l’inscription, le login, le refresh, les PATCH ou les autres mutations. Aucun ordonnanceur ne rejoue une requête après le délai. L’envoi idempotent d’un message reste explicite avec la même clé fournie par l’appelant.
 
 Les statuts de succès attendus sont vérifiés avant le DTO : inscription 201, logout 204 vide, lectures/login/refresh/profil 200, création/retrouvaille de conversation et envoi/doublon de message 201 ou 200. Aucun succès local n’est créé en mode réel.
 
@@ -119,9 +121,9 @@ L’URL réelle est ignorée. Tous les écrans affichent MODE MOCK — DONNÉES 
 
 Compte exclusivement fictif : acheteur@example.invalid ; mot de passe de simulation Mock-passphrase-2026! Les nouvelles inscriptions mock doivent employer ce même mot de passe fixe ; aucun mot de passe fourni n’est conservé. Le domaine example.invalid, les noms, annonces et messages ne correspondent à personne.
 
-Chaque createServices en mode mock crée son propre état en mémoire. IDs, ordre initial et réponses sont reproductibles ; pas d’aléa, réseau ou stockage persistant. Le mock couvre lectures/filtrage/pagination, inscription, login, rotation simulée, logout, profil, conversations et messages avec idempotence de clé. Les curseurs mock sont opaques et propres à la simulation, jamais destinés au serveur réel. Les tokens préfixés mock- et leurs dates fixes de 2030 sont des marqueurs fictifs, sans valeur d’authentification ni simulation fidèle des délais d’expiration.
+Chaque createServices isolé en mode mock crée son propre état en mémoire. Le runtime de session partage explicitement un même adaptateur entre auth et services privés. IDs, ordre initial et réponses sont reproductibles ; pas d’aléa ni de réseau, et le registre serveur simulé n’est pas persisté. Le mock couvre lectures/filtrage/pagination, inscription, login, rotation simulée, logout, profil, conversations et messages avec idempotence de clé. Les curseurs mock sont opaques et propres à la simulation, jamais destinés au serveur réel. Les tokens préfixés mock- et leurs dates fixes de 2030 sont des marqueurs fictifs, sans valeur d’authentification ni simulation fidèle des délais d’expiration.
 
-Les états de simulation disparaissent au rechargement. Les quotas, PostgreSQL, transactions concurrentes, TLS, cookies Web, Socket.IO et comportement natif ne sont pas validés par ce mock.
+Le registre serveur simulé disparaît au redémarrage du runtime. Le refresh mobile reste stocké via SecureStore jusqu’à son effacement ; après redémarrage, le mock peut le refuser puisqu’il ne conserve pas les familles. Ce comportement ne valide pas une restauration native réelle. Les quotas, PostgreSQL, transactions concurrentes, TLS, cookies Web, Socket.IO et comportement natif ne sont pas validés par ce mock.
 
 ## Utilisation et limites d’intégration
 
@@ -144,9 +146,9 @@ try {
 // Au nettoyage de l’écran : controller.abort().
 ~~~
 
-Les futurs appels privés utiliseront createServices(readApiConfig(), { accessToken: getterEnMemoire }). Le Bearer n’est ajouté qu’aux routes privées ; les routes publiques et auth n’en reçoivent pas. Le refresh demeure un corps d’authentification explicite. Aucun token n’est lu depuis une variable publique.
+Les appels privés de l’application passent par getApiServices(), raccordé au contrôleur de session par sessionRuntime.ts. Le Bearer n’est ajouté qu’aux routes privées. Les routes publiques et auth n’en reçoivent pas. Le refresh demeure un corps d’authentification explicite ; aucun token n’est lu depuis une variable publique. createServices reste injectable pour les tests.
 
-SessionProvider et services/session.ts restent anonymes dans le socle. Cette étape ne réalise pas SecureStore, la restauration/rotation coordonnée de session, le nettoyage multi-compte ni les formulaires ou listes métier. Les écrans restent provisoires ; la couche de services est disponible pour leur prochaine intégration. Les tests injectent les jetons fictifs uniquement dans leurs propres bundles.
+SessionProvider observe désormais le contrôleur de session, sans exposer les jetons au contexte React. Le formulaire de connexion et la déconnexion l’utilisent ; les listes métier et l’inscription restent provisoires. Voir le [relevé de session](session-mobile.md) pour la persistance, les courses A/B, les tests et les limites natives.
 
 ## Vérifications
 

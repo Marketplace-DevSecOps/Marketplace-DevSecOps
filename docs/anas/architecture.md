@@ -1,6 +1,6 @@
 # Architecture prévue du mobile et de la messagerie
 
-Le [client REST mobile](client-api-mobile.md) est désormais implémenté dans les services et schémas de mobile/src. Le mode réel reste distinct du mock, et les écrans ainsi que l’orchestration de session restent à intégrer.
+Le [client REST mobile](client-api-mobile.md) et la [session mobile](session-mobile.md) sont implémentés dans mobile/src. La connexion et la déconnexion sont raccordées ; les autres parcours métier restent provisoires. Le contrôleur conserve l’accès en mémoire, sérialise SecureStore et invalide les anciennes générations. Les preuves sont unitaires et simulées ; l’intégration serveur et les plateformes natives restent à valider.
 
 Mise à jour : le [socle mobile](socle-mobile.md) réalise désormais les dispositions, les routes provisoires et les états communs dans `mobile/`. Son README précise le regroupement des routes privées sous `(authenticated)`. Les services métier et les flux décrits ci-dessous restent prévisionnels.
 

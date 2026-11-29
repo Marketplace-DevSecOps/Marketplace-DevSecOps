@@ -1,5 +1,7 @@
 # Matrice de suivi mobile et messagerie
 
+Étape session du 29 novembre 2026 : MOB-02, la fermeture des routes de MOB-03 et la séparation A/B de MOB-07 disposent maintenant de tests de logique et de navigation en simulation, détaillés dans [session-mobile.md](session-mobile.md). La validation de la révocation réelle, du stockage Android/iOS et des parcours complets reste à obtenir. La matrice initiale est conservée comme historique.
+
 Étape client REST : les transports, validations et services ont des [preuves unitaires et en simulation](client-api-mobile.md). Ils ne valident pas les routes métier réelles, les fonctionnalités d’écran complètes, SecureStore ou Socket.IO. Les états initiaux de la matrice ci-dessous restent historiques.
 
 Mise à jour : le [socle mobile](socle-mobile.md) apporte une réalisation partielle de MOB-03, MOB-08 et MOB-09. Les preuves limitées à cette étape sont consignées dans ce relevé ; elles ne valident pas les scénarios métier complets de la matrice initiale ci-dessous. MOB-01/MOB-02, les données du catalogue/profil et MSG-01 à MSG-06 restent à implémenter.

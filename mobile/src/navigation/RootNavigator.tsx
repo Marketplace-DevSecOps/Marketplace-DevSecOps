@@ -14,7 +14,7 @@ export function RootNavigator() {
   return (
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="(public)" options={{ headerShown: false }} />
-      <Stack.Protected guard={state.status === 'authenticated'} redirectTo="/login">
+      <Stack.Protected guard={state.status === 'authenticated' || state.status === 'refreshing'} redirectTo="/login">
         <Stack.Screen name="(authenticated)" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Screen name="+not-found" options={{ title: 'Page introuvable' }} />

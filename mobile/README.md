@@ -1,14 +1,12 @@
-# Secure Marketplace — socle mobile
+# Secure Marketplace — mobile
 
-La couche [client API mobile](../docs/anas/client-api-mobile.md) est maintenant disponible : Axios centralisé, services auth/users/products/categories/conversations/messages, schémas Zod et mode mock explicite. Les écrans restent provisoires et la session du socle reste anonyme. Le raccordement de ces écrans et de SecureStore sera une étape distincte.
+Application Expo / React Native en TypeScript avec Expo Router. Le [client REST](../docs/anas/client-api-mobile.md) et la [gestion de session](../docs/anas/session-mobile.md) sont raccordés au formulaire de connexion et à la déconnexion. Le catalogue, l'inscription, la modification du profil et la messagerie restent des écrans provisoires.
 
-Pour la configuration réseau, copier .env.example vers .env depuis mobile/, puis consulter le relevé lié ci-dessus. Le mode réel est la valeur par défaut et ne bascule jamais sur les fixtures ; EXPO_PUBLIC_API_MODE=mock sélectionne uniquement la simulation fictive, avec une mention visible sur chaque écran.
-
-Étape du 25 novembre 2026. Application Expo / React Native en TypeScript avec Expo Router. Les écrans sont provisoires et identifiés comme tels dans l’interface. Aucun formulaire métier, appel API, stockage de jeton ou transport Socket.IO n’est encore connecté.
+Les vérifications ont été effectuées sur la révision locale `7271595`, dont le backend montait uniquement health. Au moment de la publication, `develop` avait reçu les routes d'authentification et un contrat différent : l'alignement mobile sur `expiresIn`, la réponse refresh sans utilisateur et les champs utilisateur supplémentaires reste à effectuer. Voir le [relevé de session](../docs/anas/session-mobile.md). Le mode réel refuse une réponse incompatible et ne remplace jamais un échec par un succès fictif.
 
 ## Installation et commandes
 
-Utiliser Node 24 LTS (au moins 24.3) et npm, comme le backend. Depuis `mobile/` :
+Depuis `mobile/`, utiliser Node 24 LTS (au moins 24.3) et npm avec le lockfile du dossier :
 
 ```sh
 npm ci
@@ -17,45 +15,45 @@ npm test
 npm start
 ```
 
-`npm run web` ouvre la version navigateur de contrôle. `npm run android` demande un appareil ou un émulateur avec Expo Go compatible SDK 58. `npm run ios` nécessite un simulateur iOS sur macOS ; il ne fonctionne pas sur cet hôte Windows. Sur téléphone, utiliser le QR code du serveur avec une version compatible d’Expo Go et un accès réseau au poste. Une application de développement native pourra être préparée ultérieurement si nécessaire.
+Depuis la racine du dépôt, utiliser `npm --prefix mobile test` ou entrer d'abord dans `mobile/`. La racine n'a pas de package.json.
 
-`npm run export:web` vérifie le bundle Web et produit `dist/`, ignoré par Git. `npm run test:watch` sert au développement. Ces commandes ne constituent pas un test sur appareil.
+Copier `.env.example` vers `.env` puis renseigner les variables publiques selon la [configuration réseau](../docs/anas/client-api-mobile.md). En réel, l'URL de l'API est obligatoire. Pour la démonstration fictive explicite : `EXPO_PUBLIC_API_MODE=mock`. Aucun secret ni jeton ne doit figurer dans ces variables.
+
+Le compte fictif est `acheteur@example.invalid`, avec `Mock-passphrase-2026!`. La mention du mode mock reste visible. Son registre en mémoire disparaît au redémarrage : un ancien refresh mock peut alors être refusé et nécessite une nouvelle connexion.
+
+## Session et plateformes
+
+Le jeton d'accès reste uniquement en mémoire. Le refresh est enregistré dans `expo-secure-store` sur Android/iOS. Le profil n'est pas persisté. La restauration nécessite une réponse de renouvellement valide et la réussite de l'écriture de la nouvelle preuve avant d'ouvrir les vues privées.
+
+Les renouvellements concurrents sont partagés. Seule une lecture GET privée peut être retentée une fois après un 401 et un renouvellement réussi. Aucun formulaire ni envoi de message n'est rejoué automatiquement. La déconnexion masque immédiatement les données privées, invalide les anciennes requêtes et tente l'effacement ainsi que la révocation. L'interface signale une révocation ou un effacement non confirmé.
+
+SecureStore n'offre pas d'implémentation Web dans le SDK retenu. Sur navigateur, la préparation de session affiche une erreur contrôlée : aucun repli vers localStorage/AsyncStorage, aucune session Web authentifiée. `npm run web` reste un contrôle de démarrage ; `npm run export:web` contrôle la compilation, sans valider une authentification native.
+
+`npm run android` demande un appareil ou émulateur avec une version d'Expo Go compatible SDK 58. `npm run ios` demande un simulateur sur macOS ; cet hôte est Windows. Sur téléphone, le serveur API doit être accessible depuis le réseau du téléphone ; le tunnel Metro ne publie pas l'API. La documentation réseau détaille localhost, l'émulateur Android et l'adresse LAN.
+
+Aucun test sur appareil, émulateur ni de révocation sur serveur réel n'est attesté. Les preuves et limites de cette étape sont dans le [relevé session](../docs/anas/session-mobile.md).
 
 ## Organisation
 
 | Emplacement | Rôle |
 |---|---|
-| `app/_layout.tsx` | Safe area, barre de statut, fournisseur de session et navigation racine. |
-| `app/(public)/` | Catalogue `/`, `/login`, `/register`, `/products/[id]`. |
-| `app/(authenticated)/` | `/profile`, `/conversations`, `/conversations/[id]`. |
-| `app/+not-found.tsx` | Destination inconnue et retour au catalogue. |
-| `src/navigation/` | Garde de session et validation des identifiants de route. |
-| `src/features/auth/` | État de préparation de session, erreur et nouvelle tentative. |
-| `src/services/session.ts` | Interface de service indépendante des écrans ; adaptateur actuel toujours anonyme. |
-| `src/components/` | Mise en page, texte, actions, chargement, erreur, état vide et nouvelle tentative. |
-| `src/theme/` | Couleurs, espacements et apparence des navigateurs. |
-| `src/tests/` | Tests Jest Expo et React Native Testing Library ; aucun test dans les routes. |
+| `app/` | Groupes publics et authentifiés, connexion et destinations provisoires. |
+| `src/features/auth/` | Abonnement React au contrôleur, actions de session et premier plan. |
+| `src/navigation/` | Garde commune et validation des identifiants de route. |
+| `src/services/sessionController.ts` | Cycle de session, générations, rotation et nettoyage privé. |
+| `src/services/secureStorage.ts` | Persistance native du refresh, erreurs sans détail sensible. |
+| `src/services/sessionRuntime.ts` | Instance de session et services partagés ; même registre mock. |
+| `src/services/http.ts` | Axios, annulation, erreurs, validation et unique reprise GET admissible. |
+| `src/services/` et `src/schemas/` | Services typés et schémas des entrées/réponses. |
+| `src/components/` et `src/theme/` | Présentation commune, états accessibles et avis de session. |
+| `src/tests/` | Jest Expo, tests de contrôleur, transport, stockage simulé et navigation. |
 
-La garde `Stack.Protected` couvre tout le groupe authentifié et redirige vers `/login`. Aucun écran privé n’est monté pendant la préparation ou après une erreur de session. Le service actuel renvoie toujours `null`, sans session fictive ni bouton de contournement. Son remplacement par un service validant réellement une session serveur est nécessaire avant d’ouvrir les écrans privés. Les sessions injectées dans les tests sont uniquement des doubles.
+Les futurs caches et clients Socket.IO devront enregistrer leur nettoyage via `registerPrivateCleanup`. La messagerie et son transport ne sont pas encore intégrés.
 
-Les identifiants de produit et de conversation doivent avoir la forme UUID. Cette validation de forme ne prouve ni l’existence de l’objet ni son autorisation. Le contrôle des permissions restera dans les services serveur.
+Le thème, les safe areas, les actions d'au moins 48 points et les labels accessibles sont conservés. La vérification avec lecteur d'écran et grande police sur appareil reste à effectuer.
 
-Le catalogue reste public, conformément au cadrage. Les écrans privés sont regroupés dans `(authenticated)` plutôt que répartis dans `(main)` et une route racine : cela applique une garde commune, sans modifier leurs URL. Aucun schéma personnalisé ni domaine de liens universels n’est enregistré à cette étape ; ces choix restent à convenir avec l’équipe.
+## Versions
 
-## Interface et accessibilité
+Expo 58.0.26, React Native 0.88.1, React / React DOM 19.3.0, Router 58.0.32 et React Native Web 0.21.4 suivent la matrice du SDK. Jest 30, jest-expo 58 et React Native Testing Library 14 composent l'environnement de test. Axios et Zod servent le client REST.
 
-Thème clair commun aux dispositions et aux composants. Les écrans utilisent une safe area et un contenu défilant de largeur limitée. Le texte conserve le redimensionnement système ; aucun nombre de lignes ne masque les libellés. Les actions font au moins 48 points de haut, ont un rôle et un nom accessibles, et les états de chargement et d’erreur disposent d’annonces adaptées. La vérification manuelle avec lecteur d’écran, clavier et grande police sur appareil reste à faire.
-
-Le composant `RetryButton` ne déclenche que le callback fourni. Une erreur de préparation de session n’est retentée que sur demande. Aucun mécanisme de répétition réseau ni indicateur de connexion réseau simulé n’est ajouté.
-
-## Versions et preuves
-
-Les versions sont choisies selon la [matrice officielle Expo SDK](https://docs.expo.dev/versions/latest/), le [guide d’installation Router](https://docs.expo.dev/router/installation/) et les recommandations du fichier `bundledNativeModules.json` publié avec `expo@58.0.26`. La résolution exacte est conservée dans `package-lock.json`. Le backend garde ses propres dépendances et son lockfile.
-
-- SDK 58 : React Native 0.88.1, React / React DOM 19.3.0 et React Native Web 0.21.4.
-- Router 58.0.32, safe area 5.11.1 et screens 4.30.1 : versions recommandées par ce SDK.
-- Jest 30, jest-expo 58 et React Native Testing Library 14 : combinaison indiquée par les [tests Expo](https://docs.expo.dev/develop/unit-testing/) et les [tests Router SDK 58](https://docs.expo.dev/router/reference/testing/). `@react-native/jest-preset` est requis par `jest-expo`.
-
-Les modules de navigation, safe area, linking, constantes et barre de statut couvrent les besoins du socle. React DOM, React Native Web et le runtime Metro permettent les contrôles Web sur Windows. L’étape client REST ajoute uniquement Axios et Zod ; SecureStore, Socket.IO Client et les bibliothèques d’interface supplémentaires restent reportés aux étapes qui les utiliseront.
-
-Consulter le [relevé du socle](../docs/anas/socle-mobile.md) pour les vérifications réellement exécutées et les limites par plateforme. Les [contrats REST](../docs/anas/rest-mobile.md), [contrats temps réel](../docs/anas/messagerie-temps-reel.md) et [responsabilités Anas](../docs/responsibilities/Anas_HALLOUMI.md) restent les références métier.
+Seule dépendance ajoutée pour cette étape : `expo-secure-store ~58.0.3`, version recommandée par la [documentation officielle SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/) et le manifeste Expo installé. Le plugin conserve la configuration de sauvegarde Android recommandée. Les changements de configuration native demandent de reconstruire une éventuelle application de développement personnalisée.

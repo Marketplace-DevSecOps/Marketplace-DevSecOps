@@ -23,11 +23,13 @@ Le compte fictif est `acheteur@example.invalid`, avec `Mock-passphrase-2026!`. L
 
 ## Session et plateformes
 
+La [navigation finalisée](../docs/anas/navigation-mobile.md) garde le catalogue et les liens produits publics, réserve profil/conversations à une identité validée, conserve une destination interne contrôlée et supprime les anciennes vues privées après déconnexion. Ces gardes sont ergonomiques ; l’autorisation reste obligatoire côté serveur.
+
 Le jeton d'accès reste uniquement en mémoire. Le refresh est enregistré dans `expo-secure-store` sur Android/iOS. Le profil n'est pas persisté. La restauration nécessite une réponse de renouvellement valide et la réussite de l'écriture de la nouvelle preuve avant d'ouvrir les vues privées.
 
 Les renouvellements concurrents sont partagés. Seule une lecture GET privée peut être retentée une fois après un 401 et un renouvellement réussi. Aucun formulaire ni envoi de message n'est rejoué automatiquement. La déconnexion masque immédiatement les données privées, invalide les anciennes requêtes et tente l'effacement ainsi que la révocation. L'interface signale une révocation ou un effacement non confirmé.
 
-SecureStore n'offre pas d'implémentation Web dans le SDK retenu. Sur navigateur, la préparation de session affiche une erreur contrôlée : aucun repli vers localStorage/AsyncStorage, aucune session Web authentifiée. `npm run web` reste un contrôle de démarrage ; `npm run export:web` contrôle la compilation, sans valider une authentification native.
+SecureStore n'offre pas d'implémentation Web dans le SDK retenu. Sur navigateur, le catalogue et les écrans produits restent consultables après l’erreur contrôlée de préparation ; les vues privées restent fermées. Aucun repli vers localStorage/AsyncStorage ni session Web authentifiée. `npm run web` reste un contrôle de démarrage ; `npm run export:web` contrôle la compilation, sans valider une authentification native.
 
 `npm run android` demande un appareil ou émulateur avec une version d'Expo Go compatible SDK 58. `npm run ios` demande un simulateur sur macOS ; cet hôte est Windows. Sur téléphone, le serveur API doit être accessible depuis le réseau du téléphone ; le tunnel Metro ne publie pas l'API. La documentation réseau détaille localhost, l'émulateur Android et l'adresse LAN.
 

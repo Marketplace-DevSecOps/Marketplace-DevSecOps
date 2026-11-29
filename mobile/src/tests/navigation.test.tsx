@@ -1,18 +1,14 @@
 import { renderRouter, screen, testRouter } from 'expo-router/testing-library';
 import { router } from 'expo-router';
 import { act, fireEvent, userEvent } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { SessionProvider } from '../features/auth/SessionProvider';
-import { RootNavigator } from '../navigation/RootNavigator';
+import { navigationRoutes } from './helpers/navigationRoutes';
 import { ApiError } from '../services/errors';
 import { fixture, LOGIN_A, USER_A } from './helpers/sessionFixture';
 import * as serviceModule from '../services';
 import { MOCK_PASSWORD } from '../services/mock/fixtures';
 
 function routes(f = fixture()) {
-  return { appDir: './app', overrides: {
-    _layout: () => <SafeAreaProvider><SessionProvider service={f.service}><RootNavigator /></SessionProvider></SafeAreaProvider>,
-  } };
+  return navigationRoutes(f.service);
 }
 
 it.each(['/profile', '/conversations', '/conversations/00000000-0000-4000-8000-000000000001'])(
@@ -35,7 +31,8 @@ it('keeps the public catalogue and registration reachable', async () => {
 });
 
 it('rejects a malformed product link without displaying it as a product', async () => {
-  await renderRouter(routes(), { initialUrl: '/products/invalid' });
+  await renderRouter(routes(), { initialUrl: '/' });
+  await act(async () => { router.push('/products/invalid'); });
   expect(screen.getByRole('alert', { name: 'Lien produit invalide' })).toBeVisible();
   await userEvent.setup().press(screen.getByRole('link', { name: 'Revenir au catalogue' }));
   expect(screen).toHavePathname('/');
@@ -43,7 +40,7 @@ it('rejects a malformed product link without displaying it as a product', async 
 
 it('renders the explicit fallback for an unknown destination', async () => {
   await renderRouter(routes(), { initialUrl: '/unknown-destination' });
-  expect(screen.getByRole('alert', { name: 'Page introuvable' })).toBeVisible();
+  expect(screen.getByRole('alert', { name: 'Lien invalide' })).toBeVisible();
 });
 
 it('opens private placeholders with a validated controller double and rejects an invalid conversation link', async () => {

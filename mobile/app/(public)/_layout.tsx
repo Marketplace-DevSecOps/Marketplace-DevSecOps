@@ -1,12 +1,23 @@
-import { Stack } from 'expo-router';
+import { Stack, useGlobalSearchParams } from 'expo-router';
 import { stackOptions } from '../../src/theme/theme';
+import { useSession } from '../../src/features/auth/SessionProvider';
+import { routeHref, safeReturnPath } from '../../src/navigation/destinations';
+
+export const unstable_settings = { anchor: 'index' };
 
 export default function PublicLayout() {
+  const { state, navigation } = useSession();
+  const { returnTo } = useGlobalSearchParams<{ returnTo?: string | string[] }>();
+  const authenticated = state.user !== null && (state.status === 'authenticated' || state.status === 'refreshing');
+  const target = returnTo === undefined ? navigation.peek() : safeReturnPath(returnTo);
+  const redirect = routeHref({ path: target ?? '/profile' });
   return (
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="index" options={{ title: 'Secure Marketplace' }} />
-      <Stack.Screen name="login" options={{ title: 'Connexion' }} />
-      <Stack.Screen name="register" options={{ title: 'Inscription' }} />
+      <Stack.Protected guard={!authenticated} redirectTo={redirect}>
+        <Stack.Screen name="login" options={{ title: 'Connexion' }} />
+        <Stack.Screen name="register" options={{ title: 'Inscription' }} />
+      </Stack.Protected>
       <Stack.Screen name="products/[id]" options={{ title: 'Détail du produit' }} />
     </Stack>
   );

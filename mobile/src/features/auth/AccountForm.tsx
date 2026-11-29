@@ -12,12 +12,12 @@ import { ErrorState } from '../../components/AsyncState';
 import { FormField } from '../../components/FormField';
 import { Screen } from '../../components/Screen';
 
-type Props = {
+type Props = ({
   mode: 'login'; submit: (body: z.output<typeof loginInput>) => Promise<unknown>; onSuccess?: () => void;
 } | {
   mode: 'register'; submit: (body: z.output<typeof registerInput>, options: RequestOptions) => Promise<unknown>;
   onSuccess: () => void;
-};
+}) & { invalidDestination?: boolean };
 type Field = 'displayName' | 'email' | 'password' | 'confirmation';
 type Fields = Partial<Record<Field, string>>;
 const blank = { displayName: '', email: '', password: '', confirmation: '' };
@@ -131,6 +131,8 @@ export function AccountForm(props: Props) {
       <Screen>
         <AppText variant="title">{register ? 'Inscription' : 'Connexion'}</AppText>
         <AppText>{register ? 'Créez votre compte, puis connectez-vous.' : 'Connectez-vous pour accéder à votre compte.'}</AppText>
+        {props.invalidDestination ? <ErrorState title="Destination de retour ignorée"
+          message="La destination demandée n'est pas autorisée. La connexion ouvrira le profil." /> : null}
         {failure ? <ErrorState title={register ? 'Inscription impossible' : 'Connexion impossible'} message={failure} /> : null}
         {remaining > 0 ? <AppText>Nouvelle tentative possible dans {remaining} secondes.</AppText> : null}
         <View style={styles.fields} accessibilityState={{ busy }}>

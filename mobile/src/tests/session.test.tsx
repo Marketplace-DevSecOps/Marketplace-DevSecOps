@@ -1,6 +1,7 @@
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { SessionProvider, useSession } from '../features/auth/SessionProvider';
 import { RootNavigator } from '../navigation/RootNavigator';
+import { SessionRecovery } from '../navigation/SessionRecovery';
 import { AppText } from '../components/AppText';
 import { SessionNotice } from '../components/SessionNotice';
 import { ActionButton } from '../components/ActionButton';
@@ -16,7 +17,7 @@ it('keeps private destinations closed while native storage is pending', async ()
   const f = fixture();
   const pending = deferred<string | null>();
   f.store.read.mockReturnValueOnce(pending.promise);
-  await render(<SessionProvider service={f.service}><RootNavigator /></SessionProvider>);
+  await render(<SessionProvider service={f.service}><SessionRecovery /></SessionProvider>);
   expect(screen.getByLabelText(/Préparation de la session/)).toBeVisible();
   expect(screen.queryByText('Mon profil')).toBeNull();
   await screen.unmount();
@@ -27,7 +28,7 @@ it('shows a neutral storage error and retries only when requested', async () => 
   const f = fixture();
   f.store.read.mockRejectedValue(new Error('internal fixture detail'));
   f.store.clear.mockRejectedValue(new Error('native failure'));
-  await render(<SessionProvider service={f.service}><RootNavigator /></SessionProvider>);
+  await render(<SessionProvider service={f.service}><SessionRecovery /></SessionProvider>);
   expect(await screen.findByRole('alert', { name: 'Session indisponible' })).toBeVisible();
   expect(screen.queryByText('internal fixture detail')).toBeNull();
   expect(f.store.read).toHaveBeenCalledTimes(1);

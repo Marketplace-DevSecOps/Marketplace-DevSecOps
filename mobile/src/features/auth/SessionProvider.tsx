@@ -1,13 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 import { sessionService, type SessionService } from '../../services/session';
+import { createNavigationIntents, type NavigationIntents } from '../../navigation/intents';
 
-function sessionValue(service: SessionService, state: ReturnType<SessionService['getSnapshot']>) {
+function sessionValue(service: SessionService, state: ReturnType<SessionService['getSnapshot']>, navigation: NavigationIntents) {
   return {
     state,
+    navigation,
     retry: () => { void service.restore().catch(() => undefined); },
     login: (credentials: Parameters<SessionService['login']>[0]) => service.login(credentials),
-    logout: () => service.logout(),
+    logout: () => { navigation.endSession(); return service.logout(); },
     registerPrivateCleanup: (cleanup: () => void) => service.registerPrivateCleanup(cleanup),
   };
 }
@@ -15,14 +17,25 @@ const SessionContext = createContext<ReturnType<typeof sessionValue> | null>(nul
 
 export function SessionProvider({ children, service = sessionService }: PropsWithChildren<{ service?: SessionService }>) {
   const state = useSyncExternalStore(service.subscribe, service.getSnapshot, service.getSnapshot);
+  const navigation = useMemo(() => createNavigationIntents(service.getSnapshot().notice?.reason === 'logout'), [service]);
   useEffect(() => {
+    let previous = service.getSnapshot();
+    const unsubscribe = service.subscribe(() => {
+      const next = service.getSnapshot();
+      if (next.generation !== previous.generation) {
+        if (next.notice?.reason === 'logout' || (previous.user !== null && next.status === 'signingIn')) navigation.endSession();
+        else if (previous.user !== null) navigation.clear();
+      }
+      if (previous.user === null && next.user !== null) navigation.validatedSession();
+      previous = next;
+    });
     void service.restore().catch(() => undefined);
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'active') void service.ensureFresh().catch(() => undefined);
     });
-    return () => { subscription.remove(); };
-  }, [service]);
-  const value = useMemo(() => sessionValue(service, state), [service, state]);
+    return () => { subscription.remove(); unsubscribe(); };
+  }, [service, navigation]);
+  const value = useMemo(() => sessionValue(service, state, navigation), [service, state, navigation]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 export function useOptionalSession() { return useContext(SessionContext); }

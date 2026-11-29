@@ -1,5 +1,7 @@
 # Documentation mobile et messagerie — Anas
 
+Étape navigation : [accès publics/privés, intentions et liens entrants](navigation-mobile.md), avec restauration, expiration et déconnexion. Les protections de navigation sont ergonomiques et ne remplacent jamais l’autorisation serveur.
+
 Étape formulaires : [inscription et connexion mobiles](formulaires-auth-mobile.md), règles serveur vérifiées, erreurs accessibles, quotas, adaptation des DTO d’authentification et preuves en simulation. Ce relevé décrit l’état courant du compte ; les constats initiaux ci-dessous restent historiques.
 
 Mise à jour du 29 novembre 2026 : la [session mobile](session-mobile.md) raccorde connexion, SecureStore, restauration, rotation, reprise GET contrôlée et déconnexion. Les tests de logique utilisent des doubles ; la révocation serveur et le stockage sur appareil ne sont pas validés. Les constats initiaux ci-dessous restent historiques.

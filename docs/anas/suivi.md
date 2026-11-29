@@ -1,5 +1,7 @@
 # Matrice de suivi mobile et messagerie
 
+Étape navigation : MOB-03 possède des tests de visiteur, liens produits, restauration, expiration, retour contrôlé, déconnexion et changement de compte, détaillés dans [navigation-mobile.md](navigation-mobile.md). Les essais natifs et les autorisations serveur restent à valider. La matrice initiale reste historique.
+
 Étape formulaires : MOB-01 et le formulaire de MOB-02 sont réalisés avec validation, erreurs accessibles, quotas et navigation après succès. Les preuves de logique et d’interaction sont [validées en simulation](formulaires-auth-mobile.md). Les parcours serveur et natifs restent à valider ; les lignes de la matrice initiale sont conservées comme historique.
 
 Étape session du 29 novembre 2026 : MOB-02, la fermeture des routes de MOB-03 et la séparation A/B de MOB-07 disposent maintenant de tests de logique et de navigation en simulation, détaillés dans [session-mobile.md](session-mobile.md). La validation de la révocation réelle, du stockage Android/iOS et des parcours complets reste à obtenir. La matrice initiale est conservée comme historique.

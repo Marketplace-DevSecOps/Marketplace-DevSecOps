@@ -1,6 +1,6 @@
 import { AxiosHeaders, CanceledError, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios';
 import { apiStatuses, type ApiCode } from '../errors';
-import { priceCents, type ConversationDto, type CurrentUserDto, type MessageDto, type MobileSessionDto } from '../../schemas/api';
+import { priceCents, type ConversationDto, type CurrentUserDto, type MessageDto } from '../../schemas/api';
 import { MOCK_CATEGORY, MOCK_CONVERSATION, MOCK_PASSWORD, MOCK_PRODUCTS, MOCK_USER } from './fixtures';
 
 type Session = { userId: string; family: number; version: number };
@@ -14,7 +14,7 @@ export function createMockAdapter(): AxiosAdapter {
   const messages: MessageDto[] = [];
   const accesses = new Map<string, Session>();
   const refreshes = new Map<string, Session>();
-  const usedRefreshes = new Set<string>();
+  const usedRefreshes = new Map<string, number>();
   const revokedFamilies = new Set<number>();
   const cursors = new Map<string, Cursor>();
   const cursorTokens = new Map<string, string>();
@@ -22,15 +22,15 @@ export function createMockAdapter(): AxiosAdapter {
   let familyNumber = 0;
   let requestNumber = 0;
   const newId = () => '90000000-0000-4000-8000-' + (++resourceNumber).toString(16).padStart(12, '0');
-  const sessionDto = (session: Session): MobileSessionDto => {
+  const sessionDto = (session: Session, includeUser = true) => {
     const suffix = session.family + '-' + session.version;
     const accessToken = 'mock-access-' + suffix;
     const refreshToken = 'mock-refresh-' + suffix;
     accesses.set(accessToken, session);
     refreshes.set(refreshToken, session);
     return {
-      user: clone(users.get(session.userId)!), tokenType: 'Bearer', accessToken, refreshToken,
-      accessTokenExpiresAt: '2030-01-01T00:10:00.000Z', refreshTokenExpiresAt: '2030-01-08T00:00:00.000Z',
+      ...(includeUser ? { user: { ...clone(users.get(session.userId)!), role: 'USER', createdAt: '2026-11-25T10:00:00.000Z' } } : {}),
+      accessToken, refreshToken, expiresIn: 600,
     };
   };
 
@@ -77,18 +77,19 @@ export function createMockAdapter(): AxiosAdapter {
     }
     if (path === '/auth/mobile/login' && method === 'POST') {
       const user = [...users.values()].find((entry) => entry.email === body.email);
-      if (!user || body.password !== MOCK_PASSWORD) return fail('UNAUTHORIZED');
+      if (!user || body.password !== MOCK_PASSWORD) return fail('INVALID_CREDENTIALS');
       return respond(200, sessionDto({ userId: user.id, family: ++familyNumber, version: 1 }));
     }
     if (path === '/auth/mobile/refresh' && method === 'POST') {
       const session = refreshes.get(body.refreshToken!);
       if (!session || revokedFamilies.has(session.family)) return fail('UNAUTHORIZED');
       if (usedRefreshes.has(body.refreshToken!)) {
+        if (Date.now() - usedRefreshes.get(body.refreshToken!)! <= 10000) return fail('CONFLICT');
         revokedFamilies.add(session.family);
         return fail('UNAUTHORIZED');
       }
-      usedRefreshes.add(body.refreshToken!);
-      return respond(200, sessionDto({ ...session, version: session.version + 1 }));
+      usedRefreshes.set(body.refreshToken!, Date.now());
+      return respond(200, sessionDto({ ...session, version: session.version + 1 }, false));
     }
     if (path === '/auth/mobile/logout' && method === 'POST') {
       const session = refreshes.get(body.refreshToken!);

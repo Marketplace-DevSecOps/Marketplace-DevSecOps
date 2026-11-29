@@ -51,10 +51,11 @@ it('simulates auth rotation, replay refusal and idempotent logout in memory', as
   const session = await login();
   const rotated = await api.auth.refresh({ refreshToken: session.refreshToken });
   expect(rotated.refreshToken).not.toBe(session.refreshToken);
-  await expect(api.auth.refresh({ refreshToken: session.refreshToken })).rejects.toMatchObject({ kind: 'unauthorized' });
+  await expect(api.auth.refresh({ refreshToken: session.refreshToken })).rejects.toMatchObject({ kind: 'conflict' });
+  await expect(api.users.getMe()).resolves.toMatchObject({ id: MOCK_USER.id });
+  await expect(api.auth.logout({ refreshToken: rotated.refreshToken })).resolves.toBeUndefined();
+  await expect(api.auth.logout({ refreshToken: rotated.refreshToken })).resolves.toBeUndefined();
   await expect(api.users.getMe()).rejects.toMatchObject({ kind: 'unauthorized' });
-  await expect(api.auth.logout({ refreshToken: rotated.refreshToken })).resolves.toBeUndefined();
-  await expect(api.auth.logout({ refreshToken: rotated.refreshToken })).resolves.toBeUndefined();
 });
 
 it('returns the registered user without opening a session', async () => {

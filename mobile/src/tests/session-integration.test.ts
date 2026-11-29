@@ -1,5 +1,6 @@
 import { createServices } from '../services/serviceFactory';
 import { createSessionController } from '../services/sessionController';
+import { createSessionTransport } from '../services/sessionTransport';
 import { createMockAdapter } from '../services/mock/adapter';
 import { MOCK_PASSWORD, MOCK_USER } from '../services/mock/fixtures';
 import { CLOCK, fixture } from './helpers/sessionFixture';
@@ -8,7 +9,10 @@ it('shares one mock registry between bare auth and private services through rota
   const config = { mode: 'mock' as const, baseURL: 'https://mock.example.invalid/api/v1', timeoutMs: 15000 };
   const adapter = createMockAdapter();
   const f = fixture();
-  const auth = createServices(config, { adapter }).auth;
+  const auth = createSessionTransport({
+    auth: createServices(config, { adapter }).auth, source: 'mock', now: () => CLOCK,
+    readUser: (accessToken) => createServices(config, { adapter, accessToken: () => accessToken }).users.getMe(),
+  });
   const session = createSessionController({ auth, store: f.store, source: 'mock', now: () => CLOCK });
   const api = createServices(config, { adapter, session });
   await session.restore();

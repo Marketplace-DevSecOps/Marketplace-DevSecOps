@@ -1,8 +1,8 @@
 # Secure Marketplace — mobile
 
-Application Expo / React Native en TypeScript avec Expo Router. Le [client REST](../docs/anas/client-api-mobile.md) et la [gestion de session](../docs/anas/session-mobile.md) sont raccordés au formulaire de connexion et à la déconnexion. Le catalogue, l'inscription, la modification du profil et la messagerie restent des écrans provisoires.
+Application Expo / React Native en TypeScript avec Expo Router. Le [client REST](../docs/anas/client-api-mobile.md), la [gestion de session](../docs/anas/session-mobile.md) et les [formulaires d’inscription/connexion](../docs/anas/formulaires-auth-mobile.md) sont raccordés. Le catalogue, la modification du profil et la messagerie restent des écrans provisoires.
 
-Les vérifications ont été effectuées sur la révision locale `7271595`, dont le backend montait uniquement health. Au moment de la publication, `develop` avait reçu les routes d'authentification et un contrat différent : l'alignement mobile sur `expiresIn`, la réponse refresh sans utilisateur et les champs utilisateur supplémentaires reste à effectuer. Voir le [relevé de session](../docs/anas/session-mobile.md). Le mode réel refuse une réponse incompatible et ne remplace jamais un échec par un succès fictif.
+Le contrat backend distant a été vérifié à `f765bff` : règles d’inscription/connexion distinctes, réponses avec expiresIn, refresh sans utilisateur et utilisateur avec champs supplémentaires. Les services mobiles et l’adaptateur de session consomment ces formats. Les vérifications restent en simulation : aucune API réelle ni plateforme native n’a été validée. Le mode réel ne remplace jamais un échec par un succès fictif.
 
 ## Installation et commandes
 
@@ -19,7 +19,7 @@ Depuis la racine du dépôt, utiliser `npm --prefix mobile test` ou entrer d'abo
 
 Copier `.env.example` vers `.env` puis renseigner les variables publiques selon la [configuration réseau](../docs/anas/client-api-mobile.md). En réel, l'URL de l'API est obligatoire. Pour la démonstration fictive explicite : `EXPO_PUBLIC_API_MODE=mock`. Aucun secret ni jeton ne doit figurer dans ces variables.
 
-Le compte fictif est `acheteur@example.invalid`, avec `Mock-passphrase-2026!`. La mention du mode mock reste visible. Son registre en mémoire disparaît au redémarrage : un ancien refresh mock peut alors être refusé et nécessite une nouvelle connexion.
+Le compte fictif est `acheteur@example.invalid`, avec `Mock-passphrase-2026!`. Les inscriptions mock de démonstration utilisent aussi ce mot de passe fixe. La mention du mode mock reste visible. Son registre en mémoire disparaît au redémarrage : un ancien refresh mock peut alors être refusé et nécessite une nouvelle connexion.
 
 ## Session et plateformes
 

@@ -1,5 +1,7 @@
 # Client API mobile — configuration et preuves
 
+État courant du compte : les [formulaires et contrats auth](formulaires-auth-mobile.md) remplacent les anciennes formes de DTO auth ci-dessous. Les services consomment expiresIn et le refresh sans user ; le contrôleur utilise un adaptateur pour conserver sa représentation interne. Les résultats et constats de la première étape REST restent historiques.
+
 Complément du 29 novembre 2026 : la [session mobile](session-mobile.md) est maintenant raccordée. Ce document conserve les résultats historiques de l’étape REST ; les règles de reprise et de session ci-dessous sont mises à jour.
 
 Étape du 25 novembre 2026, après le socle au commit 6939a03. Périmètre : mobile et documentation Anas. Le routeur backend monte toujours uniquement GET /api/v1/health ; les endpoints métier ci-dessous restent des cibles documentaires, non des fonctionnalités serveur disponibles.
@@ -121,7 +123,7 @@ L’URL réelle est ignorée. Tous les écrans affichent MODE MOCK — DONNÉES 
 
 Compte exclusivement fictif : acheteur@example.invalid ; mot de passe de simulation Mock-passphrase-2026! Les nouvelles inscriptions mock doivent employer ce même mot de passe fixe ; aucun mot de passe fourni n’est conservé. Le domaine example.invalid, les noms, annonces et messages ne correspondent à personne.
 
-Chaque createServices isolé en mode mock crée son propre état en mémoire. Le runtime de session partage explicitement un même adaptateur entre auth et services privés. IDs, ordre initial et réponses sont reproductibles ; pas d’aléa ni de réseau, et le registre serveur simulé n’est pas persisté. Le mock couvre lectures/filtrage/pagination, inscription, login, rotation simulée, logout, profil, conversations et messages avec idempotence de clé. Les curseurs mock sont opaques et propres à la simulation, jamais destinés au serveur réel. Les tokens préfixés mock- et leurs dates fixes de 2030 sont des marqueurs fictifs, sans valeur d’authentification ni simulation fidèle des délais d’expiration.
+Chaque createServices isolé en mode mock crée son propre état en mémoire. Le runtime de session partage explicitement un même adaptateur entre auth et services privés. IDs, ordre initial et réponses sont reproductibles ; pas d’aléa ni de réseau, et le registre serveur simulé n’est pas persisté. Le mock couvre lectures/filtrage/pagination, inscription, login, rotation simulée, logout, profil, conversations et messages avec idempotence de clé. Les curseurs mock sont opaques et propres à la simulation, jamais destinés au serveur réel. Les tokens préfixés mock- sont fictifs ; les réponses auth fournissent désormais expiresIn=600 et le contrôleur estime ses échéances depuis l’horloge injectée. Le registre ne vérifie pas l’expiration d’un JWT réel.
 
 Le registre serveur simulé disparaît au redémarrage du runtime. Le refresh mobile reste stocké via SecureStore jusqu’à son effacement ; après redémarrage, le mock peut le refuser puisqu’il ne conserve pas les familles. Ce comportement ne valide pas une restauration native réelle. Les quotas, PostgreSQL, transactions concurrentes, TLS, cookies Web, Socket.IO et comportement natif ne sont pas validés par ce mock.
 

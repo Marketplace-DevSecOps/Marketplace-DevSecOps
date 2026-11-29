@@ -1,13 +1,13 @@
 import { mobileSessionSchema, type CurrentUserDto, type MobileSessionDto } from '../schemas/api';
 import { ApiError, type ServiceMode } from './errors';
 import { SecureStorageError } from './secureStorage';
-import type { createAuthService } from './auth';
+import type { NormalizedSessionAuth } from './sessionTransport';
 import type {
   LogoutResult, RefreshTokenStore, RequestCredential, Revocation, SessionAccess,
   SessionNotice, SessionScope, SessionSnapshot,
 } from './sessionTypes';
 
-type Auth = Pick<ReturnType<typeof createAuthService>, 'login' | 'refresh' | 'logout'>;
+type Auth = NormalizedSessionAuth;
 type Login = Parameters<Auth['login']>[0];
 type Active = { dto: MobileSessionDto; revision: number };
 export interface SessionController extends SessionAccess {
@@ -217,7 +217,7 @@ export function createSessionController({ auth, store, source = 'real', now = Da
           if (Date.parse(old.refreshTokenExpiresAt) <= now()) {
             throw new ApiError('unauthorized', { code: 'SESSION_EXPIRED', source });
           }
-          const dto = await auth.refresh({ refreshToken: old.refreshToken });
+          const dto = await auth.refresh({ refreshToken: old.refreshToken }, { refreshTokenExpiresAt: old.refreshTokenExpiresAt });
           const received = mobileSessionSchema.safeParse(dto);
           if (received.success) proof = received.data.refreshToken;
           await install(dto, expected, old);

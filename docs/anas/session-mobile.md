@@ -1,5 +1,7 @@
 # Session mobile — fonctionnement et preuves
 
+Complément courant : les [formulaires d’authentification](formulaires-auth-mobile.md) et `sessionTransport.ts` adaptent désormais login/refresh aux réponses du backend distant. L’écart de DTO décrit dans le relevé initial ci-dessous est traité ; le conflit de refresh reste géré par fermeture prudente et reconnexion. Les preuves de cette étape initiale restent historiques ; aucune validation serveur/native n’est ajoutée.
+
 Étape du 29 novembre 2026, sur les changements locaux après `7271595`. Périmètre : `mobile/` et documentation Anas. Le [contrat REST mobile initial](rest-mobile.md) est conservé dans cette implémentation. Les tests portent sur cette base locale, dont le backend ne montait que health ; aucune validation de révocation serveur n’est revendiquée.
 
 ## Écart découvert lors de la publication

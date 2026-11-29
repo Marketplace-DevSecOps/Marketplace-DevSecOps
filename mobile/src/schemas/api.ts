@@ -28,7 +28,8 @@ export const productSchema = z.strictObject({
   currency: z.literal('MAD'), categoryId: uuid, seller: publicSellerSchema,
   createdAt: utcDate, updatedAt: utcDate,
 }).refine((product) => product.updatedAt >= product.createdAt);
-export const currentUserSchema = z.strictObject({
+// Keep only the identity used by the UI; backend role/createdAt and additive fields are stripped.
+export const currentUserSchema = z.object({
   id: uuid, email: z.email().max(254), displayName: text(50),
 });
 export const mobileSessionSchema = z.strictObject({
@@ -37,6 +38,13 @@ export const mobileSessionSchema = z.strictObject({
   refreshToken: z.string().min(1).max(4096).regex(/^[^\s\u0000-\u001f\u007f]+$/),
   accessTokenExpiresAt: utcDate, refreshTokenExpiresAt: utcDate,
 }).refine((session) => session.refreshTokenExpiresAt > session.accessTokenExpiresAt);
+// Wire contract verified against backend auth.controller.ts at f765bff.
+export const mobileTokensSchema = z.object({
+  accessToken: z.string().min(1).max(4096).regex(/^[^\s\u0000-\u001f\u007f]+$/),
+  expiresIn: z.number().int().min(1).max(600),
+  refreshToken: z.string().min(1).max(256).regex(/^[A-Za-z0-9_-]+$/),
+});
+export const mobileLoginSchema = mobileTokensSchema.extend({ user: currentUserSchema });
 export const messageSchema = z.strictObject({
   id: uuid, conversationId: uuid, senderId: uuid, body: text(2000),
   clientMessageId: uuid, seq: z.number().int().min(1).max(2147483647), createdAt: utcDate,
@@ -55,11 +63,18 @@ export function pageSchema<T extends z.ZodType>(item: T) {
   return z.strictObject({ items: z.array(item).max(100), nextCursor: cursor.nullable() })
     .refine((page) => page.nextCursor === null || page.items.length > 0);
 }
-const emailInput = z.string().trim().toLowerCase().pipe(z.email().max(254));
+const emailInput = z.string().max(320).trim().toLowerCase().pipe(z.email().max(254));
 const passwordInput = z.string().max(256).refine((value) => [...value].length >= 12 && [...value].length <= 128);
-export const registerInput = z.strictObject({ email: emailInput, displayName: z.string().trim().pipe(text(50)), password: passwordInput });
-export const loginInput = z.strictObject({ email: emailInput, password: passwordInput });
-export const refreshInput = z.strictObject({ refreshToken: z.string().min(1).max(4096) });
+export const authDisplayName = z.string().max(200).trim().min(1)
+  .refine((value) => [...value].length <= 50 && !/\p{Cc}/u.test(value));
+export const registerInput = z.strictObject({ email: emailInput, displayName: authDisplayName, password: passwordInput });
+export const registrationFormInput = registerInput.extend({ confirmation: z.string() })
+  .refine((value) => value.password === value.confirmation, { path: ['confirmation'] });
+export const loginInput = z.strictObject({
+  email: z.string().max(320).trim().toLowerCase().pipe(z.string().min(1).max(254)),
+  password: z.string().max(256).min(1).refine((value) => [...value].length <= 128),
+});
+export const refreshInput = z.strictObject({ refreshToken: mobileTokensSchema.shape.refreshToken });
 export const updateUserInput = z.strictObject({ displayName: z.string().trim().pipe(text(50)) });
 export const productsQuery = paginationQuery.extend({
   q: z.string().trim().pipe(text(120)).optional(), categoryId: uuid.optional(),
@@ -86,6 +101,7 @@ export type CategoryDto = z.infer<typeof categorySchema>;
 export type ProductDto = z.infer<typeof productSchema>;
 export type CurrentUserDto = z.infer<typeof currentUserSchema>;
 export type MobileSessionDto = z.infer<typeof mobileSessionSchema>;
+export type MobileTokensDto = z.infer<typeof mobileTokensSchema>;
 export type ConversationDto = z.infer<typeof conversationSchema>;
 export type MessageDto = z.infer<typeof messageSchema>;
 export type Page<T> = { items: T[]; nextCursor: string | null };

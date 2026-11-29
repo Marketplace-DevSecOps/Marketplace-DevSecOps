@@ -1,11 +1,13 @@
 import { renderRouter, screen, testRouter } from 'expo-router/testing-library';
 import { router } from 'expo-router';
-import { act, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, userEvent } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '../features/auth/SessionProvider';
 import { RootNavigator } from '../navigation/RootNavigator';
 import { ApiError } from '../services/errors';
 import { fixture, LOGIN_A, USER_A } from './helpers/sessionFixture';
+import * as serviceModule from '../services';
+import { MOCK_PASSWORD } from '../services/mock/fixtures';
 
 function routes(f = fixture()) {
   return { appDir: './app', overrides: {
@@ -91,4 +93,25 @@ it('never opens a private route after a failed real-style login response', async
   });
   expect(screen).toHavePathname('/login');
   expect(screen.queryByText(USER_A.email)).toBeNull();
+});
+
+it('navigates to login after a simulated registration without opening a session or passing secrets in the URL', async () => {
+  const f = fixture();
+  const api = serviceModule.createServices({ mode: 'mock', baseURL: 'https://mock.example.invalid/api/v1', timeoutMs: 15000 });
+  jest.spyOn(serviceModule, 'getApiServices').mockReturnValue(api);
+  const register = jest.spyOn(api.auth, 'register');
+  await renderRouter(routes(f), { initialUrl: '/register' });
+  await fireEvent.changeText(screen.getByLabelText('Nom public'), 'Inscrit fictif');
+  await fireEvent.changeText(screen.getByLabelText('Adresse courriel'), 'inscrit@example.invalid');
+  await fireEvent.changeText(screen.getByLabelText('Mot de passe'), MOCK_PASSWORD);
+  await fireEvent.changeText(screen.getByLabelText('Confirmation du mot de passe'), MOCK_PASSWORD);
+  await userEvent.setup().press(screen.getByRole('button', { name: 'Créer mon compte' }));
+  expect(screen).toHavePathname('/login');
+  expect(screen).toHavePathnameWithParams('/login');
+  expect(f.service.getSnapshot().user).toBeNull();
+  expect(f.store.write).not.toHaveBeenCalled();
+  expect(f.auth.login).not.toHaveBeenCalled();
+  expect(register).toHaveBeenCalledTimes(1);
+  expect(register.mock.calls[0]![0]).not.toHaveProperty('confirmation');
+  expect(screen.getByLabelText('Mot de passe')).toHaveProp('value', '');
 });

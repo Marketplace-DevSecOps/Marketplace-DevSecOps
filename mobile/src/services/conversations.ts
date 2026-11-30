@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { publishedConversationSchema, mockConversationWireSchema, createConversationInput, input, pageSchema, paginationQuery, type PaginationQuery, type ConversationWire } from '../schemas/api';
+import { conversationSchema, createConversationInput, input, pageSchema, paginationQuery, type PaginationQuery } from '../schemas/api';
 import type { HttpClient, RequestOptions } from './http';
 
 export function createConversationsService(http: HttpClient) {
-  const response: z.ZodType<ConversationWire> = http.mode === 'mock' ? mockConversationWireSchema : publishedConversationSchema;
+  const response = conversationSchema;
   return {
     async list(query: PaginationQuery = {}, options: RequestOptions = {}) {
       const params = input(paginationQuery, query, http.mode);

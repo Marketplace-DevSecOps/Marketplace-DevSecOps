@@ -136,7 +136,8 @@ export function createSessionController({ auth, store, source = 'real', now = Da
   function requestCredential(expected: SessionScope): RequestCredential {
     assertCurrent(expected);
     if (!active || Date.parse(active.dto.accessTokenExpiresAt) <= now()) throw unauthorized();
-    return { ...expected, accessToken: active.dto.accessToken, revision: active.revision };
+    return { ...expected, accessToken: active.dto.accessToken, revision: active.revision,
+      expiresAt: Date.parse(active.dto.accessTokenExpiresAt) };
   }
 
   const controller: SessionController = {

@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, ty
 import { AppState } from 'react-native';
 import { sessionService, type SessionService } from '../../services/session';
 import { createNavigationIntents, type NavigationIntents } from '../../navigation/intents';
+import { RealtimeProvider } from '../realtime/RealtimeProvider';
+import type { RealtimeManager } from '../../services/realtime/realtimeManager';
 
 function sessionValue(service: SessionService, state: ReturnType<SessionService['getSnapshot']>, navigation: NavigationIntents) {
   return {
@@ -15,7 +17,9 @@ function sessionValue(service: SessionService, state: ReturnType<SessionService[
 }
 const SessionContext = createContext<ReturnType<typeof sessionValue> | null>(null);
 
-export function SessionProvider({ children, service = sessionService }: PropsWithChildren<{ service?: SessionService }>) {
+export function SessionProvider({ children, service = sessionService, realtimeManager }: PropsWithChildren<{
+  service?: SessionService; realtimeManager?: RealtimeManager;
+}>) {
   const state = useSyncExternalStore(service.subscribe, service.getSnapshot, service.getSnapshot);
   const navigation = useMemo(() => createNavigationIntents(service.getSnapshot().notice?.reason === 'logout'), [service]);
   useEffect(() => {
@@ -36,7 +40,7 @@ export function SessionProvider({ children, service = sessionService }: PropsWit
     return () => { subscription.remove(); unsubscribe(); };
   }, [service, navigation]);
   const value = useMemo(() => sessionValue(service, state, navigation), [service, state, navigation]);
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return <SessionContext.Provider value={value}><RealtimeProvider service={service} manager={realtimeManager}>{children}</RealtimeProvider></SessionContext.Provider>;
 }
 export function useOptionalSession() { return useContext(SessionContext); }
 export function useSession() {

@@ -7,6 +7,7 @@ import { isRouteId } from '../../../src/navigation/routeId';
 import { safePath } from '../../../src/navigation/destinations';
 import { LogoutButton } from '../../../src/components/LogoutButton';
 import { ConversationBack } from '../../../src/navigation/ConversationBack';
+import { ConversationTransport } from '../../../src/features/realtime/ConversationTransport';
 
 export default function ConversationScreen() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
@@ -22,6 +23,7 @@ export default function ConversationScreen() {
   );
   return (
     <PlaceholderScreen title="Conversation" description="L’historique et l’envoi de messages seront intégrés ici. Aucun message n’est chargé ou envoyé à cette étape.">
+      <ConversationTransport id={id} />
       <ConversationBack />
       <ActionLink href="/conversations" label="Revenir aux conversations" replace />
       <LogoutButton />

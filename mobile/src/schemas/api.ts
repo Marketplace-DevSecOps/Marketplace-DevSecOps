@@ -62,13 +62,8 @@ export const conversationSchema = z.strictObject({
     && (message === null ? conversation.lastMessageSeq === 0
       : message.conversationId === conversation.id && message.seq === conversation.lastMessageSeq);
 });
-// Current published OpenAPI: participant-relative view, without message content.
-export const publishedConversationSchema = z.strictObject({
-  id: uuid, productId: uuid, role: z.enum(['BUYER', 'SELLER']), counterpart: publicSellerSchema,
-  lastMessageSeq: z.number().int().min(0).max(2147483647), createdAt: utcDate, updatedAt: utcDate,
-}).refine((value) => value.updatedAt >= value.createdAt);
-export const mockConversationWireSchema = z.union([publishedConversationSchema, conversationSchema]);
-export type ConversationWire = z.infer<typeof mockConversationWireSchema>;
+// Server toConversationDto at 840f861 now uses the participant/message contract above.
+export type ConversationWire = z.infer<typeof conversationSchema>;
 export function pageSchema<T extends z.ZodType>(item: T) {
   return z.strictObject({ items: z.array(item).max(100), nextCursor: cursor.nullable() })
     .refine((page) => page.nextCursor === null || page.items.length > 0);

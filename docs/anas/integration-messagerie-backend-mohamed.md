@@ -1,5 +1,7 @@
 # Messagerie : audit du backend et livraison attendue de Mohamed
 
+Mise à jour après livraison : develop à 840f861 contient désormais produits, conversations, messages, quota partagé et montage Socket.IO. Le DTO Conversation livré est buyer/seller/lastMessage ; le mobile s'y aligne dans l'étape [gestionnaire Socket.IO](socket-mobile.md). Les absences et écarts décrits ci-dessous concernent l'audit historique à 00d5f295. Les scénarios d'acceptation restent utiles et ne sont pas déclarés validés par une lecture de code ou par les nouveaux doubles mobiles.
+
 Audit du 30 novembre 2026. Destinataires : Mohamed pour les services backend, Anas pour le mobile/protocole et Hanane pour l'intégration Web. Ce document prépare leur intégration ; il ne déclare aucune route de messagerie disponible.
 
 Complément ultérieur : une [couche Socket.IO injectable](couche-socketio.md) existe maintenant localement avec tests du transport. Les constats ci-dessous décrivent la révision auditée ; les services de persistance/participation/quota restent absents et le bootstrap applicatif ne monte pas ce transport. Les ports injectables ne sont pas des implémentations de ces services.

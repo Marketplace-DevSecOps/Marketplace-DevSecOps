@@ -1,5 +1,7 @@
 # Couche Socket.IO de messagerie
 
+Complément ultérieur à develop 840f861 : Mohamed a maintenant livré les services partagés et le montage `createRealtime`/`server.ts`, réutilisant ce transport sans modification. Les blocages décrits ci-dessous concernent la révision initiale. Le [gestionnaire mobile Socket.IO](socket-mobile.md) est désormais relié au protocole ; ses tests en simulation ne valident pas PostgreSQL ni la révocation sur le serveur réel.
+
 Étape du 30 novembre 2026, après vérification de develop à 00d5f295. Le backend partagé contient toujours auth, categories, health et users ; les services conversations/messages de Mohamed restent absents. Cette livraison ajoute uniquement le transport Socket.IO et ses tests. Elle ne crée aucun repository, table, migration, logique d'allocation de séquence ou stockage de messages.
 
 ## Périmètre livré et activation

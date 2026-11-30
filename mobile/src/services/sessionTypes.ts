@@ -2,7 +2,7 @@ import type { CurrentUserDto } from '../schemas/api';
 import type { ServiceMode } from './errors';
 
 export type SessionScope = Readonly<{ generation: number; signal: AbortSignal }>;
-export type RequestCredential = SessionScope & Readonly<{ accessToken: string; revision: number }>;
+export type RequestCredential = SessionScope & Readonly<{ accessToken: string; revision: number; expiresAt: number }>;
 export interface SessionAccess {
   scope(): SessionScope;
   authorize(scope: SessionScope): Promise<RequestCredential>;

@@ -1,5 +1,7 @@
 # Contrat REST pour le client mobile
 
+Mise à jour après livraison backend à develop 840f861 : produits, conversations et messages sont désormais implémentés dans le code publié. Le DTO Conversation livré utilise buyer/seller/lastMessage ; le client réel et le mock sont alignés sur ce schéma strict, avec vérification des participants avant aperçu. Le [relevé Socket.IO mobile](socket-mobile.md) décrit cette adaptation. Les mentions d'absence et le DTO provisoire role/counterpart du complément précédent ci-dessous restent historiques ; aucune nouvelle exécution de l'API avec PostgreSQL n'est revendiquée ici.
+
 Complément d'intégration du 30 novembre 2026 : le [contact et la liste mobile](conversations-mobile.md) consomment en mode réel le DTO Conversation publié dans OpenAPI (`role`, `counterpart`, sans dernier message). Le DTO buyer/seller/lastMessage proposé plus bas reste uniquement compatible avec l'ancien mock. Le client n'invente pas d'aperçu réel et ne modifie pas le contrat serveur. Les services REST de messagerie demeurent absents à develop 40f10ef ; les propositions historiques ci-dessous ne constituent pas une API livrée.
 
 Statut de tous les endpoints ci-dessous, sauf health mentionné dans le [point d'entrée](README.md) : **cible documentaire, routes absentes**. Les formats ajoutés sont des propositions à valider avec Mohamed et, pour les échanges communs, Hanane.

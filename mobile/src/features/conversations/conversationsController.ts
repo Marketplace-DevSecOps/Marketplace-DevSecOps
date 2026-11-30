@@ -1,4 +1,4 @@
-import { pageSchema, publishedConversationSchema, mockConversationWireSchema } from '../../schemas/api';
+import { pageSchema, conversationSchema } from '../../schemas/api';
 import { ApiError, type ServiceMode } from '../../services/errors';
 import type { createConversationsService } from '../../services/conversations';
 import { conversationView, type ConversationView } from './conversationView';
@@ -28,7 +28,7 @@ export function createConversationsController(load: LoadConversations, userId: s
         if (abort.signal.aborted) return;
         const result = await load({ limit: 20, ...(cursor ? { cursor } : {}) }, { signal: abort.signal });
         if (!active || current !== epoch) return;
-        const page = pageSchema(source === 'mock' ? mockConversationWireSchema : publishedConversationSchema).safeParse(result);
+        const page = pageSchema(conversationSchema).safeParse(result);
         if (!page.success || page.data.items.length > 20 || (page.data.nextCursor
           && (page.data.nextCursor === cursor || (scope === 'more' && cursors.has(page.data.nextCursor))))) {
           throw new ApiError('invalid_response', { source });

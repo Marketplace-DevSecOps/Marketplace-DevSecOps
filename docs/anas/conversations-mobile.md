@@ -1,5 +1,7 @@
 # Contact produit et conversations mobiles
 
+Mise à jour à l'étape [Socket.IO mobile](socket-mobile.md) : le backend publié a évolué à develop 840f861. Les services de conversations/messages et le montage Socket.IO existent maintenant. Le DTO réel livré est buyer/seller/lastMessage, avec aperçu ; le mobile réel et mock utilisent désormais ce même schéma et vérifient participants/expéditeur avant affichage. Le format role/counterpart précédent est refusé. Les constats de disponibilité et de format ci-dessous décrivent l'étape initiale à 40f10ef. Les tests mobiles restent en simulation, sans preuve d'exécution réelle de ces services dans cet environnement.
+
 Étape du 30 novembre 2026. Changements limités au mobile et à sa documentation, sans dépendance supplémentaire. Le transport Socket.IO de l'étape précédente reste indépendant de ce parcours REST.
 
 ## Disponibilité et formats

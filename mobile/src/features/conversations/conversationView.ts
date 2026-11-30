@@ -1,4 +1,4 @@
-import { conversationSchema, publishedConversationSchema, type ConversationWire } from '../../schemas/api';
+import { conversationSchema, type ConversationWire } from '../../schemas/api';
 import { ApiError, type ServiceMode } from '../../services/errors';
 
 export type ConversationView = {
@@ -7,14 +7,9 @@ export type ConversationView = {
 };
 export function conversationView(raw: ConversationWire, userId: string, source: ServiceMode): ConversationView {
   const failure = () => new ApiError('invalid_response', { source });
-  const published = publishedConversationSchema.safeParse(raw);
-  if (published.success) {
-    if (published.data.counterpart.id.toLowerCase() === userId.toLowerCase()) throw failure();
-    return { ...published.data, preview: 'Aperçu non fourni par le serveur.' };
-  }
-  const legacy = source === 'mock' ? conversationSchema.safeParse(raw) : null;
-  if (!legacy?.success) throw failure();
-  const c = legacy.data;
+  const parsed = conversationSchema.safeParse(raw);
+  if (!parsed.success) throw failure();
+  const c = parsed.data;
   if (c.buyer.id.toLowerCase() === c.seller.id.toLowerCase()) throw failure();
   const buyer = c.buyer.id.toLowerCase() === userId.toLowerCase();
   if (!buyer && c.seller.id.toLowerCase() !== userId.toLowerCase()) throw failure();

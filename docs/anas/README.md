@@ -1,5 +1,7 @@
 # Documentation mobile et messagerie — Anas
 
+Étape Socket.IO mobile du 30 novembre 2026 : [gestionnaire partagé, session, rooms et cycle de vie](socket-mobile.md). Le serveur distant a évolué à develop 840f861 : services conversations/messages et montage Socket.IO désormais présents, DTO buyer/seller/lastMessage livré et consommé par le mobile. Les mentions de services absents et de DTO provisoire dans les relevés antérieurs ci-dessous décrivent leurs révisions historiques. Les nouveaux tests restent en simulation ; reprise fonctionnelle, parcours avec base réelle et essais natifs restent à réaliser.
+
 Étape contact et conversations du 30 novembre 2026 : [contact produit, création/retrouvaille et liste paginée du compte](conversations-mobile.md), avec corps limité à productId, états de reprise, contrôle des réponses et nettoyage A/B. Le DTO réel role/counterpart est désormais accepté sans inventer un aperçu absent ; l'ancien DTO avec dernier message reste limité au mock. Les routes REST manquent toujours à develop 40f10ef ; la validation des parcours reste en simulation. Le détail de conversation reste provisoire.
 
 Couche transport du 30 novembre 2026 : [adaptateur Socket.IO et blocages de montage](couche-socketio.md), authentification déléguée, join/leave/send, accusés, publication après commit et vérification des destinataires. Les services métier restent manquants : le transport est testé avec des doubles et n'est pas monté dans le serveur applicatif.

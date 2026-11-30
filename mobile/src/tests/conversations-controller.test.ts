@@ -52,9 +52,9 @@ it('rejects a mock conversation belonging to another account and never renders i
   const model = createConversationsController(load, USER_A.id, 'mock'); await model.start();
   expect(model.getSnapshot()).toMatchObject({ items: [], error: { value: { kind: 'invalid_response' } } });
 });
-it('does not invent a last message for the published OpenAPI DTO', () => {
-  expect(conversationView(published, USER_A.id, 'real').preview).toBe('Aperçu non fourni par le serveur.');
-  expect(() => conversationView(a, USER_A.id, 'real')).toThrow();
+it('accepts the current backend DTO and rejects the superseded participant-relative format', () => {
+  expect(conversationView(a, USER_A.id, 'real').preview).toBe('Aucun message.');
+  expect(() => conversationView(published as never, USER_A.id, 'real')).toThrow();
 });
 it('validates a last message sender before showing its authorized mock preview', () => {
   const lastMessage = { id: b.id, conversationId: a.id, senderId: a.buyer.id, body: '<b>Texte privé fictif</b>',
@@ -67,17 +67,17 @@ it('consumes the real-style conversation wire contract and sends only productId 
   const adapter: AxiosAdapter = jest.fn(async (config) => {
     if (config.method === 'post') expect(JSON.parse(config.data as string)).toEqual({ productId: a.productId });
     return { status: config.method === 'post' ? 201 : 200, statusText: 'Test', config, headers: new AxiosHeaders(),
-      data: config.method === 'post' ? published : page([published]) };
+      data: config.method === 'post' ? a : page([a]) };
   });
   const api = createConversationsService(createHttpClient({ mode: 'real', baseURL: 'https://api.example.invalid/api/v1', timeoutMs: 1000 },
     { adapter, accessToken: () => 'fixture-access' }));
-  await expect(api.create({ productId: a.productId })).resolves.toEqual(published);
-  await expect(api.list()).resolves.toEqual(page([published]));
+  await expect(api.create({ productId: a.productId })).resolves.toEqual(a);
+  await expect(api.list()).resolves.toEqual(page([a]));
   await expect(api.create({ productId: a.productId, sellerId: a.seller.id } as never)).rejects.toMatchObject({ kind: 'validation' });
   expect(adapter).toHaveBeenCalledTimes(2);
 });
-it('rejects an unannounced real preview rather than displaying private extra data', async () => {
-  const adapter: AxiosAdapter = async (config) => ({ status: 200, statusText: 'Test', config, headers: {}, data: { ...published, lastMessage: { body: 'injected' } } });
+it('rejects unannounced fields rather than displaying private extra data', async () => {
+  const adapter: AxiosAdapter = async (config) => ({ status: 200, statusText: 'Test', config, headers: {}, data: { ...a, role: 'BUYER' } });
   const api = createConversationsService(createHttpClient({ mode: 'real', baseURL: 'https://api.example.invalid/api/v1', timeoutMs: 1000 }, { adapter }));
   await expect(api.create({ productId: a.productId })).rejects.toMatchObject({ kind: 'invalid_response' });
 });

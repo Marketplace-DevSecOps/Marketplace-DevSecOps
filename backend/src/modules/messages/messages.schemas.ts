@@ -20,9 +20,15 @@ export function normalizeMessageBody(raw: string): string {
   return raw.replace(/\r\n?/g, '\n').trim();
 }
 
+/** `String.prototype.isWellFormed` (Node 20+), absent from the ES2023 lib typings. */
+function isWellFormedUtf16(value: string): boolean {
+  return (value as string & { isWellFormed(): boolean }).isWellFormed();
+}
+
 /**
  * 1..2000 code points after normalization. U+0000 is refused: PostgreSQL text
- * cannot store it.
+ * cannot store it. A lone UTF-16 surrogate is refused: it would be stored as
+ * U+FFFD, so the stored body would differ from the validated one.
  */
 export const messageBody = z
   .string()
@@ -32,7 +38,8 @@ export const messageBody = z
     const length = [...value].length;
     return length >= 1 && length <= MESSAGE_BODY_MAX_CODE_POINTS;
   }, { error: 'length out of range' })
-  .refine((value) => !value.includes('\u0000'), { error: 'NUL is not allowed' });
+  .refine((value) => !value.includes('\u0000'), { error: 'NUL is not allowed' })
+  .refine(isWellFormedUtf16, { error: 'lone surrogate is not allowed' });
 
 /** Client idempotency key: UUID v4 only, lowercased (same as the socket schema). */
 export const clientMessageId = z.uuid({ version: 'v4' }).transform((value) => value.toLowerCase());

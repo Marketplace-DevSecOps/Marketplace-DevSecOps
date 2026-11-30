@@ -1384,7 +1384,8 @@ components:
         measured on `JSON.stringify` of the parsed body, so an escape such as `\u0001`
         counts as six bytes. The server normalizes `body` (CRLF and CR to LF, then
         outer trim) before validating 1 to 2000 Unicode code points; nothing is
-        truncated. U+0000 is refused (`400`; PostgreSQL text cannot store it).
+        truncated. U+0000 is refused (`400`; PostgreSQL text cannot store it), and so
+        is a lone UTF-16 surrogate (`400`; it would be stored as U+FFFD).
         REST and Socket.IO share these rules.
       properties:
         body: { type: string, minLength: 1, maxLength: 2000 }

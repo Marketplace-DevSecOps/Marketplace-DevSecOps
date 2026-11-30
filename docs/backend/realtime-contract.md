@@ -62,7 +62,7 @@ Rooms are named by the server (`conversation:<id>`); the client never names a ro
 2. serialized payload above 8192 UTF-8 bytes (`PAYLOAD_TOO_LARGE`);
 3. session still valid (`UNAUTHORIZED`), participant (`NOT_FOUND`);
 4. per-user quota, then per-conversation quota (`RATE_LIMITED`);
-5. the shared message service: re-validation (U+0000 refused with `VALIDATION_ERROR`), transactional insert with the next `seq`, idempotency on `clientMessageId`.
+5. the shared message service: re-validation (U+0000 and lone UTF-16 surrogates refused with `VALIDATION_ERROR`), transactional insert with the next `seq`, idempotency on `clientMessageId`.
 
 Step 2 is rarely reached over WebSocket: the packet adds the event name and framing to the payload, so a payload above 8192 bytes always exceeds the 8192-byte frame limit and the server closes the connection first. Either way nothing is stored.
 
@@ -85,7 +85,7 @@ type SocketAck =
 |---|---|---|
 | Transport frame | 8192 bytes (`maxHttpBufferSize`) | connection closed |
 | Send envelope (socket and REST) | `JSON.stringify(payload)` above 8192 UTF-8 bytes | `PAYLOAD_TOO_LARGE` (REST `413`) |
-| Body | 1 to 2000 code points after normalization, no U+0000 | `VALIDATION_ERROR` (REST `400`) |
+| Body | 1 to 2000 code points after normalization, no U+0000, no lone UTF-16 surrogate | `VALIDATION_ERROR` (REST `400`) |
 | Operations queued per socket | 16 (join, leave and send are processed one at a time per socket) | `RATE_LIMITED`, `retryAfterSeconds: 1` |
 | Rooms per socket | 32 conversations | `RATE_LIMITED`, `retryAfterSeconds: 1` |
 | Sends per user | 30 per sliding minute, **shared by REST and socket, replays included** | `RATE_LIMITED` + `retryAfterSeconds` (REST `429` + `Retry-After`) |

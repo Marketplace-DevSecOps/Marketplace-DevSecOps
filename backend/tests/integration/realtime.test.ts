@@ -185,6 +185,17 @@ describe('Socket.IO over the live server: join and send', { timeout: 20_000 }, (
     expect(await messageRows()).toHaveLength(0);
   });
 
+  it('refuses a body with a lone surrogate with VALIDATION_ERROR, stores and broadcasts nothing', async () => {
+    const [socketA, socketB] = [await joined(a), await joined(b)];
+    const seen = recordEvents(socketB, 'message:created');
+
+    expect(await socketSend(socketA, 'a\ud800b')).toMatchObject({ ok: false, error: { code: 'VALIDATION_ERROR' } });
+
+    await expectNoEvent(socketB, 'message:created');
+    expect(seen).toHaveLength(0);
+    expect(await messageRows()).toHaveLength(0);
+  });
+
   it('refuses an envelope above 8192 bytes (PAYLOAD_TOO_LARGE or disconnect) and stores nothing', async () => {
     const socketA = await joined(a);
     // At most 2000 code points, but each control character serializes as \u0001 (6 bytes).

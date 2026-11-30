@@ -190,6 +190,8 @@ describe('POST /api/v1/conversations/:id/messages (API-11)', () => {
     ['an empty body', ''],
     ['a whitespace-only body', ' \r\n\t '],
     ['a body with NUL', 'a\u0000b'],
+    // Would be stored as U+FFFD, so a replay would get 409.
+    ['a body with a lone surrogate', 'a\ud800b'],
   ])('refuses %s (400)', async (_case, text) => {
     const res = await sendMessage(app, b, conversationId, { clientMessageId: randomUUID(), body: text });
 

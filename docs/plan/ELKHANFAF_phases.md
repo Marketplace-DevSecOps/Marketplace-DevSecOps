@@ -84,13 +84,25 @@ Synchronisation équipe :
 - [x] Politique 404 pour ressources d'autrui, documentée (`api-conventions.md`), OpenAPI API-05..08 implémentés, exposition des DTO (`data-dictionary.md`).
 - [x] Tests : BOLA A/B, propriétaire forgé, champs supplémentaires, bornes de prix, injection SQL, pagination, édition concurrente, double retrait, annonce retirée invisible.
 
-## Phase 5 — Conversations, messages et temps réel (API-09 à API-11) `[ ]`
+## Phase 5 — Conversations, messages et temps réel (API-09 à API-11) `[~]`
 
-- [ ] Services partagés REST/Socket.IO : création/récupération de conversation (transactionnelle, unique), vendeur dérivé du produit, acheteur ≠ vendeur.
-- [ ] `POST/GET /conversations`, `GET /conversations/:id/messages` (curseur par numéro de séquence).
-- [ ] `POST /conversations/:id/messages` : séquence par conversation, idempotence `clientMessageId` (même contenu → même message, sinon 409), accusé après commit.
-- [ ] Module `realtime` : authentification Socket.IO, rooms dérivées du serveur, contrôle participant à l'entrée et à l'envoi, `message:send` utilisant le même service, enveloppe 8 Kio, quota 30 msg/min, déconnexion des sockets à la révocation.
-- [ ] Tests : créations concurrentes, doublons, expéditeur usurpé, tiers C (REST et socket), ordre, reprise d'historique, révocation pendant socket ouvert.
+Correctifs revue Phase 4 :
+
+- [x] Test d'intégration du délai de recherche : `statement_timeout` forcé → `503 SERVICE_UNAVAILABLE` (pas 500).
+- [ ] `data-dictionary.md` : tableau des DTO réparé (paragraphe « Listing exposure » déplacé sous le tableau).
+
+- [ ] Service de conversation partagé : création/récupération transactionnelle et unique, vendeur dérivé du produit, acheteur ≠ vendeur (403), annonce publique exigée, deux participants créés atomiquement, course P2002 relue.
+- [ ] `POST /conversations` (201 créée, 200 existante) et `GET /conversations` (conversations du participant, keyset `updatedAt`/`id`), DTO Conversation d'Anas (`buyer`, `seller`, `lastMessage`).
+- [ ] Service de message partagé REST/Socket.IO : participant vérifié, normalisation du corps, `seq` alloué par incrément atomique, idempotence `clientMessageId` (même contenu → même message, sinon 409), accusé après commit.
+- [ ] `GET /conversations/:id/messages` : participant seulement, `seq` croissant, `cursor` ou `afterSeq` (exclusifs), curseur invalide → 400.
+- [ ] `POST /conversations/:id/messages` : voie REST de secours (201/200), corps strict, enveloppe 8 Kio, quota 30 msg/min/utilisateur partagé + budget par conversation (429 + `Retry-After`).
+- [ ] Module `realtime` monté (couche d'Anas branchée) : handshake JWT + session, rooms dérivées du serveur, participant au join et à l'envoi, `message:send` via le même service, 8 Kio, quota partagé, déconnexion des sockets à la révocation.
+- [ ] Contrats : OpenAPI API-09..11 implémentés, `docs/backend/realtime-contract.md`, dictionnaire de données, conventions, `team-sync.md`.
+- [ ] Tests :
+  - [ ] conversations : créations concurrentes, acheteur = vendeur, annonce retirée, liste d'un tiers, DTO mobile ;
+  - [ ] messages : tiers C, expéditeur usurpé, doublons et 409, envois concurrents, séquence sans trou, `afterSeq`/curseur, bornes du corps, 8 Kio, quota REST ;
+  - [ ] temps réel : jeton altéré/expiré/révoqué, join/envoi d'un tiers, diffusion, quota 429, déconnexion au logout et à la réutilisation ;
+  - [ ] transverses : `lastMessage` non divulgué, journaux sans corps ni jeton.
 
 ## Phase 6 — Intégration de l'assistant IA (API-12) `[ ]`
 

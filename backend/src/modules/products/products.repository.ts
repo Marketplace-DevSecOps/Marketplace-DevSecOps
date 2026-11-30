@@ -158,14 +158,26 @@ export function isQueryTimeout(err: unknown): boolean {
   return meta?.driverAdapterError?.cause?.originalCode === '57014';
 }
 
-export function createProductsRepository(prisma: PrismaClient): ProductsRepository {
+/** Search time bounds; production uses the defaults, tests shorten them to force a timeout. */
+export interface SearchTimeouts {
+  statementTimeoutMs?: number;
+  transactionTimeoutMs?: number;
+}
+
+export function createProductsRepository(
+  prisma: PrismaClient,
+  {
+    statementTimeoutMs = SEARCH_STATEMENT_TIMEOUT_MS,
+    transactionTimeoutMs = SEARCH_TRANSACTION_TIMEOUT_MS,
+  }: SearchTimeouts = {},
+): ProductsRepository {
   return {
     async searchPublic(search) {
       try {
         return await prisma.$transaction(
           async (tx) => {
             // set_config(..., true) is SET LOCAL: it ends with this transaction.
-            await tx.$queryRaw`SELECT set_config('statement_timeout', ${String(SEARCH_STATEMENT_TIMEOUT_MS)}, true)`;
+            await tx.$queryRaw`SELECT set_config('statement_timeout', ${String(statementTimeoutMs)}, true)`;
             return tx.product.findMany({
               where: searchWhere(search),
               select: PRODUCT_SELECT,
@@ -173,7 +185,7 @@ export function createProductsRepository(prisma: PrismaClient): ProductsReposito
               take: search.take,
             });
           },
-          { timeout: SEARCH_TRANSACTION_TIMEOUT_MS },
+          { timeout: transactionTimeoutMs },
         );
       } catch (err) {
         if (isQueryTimeout(err)) throw new AppError('SERVICE_UNAVAILABLE');

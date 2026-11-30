@@ -1,5 +1,7 @@
 # Matrice de suivi mobile et messagerie
 
+Étape catalogue du 30 novembre 2026 : MOB-04 possède une liste virtualisée, des cartes accessibles et des tests de pagination, dédoublonnage, rafraîchissement, annulation et réponse invalide, décrits dans [catalogue-mobile.md](catalogue-mobile.md). La route réelle produits reste à intégrer. Le lien MOB-06 rejoint le détail provisoire ; son rendu métier reste à réaliser. La matrice initiale ci-dessous reste historique.
+
 Étape navigation : MOB-03 possède des tests de visiteur, liens produits, restauration, expiration, retour contrôlé, déconnexion et changement de compte, détaillés dans [navigation-mobile.md](navigation-mobile.md). Les essais natifs et les autorisations serveur restent à valider. La matrice initiale reste historique.
 
 Étape formulaires : MOB-01 et le formulaire de MOB-02 sont réalisés avec validation, erreurs accessibles, quotas et navigation après succès. Les preuves de logique et d’interaction sont [validées en simulation](formulaires-auth-mobile.md). Les parcours serveur et natifs restent à valider ; les lignes de la matrice initiale sont conservées comme historique.

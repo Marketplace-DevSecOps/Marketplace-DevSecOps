@@ -1,0 +1,89 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActionButton } from '../../components/ActionButton';
+import { AppText } from '../../components/AppText';
+import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState';
+import { ServiceModeNotice } from '../../components/ServiceModeNotice';
+import { SessionNotice } from '../../components/SessionNotice';
+import { theme } from '../../theme/theme';
+import type { LoadProducts } from './catalogueController';
+import type { ApiError, ServiceMode } from '../../services/errors';
+import { useCatalogue } from './useCatalogue';
+import { ProductCard } from './ProductCard';
+
+function CatalogueError({ error, label, retry, remaining }: {
+  error: ApiError; label: string; retry: () => void; remaining: number;
+}) {
+  return <View style={styles.section}>
+    <ErrorState title={label} message={error.message} />
+    {remaining > 0 ? <AppText>Nouvelle tentative possible dans {remaining} secondes.</AppText> : null}
+    <ActionButton label="Réessayer" disabled={remaining > 0} onPress={retry} />
+  </View>;
+}
+export function CatalogueList({ load, source, navigation }: {
+  load: LoadProducts; source: ServiceMode; navigation?: ReactNode;
+}) {
+  const { state, controller } = useCatalogue(load, source);
+  const [clock, setClock] = useState(Date.now);
+  const deadline = state.error?.value.retryAt;
+  useEffect(() => {
+    setClock(Date.now());
+    if (deadline === undefined || deadline <= Date.now()) return;
+    const timer = setInterval(() => {
+      const at = Date.now();
+      setClock(at);
+      if (at >= deadline) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [deadline]);
+  const remaining = deadline === undefined ? 0 : Math.max(0, Math.ceil((deadline - clock) / 1000));
+  const retry = () => { void controller.retry(); };
+  const error = state.error;
+  const footer = state.phase === 'more' ? <LoadingState label="Chargement de la suite…" />
+    : error?.scope === 'more' ? <CatalogueError error={error.value} label="Suite du catalogue indisponible" retry={retry} remaining={remaining} />
+    : state.initialized && state.phase === 'idle' && !error && state.items.length > 0
+      ? state.nextCursor === null
+        ? <AppText accessibilityLiveRegion="polite">Fin du catalogue.</AppText>
+        : <ActionButton label="Afficher plus de produits" onPress={() => { void controller.loadMore(); }} />
+      : null;
+  const empty = state.phase === 'initial' || state.phase === 'refresh'
+    ? <LoadingState label={state.phase === 'refresh' ? 'Actualisation du catalogue…' : 'Chargement du catalogue…'} />
+    : error?.scope === 'initial' ? <CatalogueError error={error.value} label="Catalogue indisponible" retry={retry} remaining={remaining} />
+    : state.initialized ? <EmptyState title="Aucun produit disponible" message="Aucune annonce ne correspond au catalogue pour le moment." />
+    : null;
+  return (
+    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
+      <FlatList testID="catalogue-list" accessibilityLabel="Catalogue des produits"
+        data={state.items} keyExtractor={(item) => item.id.toLowerCase()}
+        renderItem={({ item }) => <ProductCard product={item} />}
+        contentContainerStyle={styles.content} ItemSeparatorComponent={Separator}
+        ListHeaderComponent={<View style={styles.header}>
+          <ServiceModeNotice /><SessionNotice />
+          <AppText variant="title">Catalogue</AppText>
+          <AppText variant="muted">Découvrez les annonces publiques.</AppText>
+          {navigation}
+          <ActionButton label="Actualiser le catalogue" disabled={state.phase === 'initial' || state.phase === 'refresh' || remaining > 0}
+            accessibilityState={{ busy: state.phase === 'refresh' }}
+            onPress={() => { void controller.refresh(); }} variant="secondary" />
+          {error?.scope === 'refresh' ? <View style={styles.section}>
+            <CatalogueError error={error.value} label="Actualisation impossible" retry={retry} remaining={remaining} />
+            <AppText>Les résultats précédents sont conservés.</AppText>
+          </View> : null}
+        </View>}
+        ListEmptyComponent={empty ?? undefined} ListFooterComponent={footer ?? undefined} ListFooterComponentStyle={styles.footer}
+        refreshing={state.phase === 'refresh'} onRefresh={() => { void controller.refresh(); }}
+        onEndReachedThreshold={0.4} onEndReached={() => { void controller.loadMore(true); }}
+        keyboardShouldPersistTaps="handled" />
+    </SafeAreaView>
+  );
+}
+function Separator() { return <View style={styles.separator} />; }
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.colors.background },
+  content: { flexGrow: 1, padding: theme.space.lg, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  header: { gap: theme.space.md, paddingBottom: theme.space.lg },
+  section: { gap: theme.space.md },
+  footer: { paddingTop: theme.space.lg, paddingBottom: theme.space.lg },
+  separator: { height: theme.space.md },
+});

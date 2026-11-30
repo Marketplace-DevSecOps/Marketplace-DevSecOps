@@ -1,5 +1,7 @@
 # Documentation mobile et messagerie — Anas
 
+Étape catalogue du 30 novembre 2026 : [liste publique virtualisée et pagination](catalogue-mobile.md), prix décimaux conservés, rafraîchissement, erreurs, dédoublonnage et réponses obsolètes. La route serveur produits reste à intégrer ; les essais utilisent des données fictives. Le lien ouvre le détail provisoire existant.
+
 Étape navigation : [accès publics/privés, intentions et liens entrants](navigation-mobile.md), avec restauration, expiration et déconnexion. Les protections de navigation sont ergonomiques et ne remplacent jamais l’autorisation serveur.
 
 Étape formulaires : [inscription et connexion mobiles](formulaires-auth-mobile.md), règles serveur vérifiées, erreurs accessibles, quotas, adaptation des DTO d’authentification et preuves en simulation. Ce relevé décrit l’état courant du compte ; les constats initiaux ci-dessous restent historiques.

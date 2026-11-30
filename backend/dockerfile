@@ -1,11 +1,13 @@
-FROM node:24-trixie-slim
+FROM node:24-alpine3.24
 
 WORKDIR /app
 
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends openssl ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk upgrade --no-cache \
+    && apk add --no-cache openssl ca-certificates
+
+# Update npm's bundled dependencies (brace-expansion and undici).
+RUN npm install --global npm@11.21.3 \
+    && npm cache clean --force
 
 COPY package.json package-lock.json ./
 COPY prisma.config.ts ./

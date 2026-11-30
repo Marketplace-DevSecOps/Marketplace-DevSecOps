@@ -99,7 +99,7 @@ Correctifs revue Phase 4 :
 - [ ] Module `realtime` monté (couche d'Anas branchée) : handshake JWT + session, rooms dérivées du serveur, participant au join et à l'envoi, `message:send` via le même service, 8 Kio, quota partagé, déconnexion des sockets à la révocation.
 - [ ] Contrats : OpenAPI API-09..11 implémentés, `docs/backend/realtime-contract.md`, dictionnaire de données, conventions, `team-sync.md`.
 - [ ] Tests :
-  - [ ] conversations : créations concurrentes, acheteur = vendeur, annonce retirée, liste d'un tiers, DTO mobile ;
+  - [x] conversations : créations concurrentes, acheteur = vendeur, annonce retirée, liste d'un tiers, DTO mobile ;
   - [ ] messages : tiers C, expéditeur usurpé, doublons et 409, envois concurrents, séquence sans trou, `afterSeq`/curseur, bornes du corps, 8 Kio, quota REST ;
   - [ ] temps réel : jeton altéré/expiré/révoqué, join/envoi d'un tiers, diffusion, quota 429, déconnexion au logout et à la réutilisation ;
   - [ ] transverses : `lastMessage` non divulgué, journaux sans corps ni jeton.

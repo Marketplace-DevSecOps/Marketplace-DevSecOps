@@ -1,4 +1,4 @@
-import type { Category, Product, User } from '../generated/prisma/client.js';
+import type { Category, Conversation, Message, Product, User } from '../generated/prisma/client.js';
 
 /**
  * DTO mappers: the only way a database row reaches a response.
@@ -102,4 +102,67 @@ export type OwnProductRow = ProductRow & Pick<Product, 'status' | 'version'>;
 
 export function toOwnProductDto(row: OwnProductRow): OwnProductDto {
   return { ...toProductDto(row), status: row.status, version: row.version };
+}
+
+/** A message of a conversation, shown to its two participants only. */
+export interface MessageDto {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  body: string;
+  clientMessageId: string;
+  seq: number;
+  createdAt: string;
+}
+
+export type MessageRow = Pick<Message, 'id' | 'conversationId' | 'senderId' | 'body' | 'clientMessageId' | 'seq' | 'createdAt'>;
+
+export function toMessageDto(row: MessageRow): MessageDto {
+  return {
+    id: row.id,
+    conversationId: row.conversationId,
+    senderId: row.senderId,
+    body: row.body,
+    clientMessageId: row.clientMessageId,
+    seq: row.seq,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/**
+ * A conversation as its two participants see it (Anas's mobile contract):
+ * both parties by public identity, and the last message or null.
+ */
+export interface ConversationDto {
+  id: string;
+  productId: string;
+  buyer: PublicSellerDto;
+  seller: PublicSellerDto;
+  lastMessageSeq: number;
+  lastMessage: MessageDto | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ConversationRow = Pick<Conversation, 'id' | 'productId' | 'lastMessageSeq' | 'createdAt' | 'updatedAt'> & {
+  buyer: Pick<User, 'id' | 'displayName'>;
+  seller: Pick<User, 'id' | 'displayName'>;
+  /** At most one row: the message with the highest seq. */
+  messages: MessageRow[];
+};
+
+export function toConversationDto(row: ConversationRow): ConversationDto {
+  const last = row.messages[0] ?? null;
+  return {
+    id: row.id,
+    productId: row.productId,
+    buyer: toPublicSellerDto(row.buyer),
+    seller: toPublicSellerDto(row.seller),
+    // Derived from the loaded message so the pair always agrees, even if a
+    // message committed between the conversation read and the relation read.
+    lastMessageSeq: last ? last.seq : row.lastMessageSeq,
+    lastMessage: last ? toMessageDto(last) : null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
 }

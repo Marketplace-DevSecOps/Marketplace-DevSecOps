@@ -91,7 +91,7 @@ type SocketAck =
 | Sends per user | 30 per sliding minute, **shared by REST and socket, replays included** | `RATE_LIMITED` + `retryAfterSeconds` (REST `429` + `Retry-After`) |
 | Sends per conversation | 40 per sliding minute, both participants together, shared by REST and socket | same |
 
-The participant check runs before the quotas, so a third party gets `NOT_FOUND` and consumes no quota. A refused (429) attempt is not counted.
+The participant check runs before the quotas, so a third party gets `NOT_FOUND` and consumes no quota. The per-user budget is checked first, then the per-conversation budget. A send refused by the per-user budget is not counted. A send refused by the per-conversation budget is not counted in that budget, but it keeps the per-user slot it took just before, so a user blocked by a busy conversation still spends their 30/min.
 
 ## Ordering and idempotency
 

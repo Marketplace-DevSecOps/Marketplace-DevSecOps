@@ -98,7 +98,7 @@ A conversation and its messages are private to its two participants (the buyer a
 - Body rules (REST and socket): CRLF/CR → LF, outer trim, 1 to 2000 code points, U+0000 and lone UTF-16 surrogates refused (PostgreSQL cannot store the first and would store U+FFFD for the second). `clientMessageId` is a UUID v4, lowercased.
 - REST envelope: the serialized `POST …/messages` body above 8192 UTF-8 bytes is a `413 PAYLOAD_TOO_LARGE`, checked before validation.
 - Idempotency: same sender, same key, same conversation and same normalized body → `200` with the stored message (not broadcast again); other body or other conversation → `409 CONFLICT` without message content.
-- Quotas, shared with Socket.IO, in process memory: 30 sends per minute per user (replays included) and 40 per minute per conversation. Beyond that `429 RATE_LIMITED` with `Retry-After`. The participant check comes first, so a third party gets 404, not 429.
+- Quotas, shared with Socket.IO, in process memory: 30 sends per minute per user (replays included) and 40 per minute per conversation. Beyond that `429 RATE_LIMITED` with `Retry-After`. The participant check comes first, so a third party gets 404, not 429. The per-user budget is checked before the per-conversation one: a send refused by the per-conversation budget still counts in the sender's per-user budget; a send refused by the per-user budget counts nowhere.
 - Every response of these routes, errors included, is `Cache-Control: no-store`.
 
 ## DTOs

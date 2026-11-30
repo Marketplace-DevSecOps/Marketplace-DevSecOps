@@ -1,5 +1,7 @@
 # Client API mobile — configuration et preuves
 
+Complément catalogue du 30 novembre 2026 : le [service catégories et les filtres](catalogue-mobile.md) sont alignés sur OpenAPI et le contrôleur serveur à 9212a4c. Catégories : réponse { items } non paginée, maximum 100 ; recherche produit : q limité à 100 caractères. Les constats historiques ci-dessous gardent leur date.
+
 État courant du compte : les [formulaires et contrats auth](formulaires-auth-mobile.md) remplacent les anciennes formes de DTO auth ci-dessous. Les services consomment expiresIn et le refresh sans user ; le contrôleur utilise un adaptateur pour conserver sa représentation interne. Les résultats et constats de la première étape REST restent historiques.
 
 Complément du 29 novembre 2026 : la [session mobile](session-mobile.md) est maintenant raccordée. Ce document conserve les résultats historiques de l’étape REST ; les règles de reprise et de session ci-dessous sont mises à jour.
@@ -17,7 +19,7 @@ Complément du 29 novembre 2026 : la [session mobile](session-mobile.md) est mai
 | services/auth.ts | register, login mobile, refresh mobile et logout mobile. |
 | services/users.ts | GET/PATCH users/me, sans sélection libre de compte ni changement de rôle. |
 | services/products.ts | Liste filtrée/paginée et détail public. |
-| services/categories.ts | Liste paginée publique. |
+| services/categories.ts | Référentiel public borné { items }, sans pagination selon le contrat serveur actuel. |
 | services/conversations.ts | Liste privée et création/retrouvaille depuis un produit. |
 | services/messages.ts | Historique croissant et envoi REST avec clientMessageId fourni par l’appelant. |
 | services/mock/ | Données fictives et adaptateur Axios déterministe en mémoire. |

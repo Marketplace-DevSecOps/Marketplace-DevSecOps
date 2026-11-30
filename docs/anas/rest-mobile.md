@@ -147,23 +147,25 @@ Corps de refresh/logout `{"refreshToken":"<REFRESH_TOKEN>"}`. Refus de login/ref
 
 ## Produits, catégories et recherche
 
+Complément du 30 novembre 2026, après lecture du serveur à 9212a4c : la recherche produit est limitée à 100 caractères dans OpenAPI. Les catégories sont déjà implémentées avec une réponse bornée { items }, sans curseur. Ces deux points remplacent les propositions initiales ; les routes produits restent à implémenter. Les contrôles locaux de l'interface ne remplacent jamais les validations serveur.
+
 | Endpoint absent | Entrée et succès proposés | Permission et refus |
 |---|---|---|
 | `GET /products` | Query ci-dessous → 200 `Page<ProductDto>`. | Public, produits actifs seuls. Filtre, tri, UUID ou curseur invalide → 400. Aucun résultat → page vide 200. |
 | `GET /products/:id` | UUID v4 → 200 `ProductDto`. | Public. Identifiant malformé → 400, absent ou retiré → 404. |
-| `GET /categories` | `limit`, `cursor` → 200 `Page<CategoryDto>`. | Public, catégories actives seules. Query ou curseur invalide → 400. |
+| `GET /categories` | Aucun paramètre → 200 `{items: CategoryDto[]}`, maximum 100. | Public, catégories actives seules ; champs id et label. |
 
-Les DTO de catégorie et produit existent. La forme paginée de la réponse catégories est une proposition pour borner la liste, à convenir avec Mohamed et Hanane.
+Les DTO de catégorie et produit existent. Le contrôleur catégories renvoie la liste bornée fournie par le service, classée par libellé. Le mobile n'envoie ni limite ni curseur à cette route.
 
 | Filtre produit proposé | Définition |
 |---|---|
-| `q` | Texte trim non vide, 1 à 120 points de code. Absent pour tout le catalogue. Recherche littérale insensible à la casse dans titre ou description, sans interprétation SQL des caractères `%` et `_`. Gestion des accents à confirmer ; proposition initiale sensible aux accents. |
+| `q` | Texte trim non vide, 1 à 100 points de code selon OpenAPI. Absent pour tout le catalogue. Recherche littérale insensible à la casse dans titre ou description, sans interprétation SQL des caractères `%` et `_`. Gestion des accents à confirmer ; proposition initiale sensible aux accents. |
 | `categoryId` | UUID v4. Catégorie inconnue ou inactive bien formée → page vide proposée. |
 | `minPrice`, `maxPrice` | Chaînes canoniques à deux décimales sans signe ni exposant, bornes inclusives `0.01..1000000.00`. Min ≤ max. Devise unique MAD. |
 | `sort` | `newest` par défaut, `price_asc`, `price_desc`. Autre valeur → 400. |
 | `limit`, `cursor` | Contrat commun ci-dessus. Réinitialiser le curseur à tout changement de filtre ou tri. |
 
-Ordres proposés : `newest` = `(createdAt DESC, id DESC)` ; `price_asc` = `(price ASC, id ASC)` ; `price_desc` = `(price DESC, id DESC)`. Chaque curseur contient les valeurs de la dernière paire, le tri et les filtres normalisés. Catégories ordonnées par `id ASC`, curseur sur `id`. La recherche reste bornée côté serveur et les requêtes obsolètes sont annulées ou ignorées côté client.
+Ordres produits proposés : `newest` = `(createdAt DESC, id DESC)` ; `price_asc` = `(price ASC, id ASC)` ; `price_desc` = `(price DESC, id DESC)`. Chaque curseur produit contient les valeurs de la dernière paire, le tri et les filtres normalisés. Les catégories sont classées par libellé sans curseur. La recherche reste bornée côté serveur et les requêtes obsolètes sont annulées ou ignorées côté client.
 
 Exemple `GET /products?q=Clavier&minPrice=100.00&maxPrice=300.00&sort=price_asc&limit=20`, succès 200 :
 

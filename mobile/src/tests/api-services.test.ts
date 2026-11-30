@@ -39,7 +39,7 @@ it('filters and paginates public data, preserving opaque cursors and their scope
   expect(second.items).toHaveLength(1);
   expect(second.nextCursor).toBeNull();
   expect(second.items[0]!.id).not.toBe(first.items[0]!.id);
-  await expect(api.categories.list({ cursor: first.nextCursor! })).rejects.toMatchObject({ kind: 'validation', source: 'mock' });
+  await expect(api.categories.list()).resolves.toMatchObject({ items: [{ label: expect.any(String) }] });
   await expect(api.products.list({ q: 'clavier', minPrice: '200.00', maxPrice: '300.00' }))
     .resolves.toMatchObject({ items: [MOCK_PRODUCTS[0]], nextCursor: null });
   await expect(api.products.list({ q: 'absent' })).resolves.toEqual({ items: [], nextCursor: null });

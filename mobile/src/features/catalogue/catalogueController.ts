@@ -1,6 +1,8 @@
 import type { Page, ProductDto } from '../../schemas/api';
 import { ApiError, type ServiceMode } from '../../services/errors';
 import type { createProductsService } from '../../services/products';
+import { productsQuery } from '../../schemas/api';
+import type { CatalogueFilters } from './filters';
 
 export type LoadProducts = ReturnType<typeof createProductsService>['list'];
 type Scope = 'initial' | 'more' | 'refresh';
@@ -8,6 +10,7 @@ export type CatalogueSnapshot = Readonly<{
   items: readonly ProductDto[]; initialized: boolean;
   phase: 'initial' | 'idle' | 'more' | 'refresh';
   nextCursor: string | null; autoPaused: boolean;
+  searchPending: boolean;
   error: { scope: Scope; value: ApiError } | null;
 }>;
 function mergeUnique(old: readonly ProductDto[], page: readonly ProductDto[]): ProductDto[] {
@@ -22,12 +25,14 @@ function mergeUnique(old: readonly ProductDto[], page: readonly ProductDto[]): P
 
 export function createCatalogueController(load: LoadProducts, source: ServiceMode, now = Date.now) {
   let snapshot: CatalogueSnapshot = {
-    items: [], initialized: false, phase: 'initial', nextCursor: null, autoPaused: false, error: null,
+    items: [], initialized: false, phase: 'initial', nextCursor: null, autoPaused: false, searchPending: false, error: null,
   };
   let epoch = 0;
   let active = true;
   let started = false;
   let usedCursors = new Set<string>();
+  let filters: CatalogueFilters = { sort: 'newest' };
+  let cooldown: ApiError | null = null;
   let flight: { scope: Scope; abort: AbortController; promise: Promise<void> } | null = null;
   const listeners = new Set<() => void>();
   const publish = (patch: Partial<CatalogueSnapshot>) => {
@@ -35,7 +40,12 @@ export function createCatalogueController(load: LoadProducts, source: ServiceMod
     listeners.forEach((listener) => listener());
   };
   function request(scope: Scope): Promise<void> {
-    if (!active || (snapshot.error?.value.retryAt ?? 0) > now()) return Promise.resolve();
+    if (!active || snapshot.searchPending) return Promise.resolve();
+    if (cooldown && (cooldown.retryAt ?? 0) > now()) {
+      publish({ phase: 'idle', error: { scope, value: cooldown } });
+      return Promise.resolve();
+    }
+    cooldown = null;
     if (flight) {
       if (scope !== 'refresh' || flight.scope !== 'more') return flight.promise;
       // Refresh supersedes pagination. The old response cannot commit, even if it ignores abort.
@@ -51,7 +61,7 @@ export function createCatalogueController(load: LoadProducts, source: ServiceMod
       try {
         if (abort.signal.aborted) return;
         const page: Page<ProductDto> = await load(
-          { limit: 20, sort: 'newest', ...(cursor ? { cursor } : {}) }, { signal: abort.signal },
+          { ...filters, limit: 20, ...(cursor ? { cursor } : {}) }, { signal: abort.signal },
         );
         if (!active || epoch !== generation) return;
         if (page.nextCursor && (page.nextCursor === cursor || (scope === 'more' && usedCursors.has(page.nextCursor)))) {
@@ -65,8 +75,10 @@ export function createCatalogueController(load: LoadProducts, source: ServiceMod
           autoPaused: noProgress && page.nextCursor !== null, error: null });
       } catch (error: unknown) {
         if (!active || epoch !== generation) return;
+        const value = error instanceof ApiError ? error : new ApiError('network', { source });
+        if ((value.retryAt ?? 0) > now()) cooldown = value;
         publish({ phase: 'idle', error: {
-          scope, value: error instanceof ApiError ? error : new ApiError('network', { source }),
+          scope, value,
         } });
       } finally {
         if (epoch === generation) flight = null;
@@ -76,6 +88,14 @@ export function createCatalogueController(load: LoadProducts, source: ServiceMod
     flight = { scope, abort, promise };
     publish({ phase: scope, error: null });
     return promise;
+  }
+  function prepareSearch() {
+    epoch++;
+    flight?.abort.abort();
+    flight = null;
+    usedCursors = new Set();
+    publish({ items: [], initialized: false, phase: 'idle', nextCursor: null,
+      autoPaused: false, searchPending: true, error: null });
   }
   return {
     getSnapshot: () => snapshot,
@@ -92,6 +112,19 @@ export function createCatalogueController(load: LoadProducts, source: ServiceMod
     },
     refresh() { return request(snapshot.initialized ? 'refresh' : 'initial'); },
     retry() { return snapshot.error ? request(snapshot.error.scope) : Promise.resolve(); },
+    prepareSearch,
+    search(next: CatalogueFilters) {
+      // Recheck the public query boundary even when called outside the filter form.
+      const parsed = productsQuery.safeParse(next);
+      prepareSearch();
+      if (!parsed.success || Object.hasOwn(next, 'cursor') || Object.hasOwn(next, 'limit')) {
+        publish({ searchPending: false, error: { scope: 'initial', value: new ApiError('validation', { source }) } });
+        return Promise.resolve();
+      }
+      filters = { ...parsed.data, sort: parsed.data.sort ?? 'newest' };
+      publish({ searchPending: false });
+      return request('initial');
+    },
     stop() {
       active = false; started = false; epoch++;
       flight?.abort.abort();

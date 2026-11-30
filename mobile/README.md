@@ -2,6 +2,8 @@
 
 Application Expo / React Native en TypeScript avec Expo Router. Le [client REST](../docs/anas/client-api-mobile.md), la [gestion de session](../docs/anas/session-mobile.md), les [formulaires d'inscription/connexion](../docs/anas/formulaires-auth-mobile.md) et le [catalogue paginé](../docs/anas/catalogue-mobile.md) sont raccordés. Le détail produit, la modification du profil et la messagerie restent des écrans provisoires.
 
+Le catalogue inclut la recherche après 350 ms sans saisie, les catégories du service, les prix minimum/maximum, trois tris autorisés et la réinitialisation. Toute modification invalide les anciennes réponses et repart sans curseur. Les catégories utilisent le format serveur actuel { items } borné à 100, sans pagination. Les vérifications des filtres restent en simulation, la route produits étant encore absente.
+
 Le contrat backend distant a été vérifié à `f765bff` : règles d’inscription/connexion distinctes, réponses avec expiresIn, refresh sans utilisateur et utilisateur avec champs supplémentaires. Les services mobiles et l’adaptateur de session consomment ces formats. Les vérifications restent en simulation : aucune API réelle ni plateforme native n’a été validée. Le mode réel ne remplace jamais un échec par un succès fictif.
 
 ## Installation et commandes
@@ -41,7 +43,7 @@ Aucun test sur appareil, émulateur ni de révocation sur serveur réel n'est at
 |---|---|
 | `app/` | Groupes publics et authentifiés, connexion et destinations provisoires. |
 | `src/features/auth/` | Abonnement React au contrôleur, actions de session et premier plan. |
-| `src/features/catalogue/` | FlatList, cartes publiques accessibles, contrôleur de pagination et abonnement React. |
+| `src/features/catalogue/` | FlatList, cartes accessibles, filtres temporisés, catégories et contrôleur de pagination. |
 | `src/navigation/` | Garde commune et validation des identifiants de route. |
 | `src/services/sessionController.ts` | Cycle de session, générations, rotation et nettoyage privé. |
 | `src/services/secureStorage.ts` | Persistance native du refresh, erreurs sans détail sensible. |

@@ -96,7 +96,7 @@ export function createMockAdapter(): AxiosAdapter {
       if (session) revokedFamilies.add(session.family);
       return respond(204, '');
     }
-    if (path === '/categories' && method === 'GET') return page([MOCK_CATEGORY], query, 'categories');
+    if (path === '/categories' && method === 'GET') return respond(200, { items: [MOCK_CATEGORY] });
     if (path === '/products' && method === 'GET') {
       const search = String(query.q ?? '').toLocaleLowerCase('fr');
       const products = MOCK_PRODUCTS.filter((product) =>

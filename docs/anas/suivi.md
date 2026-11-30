@@ -1,5 +1,7 @@
 # Matrice de suivi mobile et messagerie
 
+Complément filtres du 30 novembre 2026 : MOB-05 dispose de critères combinables, recherche temporisée, catégories du service, comparaisons monétaires exactes, tri autorisé, remise à zéro des curseurs et contrôle des réponses obsolètes. Les tests et limites sont décrits dans [catalogue-mobile.md](catalogue-mobile.md). La validation de l'API produits réelle et des plateformes natives reste à effectuer.
+
 Étape catalogue du 30 novembre 2026 : MOB-04 possède une liste virtualisée, des cartes accessibles et des tests de pagination, dédoublonnage, rafraîchissement, annulation et réponse invalide, décrits dans [catalogue-mobile.md](catalogue-mobile.md). La route réelle produits reste à intégrer. Le lien MOB-06 rejoint le détail provisoire ; son rendu métier reste à réaliser. La matrice initiale ci-dessous reste historique.
 
 Étape navigation : MOB-03 possède des tests de visiteur, liens produits, restauration, expiration, retour contrôlé, déconnexion et changement de compte, détaillés dans [navigation-mobile.md](navigation-mobile.md). Les essais natifs et les autorisations serveur restent à valider. La matrice initiale reste historique.

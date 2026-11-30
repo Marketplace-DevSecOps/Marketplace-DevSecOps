@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '../../components/ActionButton';
@@ -11,6 +11,10 @@ import type { LoadProducts } from './catalogueController';
 import type { ApiError, ServiceMode } from '../../services/errors';
 import { useCatalogue } from './useCatalogue';
 import { ProductCard } from './ProductCard';
+import { CatalogueFilters } from './CatalogueFilters';
+import { useCatalogueFilters } from './useCatalogueFilters';
+import { loadConfiguredCategories, type LoadCategories } from './useCategories';
+import { useRetryRemaining } from './useRetryRemaining';
 
 function CatalogueError({ error, label, retry, remaining }: {
   error: ApiError; label: string; retry: () => void; remaining: number;
@@ -21,23 +25,12 @@ function CatalogueError({ error, label, retry, remaining }: {
     <ActionButton label="Réessayer" disabled={remaining > 0} onPress={retry} />
   </View>;
 }
-export function CatalogueList({ load, source, navigation }: {
-  load: LoadProducts; source: ServiceMode; navigation?: ReactNode;
+export function CatalogueList({ load, source, navigation, loadCategories = loadConfiguredCategories }: {
+  load: LoadProducts; source: ServiceMode; navigation?: ReactNode; loadCategories?: LoadCategories;
 }) {
   const { state, controller } = useCatalogue(load, source);
-  const [clock, setClock] = useState(Date.now);
-  const deadline = state.error?.value.retryAt;
-  useEffect(() => {
-    setClock(Date.now());
-    if (deadline === undefined || deadline <= Date.now()) return;
-    const timer = setInterval(() => {
-      const at = Date.now();
-      setClock(at);
-      if (at >= deadline) clearInterval(timer);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [deadline]);
-  const remaining = deadline === undefined ? 0 : Math.max(0, Math.ceil((deadline - clock) / 1000));
+  const form = useCatalogueFilters(controller);
+  const remaining = useRetryRemaining(state.error?.value.retryAt);
   const retry = () => { void controller.retry(); };
   const error = state.error;
   const footer = state.phase === 'more' ? <LoadingState label="Chargement de la suite…" />
@@ -63,7 +56,8 @@ export function CatalogueList({ load, source, navigation }: {
           <AppText variant="title">Catalogue</AppText>
           <AppText variant="muted">Découvrez les annonces publiques.</AppText>
           {navigation}
-          <ActionButton label="Actualiser le catalogue" disabled={state.phase === 'initial' || state.phase === 'refresh' || remaining > 0}
+          <CatalogueFilters form={form} loadCategories={loadCategories} source={source} waiting={state.searchPending} />
+          <ActionButton label="Actualiser le catalogue" disabled={state.searchPending || state.phase === 'initial' || state.phase === 'refresh' || remaining > 0}
             accessibilityState={{ busy: state.phase === 'refresh' }}
             onPress={() => { void controller.refresh(); }} variant="secondary" />
           {error?.scope === 'refresh' ? <View style={styles.section}>

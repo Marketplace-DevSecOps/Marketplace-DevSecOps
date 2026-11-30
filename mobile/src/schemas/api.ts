@@ -23,6 +23,9 @@ export const paginationQuery = z.strictObject({
 });
 export const publicSellerSchema = z.strictObject({ id: uuid, displayName: text(50) });
 export const categorySchema = z.strictObject({ id: uuid, label: text(60) });
+// Backend CategoryList is a bounded reference list, not Page<CategoryDto>.
+export const categoryListSchema = z.strictObject({ items: z.array(categorySchema).max(100) })
+  .refine(({ items }) => new Set(items.map((item) => item.id.toLowerCase())).size === items.length);
 export const productSchema = z.strictObject({
   id: uuid, title: text(120), description: text(5000), price: priceSchema,
   currency: z.literal('MAD'), categoryId: uuid, seller: publicSellerSchema,
@@ -77,11 +80,11 @@ export const loginInput = z.strictObject({
 export const refreshInput = z.strictObject({ refreshToken: mobileTokensSchema.shape.refreshToken });
 export const updateUserInput = z.strictObject({ displayName: z.string().trim().pipe(text(50)) });
 export const productsQuery = paginationQuery.extend({
-  q: z.string().trim().pipe(text(120)).optional(), categoryId: uuid.optional(),
+  q: z.string().trim().pipe(text(100)).optional(), categoryId: uuid.optional(),
   minPrice: priceSchema.optional(), maxPrice: priceSchema.optional(),
   sort: z.enum(['newest', 'price_asc', 'price_desc']).optional(),
 }).refine((query) => query.minPrice === undefined || query.maxPrice === undefined
-  || priceCents(query.minPrice) <= priceCents(query.maxPrice));
+  || priceCents(query.minPrice) <= priceCents(query.maxPrice), { path: ['maxPrice'] });
 export const messagesQuery = paginationQuery.extend({
   afterSeq: z.number().int().min(0).max(2147483647).optional(),
 }).refine((query) => query.cursor === undefined || query.afterSeq === undefined);

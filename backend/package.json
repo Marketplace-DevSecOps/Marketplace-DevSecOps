@@ -12,6 +12,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "test": "vitest run",
+    "test:realtime": "vitest run --config vitest.realtime.config.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate",
@@ -33,6 +34,7 @@
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
     "prisma": "^7.10.1",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
@@ -52,6 +54,7 @@
     "jose": "^6.2.18",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
+    "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
   "overrides": {

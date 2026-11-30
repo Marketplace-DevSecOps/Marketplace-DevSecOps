@@ -1,5 +1,7 @@
 # Architecture prévue du mobile et de la messagerie
 
+L'[audit du backend de messagerie](integration-messagerie-backend-mohamed.md) distingue les fondations réelles (tables, contraintes, JWT/sessions, hook SessionEvents) des services REST/Socket.IO encore absents. Le DTO Conversation publié diffère du schéma mobile ; son alignement est bloquant. La révocation des sockets et les quotas d'envoi communs restent à raccorder aux fondations existantes, sans second backend ni refonte de l'authentification.
+
 Le [détail produit et le profil courant](produit-profil-mobile.md) consomment les services existants. Le détail affiche du texte et les DTO publics. Le contrôleur de profil enregistre son nettoyage privé, lie les réponses au compte courant et préserve le brouillon lors d'une erreur de mutation. Le changement de génération efface cet état ; les réponses obsolètes ne le réinstallent pas.
 
 Le complément [recherche et filtres du catalogue](catalogue-mobile.md) sépare saisie, validation des critères, temporisation et contrôleur de requêtes. Le contrôleur invalide immédiatement les résultats anciens et repart sans curseur. Le chargement des catégories est indépendant, avec son erreur et sa reprise explicites. Les contrôles locaux complètent la validation serveur.

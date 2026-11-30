@@ -1,5 +1,9 @@
 # Matrice de suivi mobile et messagerie
 
+Étape transport Socket.IO : [module injectable et tests dédiés](couche-socketio.md), avec 18 tests de transport réussis et lint ciblé valide. Le handshake, les handlers et le filtrage des destinataires sont réalisés ; les services métier partagés restent à injecter et le bootstrap applicatif reste sans Socket.IO. Les garanties PostgreSQL, quotas communs et révocation réelle ne sont pas déclarées validées par ces doubles.
+
+Audit messagerie du 30 novembre 2026 : l'intégration réelle de MSG-01 à MSG-06 reste bloquée par les services conversations/messages et le transport Socket.IO absents à 00d5f295. Les schémas SQL et les mécanismes de session existants ne valident pas ces fonctions. Les écarts D-01 à D-05 et scénarios INT-MSG-01 à INT-MSG-16 sont consignés dans le [document de livraison pour Mohamed](integration-messagerie-backend-mohamed.md). Aucun test de messagerie contre un backend réel n'est déclaré réussi.
+
 Étape détail et profil du 30 novembre 2026 : MOB-06 dispose du détail public, états d'indisponibilité et contact explicitement en attente ; MOB-07 dispose de la lecture et modification du nom public avec brouillon, erreurs et isolation A/B. Les [preuves et limites](produit-profil-mobile.md) restent en simulation. L'accès à la déconnexion et l'effacement des anciens écrans restent raccordés à MOB-02/MOB-03. La matrice initiale ci-dessous reste historique.
 
 Complément filtres du 30 novembre 2026 : MOB-05 dispose de critères combinables, recherche temporisée, catégories du service, comparaisons monétaires exactes, tri autorisé, remise à zéro des curseurs et contrôle des réponses obsolètes. Les tests et limites sont décrits dans [catalogue-mobile.md](catalogue-mobile.md). La validation de l'API produits réelle et des plateformes natives reste à effectuer.

@@ -197,6 +197,8 @@ Exemple de prix invalide `minPrice=12.345`, HTTP 400 :
 
 ## Conversations et messages
 
+Audit du 30 novembre 2026 : les routes ci-dessous restent non implémentées dans le backend publié à 00d5f295. Le DTO proposé ici (buyer/seller/lastMessage) diffère d'OpenAPI (role/counterpart sans contenu de message), et le statut du contact de son propre produit est 400 dans OpenAPI contre 403 proposé ici. Ces écarts sont bloquants ; ils ne sont pas considérés comme résolus par les mocks. Voir les décisions D-01/D-02 et les critères réels dans le [document pour Mohamed](integration-messagerie-backend-mohamed.md).
+
 DTO privés proposés. `PublicSellerDto` est réutilisé pour les vues minimales d'acheteur et vendeur, sans élargir ses champs.
 
 ```ts

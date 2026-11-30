@@ -1,5 +1,9 @@
 # Contrat Socket.IO et reprise des messages
 
+Réalisation transport : la [couche Socket.IO](couche-socketio.md) fournit les handlers et le contrôle des destinataires, avec services métier obligatoires à injecter. Aucun montage applicatif ou backend de persistance de remplacement n'est activé. Les statuts documentaires ci-dessous restent ceux de la révision auditée ; la validation réelle nécessite toujours les services partagés de Mohamed.
+
+État vérifié le 30 novembre 2026 à develop 00d5f295 : [audit backend et points de livraison pour Mohamed](integration-messagerie-backend-mohamed.md). Le protocole ci-dessous est adopté comme cible phase 5 dans backend/team-sync ; son transport et les services métier ne sont pas implémentés. Les sessions et leur hook de révocation existent, sans abonné Socket.IO. Les décisions sur le DTO Conversation, le statut acheteur = vendeur et certains budgets restent à figer.
+
 **Statut : proposition documentaire, serveur et client Socket.IO absents.** Les règles métier communes proviennent des cahiers Anas/Mohamed et des contraintes Prisma. Les enveloppes, délais et modalités précises ci-dessous sont à valider avec Mohamed et Hanane. Le [contrat REST](rest-mobile.md) définit les DTO, codes d'erreur et permissions communs.
 
 ## Identité et connexion

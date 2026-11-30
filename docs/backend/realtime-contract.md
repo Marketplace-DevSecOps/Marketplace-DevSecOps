@@ -93,6 +93,8 @@ type SocketAck =
 
 The participant check runs before the quotas, so a third party gets `NOT_FOUND` and consumes no quota. The per-user budget is checked first, then the per-conversation budget. A send refused by the per-user budget is not counted. A send refused by the per-conversation budget is not counted in that budget, but it keeps the per-user slot it took just before, so a user blocked by a busy conversation still spends their 30/min.
 
+A body with U+0000 or a lone UTF-16 surrogate does not spend quota the same way on both transports. REST refuses it in request validation, before the quotas, so it consumes nothing. The socket payload schema accepts it; the shared service refuses it at step 5, after both quotas, so the attempt counts in the per-user and the per-conversation budgets.
+
 ## Ordering and idempotency
 
 - `seq` is allocated in the same transaction as the insert, by incrementing `Conversation.lastMessageSeq`. Messages of a conversation get 1, 2, 3, … with no gap, whatever the transport and however many sends run concurrently. Clients order by `seq`, not by `createdAt` (database time of the transaction, which may differ from the `seq` order under concurrency).

@@ -70,7 +70,8 @@ describe('POST /api/v1/products (API-07)', () => {
   });
 
   it('requires a session before looking at the body', async () => {
-    for (const auth of [{}, { Authorization: 'Bearer not.a.token' }, { Authorization: member.accessToken }]) {
+    const attempts: Record<string, string>[] = [{}, { Authorization: 'Bearer not.a.token' }, { Authorization: member.accessToken }];
+    for (const auth of attempts) {
       const res = await create(productBody(category.id, { sellerId: UNKNOWN_ID }), auth);
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe('UNAUTHORIZED');
@@ -141,8 +142,7 @@ describe('POST /api/v1/products (API-07)', () => {
   });
 
   it.each(['title', 'description', 'price', 'currency', 'categoryId'])('rejects a body without %s', async (field) => {
-    const body = productBody(category.id);
-    delete body[field];
+    const body = Object.fromEntries(Object.entries(productBody(category.id)).filter(([key]) => key !== field));
     await expectRejected(body, field);
   });
 

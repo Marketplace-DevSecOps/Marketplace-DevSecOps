@@ -81,6 +81,33 @@ export function listConversations(app: Express, member: Member, query: Record<st
   return request(app).get('/api/v1/conversations').set(member.auth).query(query);
 }
 
+/** Path of the history and REST send of a conversation. */
+export function messagesPath(conversationId: string): string {
+  return `/api/v1/conversations/${conversationId}/messages`;
+}
+
+/** POST /conversations/:id/messages as `member` with the given JSON body. */
+export function sendMessage(app: Express, member: Member, conversationId: string, body: Record<string, unknown>) {
+  return request(app).post(messagesPath(conversationId)).set(member.auth).send(body);
+}
+
+/** GET /conversations/:id/messages as `member`. */
+export function listMessages(
+  app: Express,
+  member: Member,
+  conversationId: string,
+  query: Record<string, string | number> = {},
+) {
+  return request(app).get(messagesPath(conversationId)).set(member.auth).query(query);
+}
+
+/** Opens the conversation of `buyer` about `productId` (201 expected); returns its id. */
+export async function openConversationId(app: Express, buyer: Member, productId: string): Promise<string> {
+  const res = await openConversation(app, buyer, productId);
+  if (res.status !== 201) throw new Error(`open failed with ${String(res.status)}`);
+  return res.body.id as string;
+}
+
 /** Publishes an active listing for `seller` through POST /products; returns its id. */
 export async function publishProduct(
   app: Express,

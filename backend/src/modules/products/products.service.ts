@@ -1,5 +1,10 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { toProductDto, type ProductDto } from '../../contracts/dto.js';
+import { buildPage, decodeCursor, type Page } from '../../contracts/pagination.js';
 import { AppError } from '../../middlewares/errors.js';
-import type { ProductsRepository } from './products.repository.js';
+import type { ProductsRepository, SearchPosition } from './products.repository.js';
+import { PRICE_PATTERN, PRODUCT_SORTS, type ProductSort, type SearchProductsQuery } from './products.schemas.js';
 
 /**
  * Business rules of listings, shared by REST and (Phase 6) the assistant's
@@ -9,6 +14,8 @@ import type { ProductsRepository } from './products.repository.js';
 export interface ProductsService {
   /** 400 VALIDATION_ERROR on body.categoryId when the category is unknown or inactive. */
   assertCategoryUsable(categoryId: string): Promise<void>;
+  /** API-05: public catalogue search, keyset-paginated. */
+  search(query: SearchProductsQuery): Promise<Page<ProductDto>>;
 }
 
 /** Same neutral detail for an unknown and an inactive category. */
@@ -18,10 +25,64 @@ export function invalidCategory(): AppError {
   });
 }
 
+function invalidCursor(): AppError {
+  return new AppError('VALIDATION_ERROR', {
+    details: [{ location: 'query', path: 'cursor', code: 'invalid_value', message: 'Invalid value.' }],
+  });
+}
+
+/**
+ * Short digest of the route scope, sort and normalized filters. A cursor carries
+ * it, so a cursor obtained for one search cannot be replayed with another sort
+ * or other filters (the keyset condition would not match the order).
+ */
+export function cursorScope(scope: string, params: Record<string, string | undefined>): string {
+  const canonical = JSON.stringify([scope, ...Object.keys(params).sort().map((key) => [key, params[key] ?? null])]);
+  return createHash('sha256').update(canonical).digest('base64url').slice(0, 22);
+}
+
+/** Cursor content of a catalogue search page. */
+const searchCursorSchema = z.strictObject({
+  s: z.enum(PRODUCT_SORTS),
+  f: z.string().length(22),
+  k: z.string().max(40),
+  id: z.uuid(),
+});
+
+function encodeSearchKey(sort: ProductSort, row: { createdAt: Date; price: { toFixed(digits: number): string } }): string {
+  return sort === 'newest' ? row.createdAt.toISOString() : row.price.toFixed(2);
+}
+
+function decodeSearchKey(sort: ProductSort, key: string): Date | string {
+  if (sort === 'newest') {
+    if (!z.iso.datetime().safeParse(key).success) throw invalidCursor();
+    return new Date(key);
+  }
+  if (!PRICE_PATTERN.test(key)) throw invalidCursor();
+  return key;
+}
+
 export function createProductsService(repository: ProductsRepository): ProductsService {
   return {
     async assertCategoryUsable(categoryId) {
       if (!(await repository.isCategoryActive(categoryId))) throw invalidCategory();
+    },
+
+    async search({ q, categoryId, minPrice, maxPrice, sort, cursor, limit }) {
+      const scope = cursorScope('catalogue', { sort, q, categoryId, minPrice, maxPrice });
+      let after: SearchPosition | undefined;
+      if (cursor !== undefined) {
+        const position = decodeCursor(cursor, searchCursorSchema);
+        if (position.s !== sort || position.f !== scope) throw invalidCursor();
+        after = { key: decodeSearchKey(sort, position.k), id: position.id };
+      }
+      const rows = await repository.searchPublic({ q, categoryId, minPrice, maxPrice, sort, after, take: limit + 1 });
+      return buildPage(rows, limit, toProductDto, (row) => ({
+        s: sort,
+        f: scope,
+        k: encodeSearchKey(sort, row),
+        id: row.id,
+      }));
     },
   };
 }

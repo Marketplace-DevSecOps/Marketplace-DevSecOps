@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import type { PrismaClient } from '../../generated/prisma/client.js';
-import { createProductsController } from './products.controller.js';
+import { validate } from '../../middlewares/validate.js';
+import { createProductsController, searchProductsSchemas } from './products.controller.js';
 import { createProductsRepository } from './products.repository.js';
 import { createProductsService } from './products.service.js';
 
@@ -9,7 +10,8 @@ import { createProductsService } from './products.service.js';
  * On protected routes requireAuth runs before validation.
  */
 export function createProductsRouter(prisma: PrismaClient, _requireAuth: RequestHandler): Router {
-  createProductsController(createProductsService(createProductsRepository(prisma)));
+  const controller = createProductsController(createProductsService(createProductsRepository(prisma)));
   const router = Router();
+  router.get('/products', validate(searchProductsSchemas), controller.search);
   return router;
 }

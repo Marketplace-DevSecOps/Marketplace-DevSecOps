@@ -59,6 +59,26 @@ Rules:
 - An `ADMIN` role gives no implicit access to other users' private resources; the same 404 applies.
 - Tests for every route with an id must check that user B receives a 404 identical to the unknown-id case for user A's resource.
 
+### Listings (API-05 to API-08)
+
+A listing is public while its status is `ACTIVE` **and** its category is active. Everything else is private to its seller.
+
+| Route | Caller | Unknown id | Other user's active listing | Own `REMOVED` listing | Listing in an inactive category |
+|---|---|---|---|---|---|
+| `GET /products/:id` | anyone (no session) | 404 | 200 (public) | 404 | 404 |
+| `PATCH /products/:id` | session user, any role | 404 | 404 | 404 | 200 (own and ACTIVE) |
+| `DELETE /products/:id` | session user, any role | 404 | 404 | 404 (second removal) | 204 (own and ACTIVE) |
+| `GET /users/me/products` | session user | n/a | never listed | listed | listed |
+| `GET /products` | anyone | n/a | listed | never listed | never listed |
+
+- A malformed id is `400 VALIDATION_ERROR` before any lookup; it reveals nothing about stored data.
+- `PATCH` and `DELETE` run one conditional `UPDATE … WHERE id = :id AND sellerId = :session AND status = 'ACTIVE'` (plus `version` for `PATCH`). Zero affected rows is a 404, with no extra read of another user's row.
+- `409 CONFLICT` on `PATCH` (stale `version`) is only possible once the row is known to be the caller's own active listing, so it never confirms someone else's listing.
+- Double removal: the second `DELETE` gets 404. The first one already succeeded; answering 204 again would need a lookup that ignores the owner filter or the status, and 404 keeps a single code path for "nothing removable here".
+- `ADMIN` has no implicit access: the owner filter always uses the session user's id, whatever the role. Moderation, if it is ever added, gets its own routes.
+- An unknown or inactive `categoryId` in a `POST`/`PATCH` body is a `400 VALIDATION_ERROR` on `body.categoryId` (categories are public, so this leaks nothing). As a search filter it gives an empty page.
+- Removal is logical (status `REMOVED`, version incremented): conversations keep their foreign key to the listing (`ON DELETE RESTRICT`, nothing cascades).
+
 ## DTOs
 
 A database row never goes directly into a response. Each resource has a mapper in `contracts/dto.ts` (`toProductDto`, `toPublicSellerDto`, `toCategoryDto`, …):
@@ -80,6 +100,9 @@ List routes use cursor pagination with the shared query fields from `contracts/p
 The cursor is base64url-encoded JSON of the position after the last returned item (for example `{ "createdAt": "…", "id": "…" }`). It is not encrypted and not a permission. The server:
 
 1. rejects anything that is not canonical base64url, not JSON, or does not match the route's position schema with `400 VALIDATION_ERROR` (`details: [{ location: "query", path: "cursor", … }]`), without echoing the cursor;
-2. keeps the route's owner/visibility filters in every query, so a forged cursor only moves the position within data the caller may already see.
+2. keeps the route's owner/visibility filters in every query, so a forged cursor only moves the position within data the caller may already see;
+3. on routes with sorts or filters, binds the cursor to them: the cursor carries a digest of the route scope, the sort and the normalized filters, and a cursor sent with a different combination is the same `400 VALIDATION_ERROR` (only `limit` may change between pages).
+
+Pagination is keyset-based (`WHERE (key, id) < (:key, :id)` style, built with Prisma, never `OFFSET`), with `id` as the tie-breaker of every order so pages neither overlap nor skip rows.
 
 Handlers fetch `limit + 1` rows; `buildPage` drops the extra row and derives `nextCursor` from the last returned row.

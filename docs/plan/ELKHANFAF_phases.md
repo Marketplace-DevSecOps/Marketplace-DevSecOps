@@ -81,7 +81,7 @@ Synchronisation équipe :
 - [x] `GET /products/:id` : annonce active uniquement, vendeur minimal.
 - [x] `GET /users/me/products`, `POST /products` (vendeur issu de la session).
 - [x] `PATCH /products/:id` avec version (409 en conflit), `DELETE` = retrait logique.
-- [ ] Politique 404 pour ressources d'autrui, documentée.
+- [x] Politique 404 pour ressources d'autrui, documentée (`api-conventions.md`), OpenAPI API-05..08 implémentés, exposition des DTO (`data-dictionary.md`).
 - [ ] Tests : BOLA A/B, propriétaire forgé, champs supplémentaires, bornes de prix, injection SQL, pagination, édition concurrente, double retrait, annonce retirée invisible.
 
 ## Phase 5 — Conversations, messages et temps réel (API-09 à API-11) `[ ]`

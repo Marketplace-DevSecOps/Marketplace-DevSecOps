@@ -282,3 +282,13 @@ listing would fail mobile parsing.
 | 3 | Refresh `409`: the app logs out instead of re-reading SecureStore. | **Anas**, optional (see above). |
 | 4 | `docs/anas/rest-mobile.md` still shows the historical `MobileSessionDto` (`tokenType`, `*ExpiresAt`), the `UNAUTHORIZED` login refusal and a `nextCursor` in the categories example. The code already follows the backend. | **Anas**, documentation only. |
 | 5 | D-02 (own product on `POST /conversations`: 400 vs 403) and D-05 (send quota) | Phase 5 decision. |
+
+### Phase 4 delivered (API-05..08)
+
+`GET /products` and `GET /products/{id}` follow the table above unchanged: same query rules, the three
+sort names, cursor bound to sort and filters, `ProductDto` with `categoryId` (no category label, no extra
+field). Create and update trim `title`/`description` and refuse blank values. Additions the mobile may
+notice: public product responses carry `Cache-Control: no-cache`, and a listing whose category is
+deactivated leaves the catalogue and its detail answers 404. Owner routes (`OwnProduct`, `status`,
+`version`) are documented in the OpenAPI for a future "my listings" screen. Nothing to change on
+the mobile, Docker or CI side.

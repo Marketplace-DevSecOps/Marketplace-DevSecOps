@@ -28,8 +28,14 @@ A field's class can depend on the row state: the fields of a `Product` marked pu
 | `CategoryDto` | implemented | `toCategoryDto` / `Category` | `id`, `label` |
 | `PublicSellerDto` | implemented | `toPublicSellerDto` / `PublicSeller` | `id`, `displayName` |
 | `ProductDto` | implemented | `toProductDto` / `Product` | `id`, `title`, `description`, `price`, `currency`, `categoryId`, `seller` (PublicSellerDto), `createdAt`, `updatedAt` |
-| `OwnProductDto` | planned (Phase 4) | `OwnProduct` | ProductDto fields + `status`, `version` |
-| `CurrentUserDto` | planned (Phase 3) | `CurrentUser` | `id`, `email`, `displayName`, `role`, `createdAt` |
+| `OwnProductDto` | implemented | `toOwnProductDto` / `OwnProduct` | ProductDto fields + `status`, `version` |
+| `CurrentUserDto` | implemented | `toCurrentUserDto` / `CurrentUser` | `id`, `email`, `displayName`, `role`, `createdAt` |
+
+Listing exposure (API-05 to API-08):
+
+- `ProductDto` (public): `GET /products`, `GET /products/:id`. Only rows with `status = ACTIVE` whose category has `isActive = true`. The category is referenced by `categoryId` only (the label comes from `GET /categories`); this is the shape the mobile app validates strictly.
+- `OwnProductDto` (owner): `POST /products`, `PATCH /products/:id`, `GET /users/me/products`, always after a query filtered by `sellerId = session user`. Includes `REMOVED` listings and listings in inactive categories.
+- Neither DTO contains `sellerId` as a field (only `seller.id`), the seller's email, role or status, or any `Category` column other than its id.
 | `ConversationDto` | planned (Phase 5) | `Conversation` | `id`, `productId`, `role` (from the session user's participant row), `counterpart` (PublicSellerDto of the other participant), `lastMessageSeq`, `createdAt`, `updatedAt` |
 | `MessageDto` | planned (Phase 5) | `Message` | `id`, `conversationId`, `senderId`, `body`, `clientMessageId`, `seq`, `createdAt` |
 
@@ -98,7 +104,7 @@ Reference list of listing categories (seeded, not user-created).
 |---|---|---|---|---|
 | `id` | `UUID` | PK | public | `CategoryDto.id`, `ProductDto.categoryId` |
 | `label` | `VARCHAR(60)` | `NOT NULL`, unique (`Category_label_key`); CHECK `Category_label_not_blank_check`: `btrim(label) <> ''` | public | `CategoryDto.label` |
-| `isActive` | `BOOLEAN` | `NOT NULL DEFAULT true` | private | none (used as a filter: `GET /categories` returns active categories only) |
+| `isActive` | `BOOLEAN` | `NOT NULL DEFAULT true` | private | none (used as a filter: `GET /categories` returns active categories only; listings in an inactive category leave the public catalogue; `POST`/`PATCH /products` accept active categories only) |
 | `createdAt` | `TIMESTAMPTZ(3)` | see conventions | private | none |
 | `updatedAt` | `TIMESTAMPTZ(3)` | see conventions | private | none |
 
@@ -115,7 +121,7 @@ A listing. "Annonce" and "produit" are the same entity.
 | `description` | `VARCHAR(5000)` | `NOT NULL`; CHECK `Product_description_not_blank_check`: `btrim(description) <> ''` | public | `ProductDto`, `OwnProductDto` |
 | `price` | `DECIMAL(12,2)` | `NOT NULL`; CHECK `Product_price_range_check`: `price > 0 AND price <= 1000000.00`. Exactly two decimals; inputs with more are rejected, not rounded. | public | `ProductDto.price`, `OwnProductDto.price` (string, two decimals) |
 | `currency` | `CHAR(3)` | `NOT NULL DEFAULT 'MAD'`; CHECK `Product_currency_allowlist_check`: `currency ~ '^[A-Z]{3}$' AND currency IN ('MAD')` | public | `ProductDto.currency`, `OwnProductDto.currency` |
-| `status` | `ProductStatus` | `NOT NULL DEFAULT 'ACTIVE'`. `DELETE` sets `REMOVED` (logical removal). | private | `OwnProductDto.status` only. Public routes return `ACTIVE` rows only. |
+| `status` | `ProductStatus` | `NOT NULL DEFAULT 'ACTIVE'`. `DELETE` sets `REMOVED` (logical removal). | private | `OwnProductDto.status` only. Public routes return `ACTIVE` rows in active categories only. |
 | `version` | `INTEGER` | `NOT NULL DEFAULT 1`; CHECK `Product_version_positive_check`: `version >= 1`. Optimistic concurrency: `PATCH` must send the current value. | private | `OwnProductDto.version` only |
 | `createdAt` | `TIMESTAMPTZ(3)` | see conventions | public | `ProductDto`, `OwnProductDto` |
 | `updatedAt` | `TIMESTAMPTZ(3)` | see conventions | public | `ProductDto`, `OwnProductDto` |

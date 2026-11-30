@@ -321,25 +321,47 @@ paths:
       operationId: searchProducts
       summary: Search active listings.
       description: |
-        Not implemented yet (Phase 4). Public. Only ACTIVE listings are returned.
-        `minPrice` must not exceed `maxPrice`.
+        Implemented. Public, no session. Only listings with status ACTIVE **in an
+        active category** are returned; a removed listing, or one whose category was
+        deactivated, is not public. An unknown or inactive `categoryId` gives an empty
+        page (`200`), not an error.
+
+        Filters combine with AND. `q` is trimmed, then matched as a literal,
+        case-insensitive substring of the title or the description (`%`, `_` and `\`
+        have no special meaning; the query is parameterized). `minPrice` must not
+        exceed `maxPrice` (`400 VALIDATION_ERROR`); both bounds are inclusive.
+
+        Orders (each with `id` as the tie-breaker, so pages never overlap or skip):
+        `newest` = createdAt DESC, id DESC; `price_asc` = price ASC, id ASC;
+        `price_desc` = price DESC, id DESC.
+
+        `nextCursor` is bound to the sort and the normalized filters: sending it with
+        another `sort`, `q`, `categoryId`, `minPrice` or `maxPrice` is a
+        `400 VALIDATION_ERROR` on `cursor`. Only `limit` may change between pages.
+
+        Query time is bounded (PostgreSQL `statement_timeout` 3 s inside a 5 s
+        transaction); a search that exceeds it answers `503 SERVICE_UNAVAILABLE`.
+        Responses carry `Cache-Control: no-cache`, so a removed listing is never
+        served from a cache.
       x-api-ref: API-05
-      x-status: not-implemented
-      x-planned-phase: 4
+      x-status: implemented
       security: []
       parameters:
         - name: q
           in: query
-          description: Free text matched against title and description.
+          description: Free text matched against title and description; 1 to 100 Unicode code points after trimming.
           schema: { type: string, minLength: 1, maxLength: 100 }
+          example: vélo
         - name: categoryId
           in: query
           schema: { $ref: '#/components/schemas/Id' }
         - name: minPrice
           in: query
+          description: Inclusive lower bound.
           schema: { $ref: '#/components/schemas/Price' }
         - name: maxPrice
           in: query
+          description: Inclusive upper bound; must be greater than or equal to `minPrice`.
           schema: { $ref: '#/components/schemas/Price' }
         - name: sort
           in: query
@@ -354,9 +376,24 @@ paths:
           description: One page of listings.
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Cache' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ProductPage' }
+              examples:
+                page:
+                  value:
+                    items:
+                      - id: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+                        title: Vélo de ville
+                        description: Bon état, freins révisés.
+                        price: '1250.00'
+                        currency: MAD
+                        categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
+                        seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                        createdAt: '2026-11-30T10:15:00.000Z'
+                        updatedAt: '2026-11-30T10:15:00.000Z'
+                    nextCursor: eyJzIjoibmV3ZXN0IiwiZiI6Ii4uLiJ9
         '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -366,11 +403,22 @@ paths:
       operationId: createProduct
       summary: Publish a listing; the seller is the session user.
       description: |
-        Not implemented yet (Phase 4). `sellerId`, `status` or `version` in the body
-        are unknown fields (`400`). The category must exist and be active.
+        Implemented. Requires a session of an ACTIVE user. The seller is always the
+        session user: `sellerId`, `status`, `version`, `id` or any other unknown field
+        in the body is a `400 VALIDATION_ERROR` and nothing is created. The listing
+        starts ACTIVE at version 1.
+
+        The category must exist and be active; otherwise the answer is
+        `400 VALIDATION_ERROR` with the detail `{ location: body, path: categoryId }`
+        (same detail for unknown and inactive). The check and the insert run in one
+        transaction.
+
+        `title` and `description` are trimmed and must not be blank; the title refuses
+        every control character, the description allows only tab, LF and CR. `price`
+        must be the canonical string with exactly two decimals (`"10"`, `"1.005"` and
+        JSON numbers are refused, never rounded).
       x-api-ref: API-07
-      x-status: not-implemented
-      x-planned-phase: 4
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -378,14 +426,38 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/CreateProductRequest' }
+            examples:
+              listing:
+                value:
+                  title: Vélo de ville
+                  description: Bon état, freins révisés.
+                  price: '1250.00'
+                  currency: MAD
+                  categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
       responses:
         '201':
-          description: Listing created.
+          description: Listing created (owner view).
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Location: { $ref: '#/components/headers/Location' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/OwnProduct' }
+              examples:
+                created:
+                  value:
+                    id: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+                    title: Vélo de ville
+                    description: Bon état, freins révisés.
+                    price: '1250.00'
+                    currency: MAD
+                    categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
+                    seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                    createdAt: '2026-11-30T10:15:00.000Z'
+                    updatedAt: '2026-11-30T10:15:00.000Z'
+                    status: ACTIVE
+                    version: 1
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
@@ -399,16 +471,22 @@ paths:
       tags: [products]
       operationId: getProduct
       summary: Public detail of an active listing.
-      description: Not implemented yet (Phase 4). A removed or unknown listing returns 404.
+      description: |
+        Implemented. Public, no session. A malformed id is a `400 VALIDATION_ERROR`
+        (an uppercase UUID is accepted and the id is returned in lowercase). An
+        unknown id, a REMOVED listing and a listing in an inactive category all get
+        the same `404 NOT_FOUND`, including for the seller (who uses
+        `/users/me/products`). The seller view is `{ id, displayName }` only: no
+        email, role or session data. `Cache-Control: no-cache`.
       x-api-ref: API-06
-      x-status: not-implemented
-      x-planned-phase: 4
+      x-status: implemented
       security: []
       responses:
         '200':
           description: Listing with a minimal seller view.
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Cache' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Product' }
@@ -420,11 +498,21 @@ paths:
       operationId: updateProduct
       summary: Edit an own listing with optimistic concurrency.
       description: |
-        Not implemented yet (Phase 4). Owner only; another user's listing returns 404.
-        A stale `version` returns `409 CONFLICT`.
+        Implemented. Owner only. The body must carry the current `version` and at
+        least one of `title`, `description`, `price`, `categoryId` (same rules as
+        creation); `sellerId`, `status`, `currency` or any other field is a
+        `400 VALIDATION_ERROR`.
+
+        The update is one conditional statement on `id`, seller = session user,
+        status ACTIVE and `version`; on success the version is incremented. An
+        unknown id, another user's listing and a REMOVED listing get the same
+        `404 NOT_FOUND` (the `ADMIN` role gives no access to other users' listings).
+        The caller's own active listing at another version gets `409 CONFLICT`:
+        re-read it from `/users/me/products` and retry. Of two concurrent edits at
+        the same version, exactly one succeeds. A new `categoryId` that is unknown or
+        inactive is a `400 VALIDATION_ERROR` on `body.categoryId`.
       x-api-ref: API-08
-      x-status: not-implemented
-      x-planned-phase: 4
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -432,11 +520,15 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/UpdateProductRequest' }
+            examples:
+              price:
+                value: { version: 1, price: '1100.00' }
       responses:
         '200':
-          description: Updated listing.
+          description: Updated listing (owner view, new version).
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/OwnProduct' }
@@ -451,11 +543,18 @@ paths:
       operationId: removeProduct
       summary: Remove an own listing (logical removal).
       description: |
-        Not implemented yet (Phase 4). Owner only; another user's or an already
-        removed listing returns 404.
+        Implemented. Owner only. Sets the status to REMOVED and increments the
+        version, in one conditional statement on `id`, seller = session user and
+        status ACTIVE. The row is kept: existing conversations still reference it
+        (no cascade), it leaves the public catalogue and detail at once, and it stays
+        visible to its seller in `/users/me/products?status=REMOVED`.
+
+        Another user's listing (also for an `ADMIN`), an unknown id and an already
+        removed listing all get the same `404 NOT_FOUND`: a second removal is a 404,
+        not a silent 204, so the client learns its first request already succeeded
+        without the API confirming anything about other users' listings.
       x-api-ref: API-08
-      x-status: not-implemented
-      x-planned-phase: 4
+      x-status: implemented
       security:
         - bearerAuth: []
       responses:
@@ -463,6 +562,7 @@ paths:
           description: Listing removed from the public catalogue.
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -473,13 +573,20 @@ paths:
       tags: [products]
       operationId: listOwnProducts
       summary: List the session user's listings, active and removed.
-      description: Not implemented yet (Phase 4).
+      description: |
+        Implemented. Only the session user's listings, whatever their status or the
+        state of their category, newest first (createdAt DESC, id DESC). `status`
+        narrows the list. The cursor is bound to the user and the `status` filter
+        (reused with another `status` it is a `400 VALIDATION_ERROR`).
+        `Cache-Control: no-store`.
       x-api-ref: API-07
-      x-status: not-implemented
-      x-planned-phase: 4
+      x-status: implemented
       security:
         - bearerAuth: []
       parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [ACTIVE, REMOVED] }
         - { $ref: '#/components/parameters/Cursor' }
         - { $ref: '#/components/parameters/Limit' }
       responses:
@@ -487,6 +594,7 @@ paths:
           description: One page of own listings.
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/OwnProductPage' }
@@ -772,6 +880,12 @@ components:
     Cache-Control-No-Store:
       description: Always `no-store`.
       schema: { type: string, const: no-store }
+    Cache-Control-No-Cache:
+      description: Always `no-cache` (public catalogue reads; caches must revalidate, so removals show at once).
+      schema: { type: string, const: no-cache }
+    Location:
+      description: Path of the created resource, e.g. `/api/v1/products/{id}`.
+      schema: { type: string }
     Set-Session-Cookies:
       description: |
         Sets, replaces or clears the two Web session cookies:
@@ -978,7 +1092,10 @@ components:
         createdAt: { $ref: '#/components/schemas/Timestamp' }
         updatedAt: { $ref: '#/components/schemas/Timestamp' }
     OwnProduct:
-      description: Owner view of a listing; adds status and version to the public view (mapper planned in Phase 4).
+      description: |
+        OwnProductDto (toOwnProductDto). Owner view of a listing, returned only by
+        owner routes (POST/PATCH /products, GET /users/me/products): the public
+        fields plus `status` and `version`.
       type: object
       additionalProperties: false
       required: [id, title, description, price, currency, categoryId, seller, createdAt, updatedAt, status, version]
@@ -1016,9 +1133,12 @@ components:
       type: object
       additionalProperties: false
       required: [title, description, price, currency, categoryId]
+      description: |
+        Lengths are Unicode code points after trimming; blank values are refused.
+        `categoryId` must be an existing, active category.
       properties:
-        title: { type: string, minLength: 1, maxLength: 120 }
-        description: { type: string, minLength: 1, maxLength: 5000 }
+        title: { type: string, minLength: 1, maxLength: 120, description: Single line, no control characters. }
+        description: { type: string, minLength: 1, maxLength: 5000, description: 'Tab, LF and CR allowed; no other control characters.' }
         price: { $ref: '#/components/schemas/Price' }
         currency: { $ref: '#/components/schemas/Currency' }
         categoryId: { $ref: '#/components/schemas/Id' }
@@ -1027,8 +1147,9 @@ components:
       additionalProperties: false
       required: [version]
       minProperties: 2
+      description: Same field rules as CreateProductRequest. `currency` cannot be changed (MAD only).
       properties:
-        version: { type: integer, minimum: 1, description: Current version of the listing. }
+        version: { type: integer, minimum: 1, maximum: 2147483647, description: Current version of the listing. }
         title: { type: string, minLength: 1, maxLength: 120 }
         description: { type: string, minLength: 1, maxLength: 5000 }
         price: { $ref: '#/components/schemas/Price' }

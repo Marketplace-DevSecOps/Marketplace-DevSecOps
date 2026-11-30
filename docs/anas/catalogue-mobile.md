@@ -1,5 +1,7 @@
 # Catalogue mobile
 
+Complément courant : les cartes ouvrent désormais le [détail produit raccordé aux services](produit-profil-mobile.md). Le contact reste désactivé en attendant la messagerie. Le relevé catalogue initial ci-dessous garde ses résultats d'étape.
+
 Implémentation du 30 novembre 2026, limitée au mobile et à sa documentation, sans dépendance supplémentaire. Le catalogue public utilise le service produits, Axios et les schémas existants. Le mode mock doit être sélectionné explicitement ; une panne réelle produit une erreur visible sans données fictives de remplacement.
 
 Complément recherche et filtres : contrat relu à 9212a4c0cc40dd950a4d45d04971735ffe8e7b53. La saisie temporisée, les catégories du service, les bornes de prix, les tris et la réinitialisation sont maintenant raccordés. La route produits demeure absente ; la route catégories est implémentée côté serveur, avec une liste bornée non paginée. Cette disponibilité est un constat de lecture, sans essai réseau réel.
@@ -61,7 +63,7 @@ Les doublons sont éliminés dans chaque page et entre pages, sans changer l'ord
 
 Une erreur initiale affiche une reprise explicite. Une erreur de pagination conserve les produits et le curseur ; Réessayer recharge uniquement la page en échec. Un rafraîchissement en échec garde les résultats précédents et l'indique. Les erreurs sont normalisées par le transport existant. Le délai Retry-After désactive la reprise avant l'échéance, y compris pour le geste de rafraîchissement. Aucun appel n'est automatiquement déclenché à l'expiration du délai.
 
-La carte annonce le titre, le prix exact et le vendeur, avec rôle lien et indication du détail. Sa destination UUID est validée par les helpers de navigation existants. L'accès ouvre la route détail existante et le retour rejoint le catalogue. Le détail conserve sa mention d'écran provisoire : son chargement métier et l'action contacter appartiennent à MOB-06.
+La carte annonce le titre, le prix exact et le vendeur, avec rôle lien et indication du détail. Sa destination UUID est validée par les helpers de navigation existants. L'accès ouvre le détail public et le retour rejoint le catalogue. Le chargement du détail MOB-06 est maintenant implémenté côté mobile ; son endpoint réel et l'action contacter restent à intégrer.
 
 ## Vérifications
 

@@ -7,6 +7,8 @@ import { ApiError } from '../services/errors';
 import { deferred, dto, fixture, LOGIN_A, LOGIN_B, USER_A, USER_B } from './helpers/sessionFixture';
 import type { MobileSessionDto } from '../schemas/api';
 import { sessionService } from '../services/session';
+import * as services from '../services';
+import { MOCK_PRODUCTS } from '../services/mock/fixtures';
 
 const id = '33333333-3333-4333-8333-333333333333';
 const product = '/products/' + id;
@@ -55,13 +57,15 @@ it('drops an abandoned intention when the visitor returns to the catalogue', asy
   expect(screen).toHavePathname('/profile');
 });
 
-it('returns to a public product after login without implying the product exists', async () => {
+it('returns to a public product after login and displays the validated simulated response', async () => {
+  const api = services.createServices({ mode: 'mock', baseURL: 'https://mock.example.invalid/api/v1', timeoutMs: 1000 });
+  jest.spyOn(services, 'getApiServices').mockReturnValue(api);
   await renderRouter(routes(), { initialUrl: product });
   expect(screen.getByRole('header', { name: 'Détail du produit' })).toBeVisible();
   await userEvent.setup().press(screen.getByRole('link', { name: 'Se connecter et revenir au produit' }));
   await login();
   expect(screen).toHavePathname(product);
-  expect(screen.getByText(/ne confirme pas l.existence du produit/)).toBeVisible();
+  expect(screen.getByText(MOCK_PRODUCTS[0]!.description)).toBeVisible();
 });
 
 it.each([

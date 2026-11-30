@@ -1,8 +1,10 @@
 # Architecture prévue du mobile et de la messagerie
 
+Le [détail produit et le profil courant](produit-profil-mobile.md) consomment les services existants. Le détail affiche du texte et les DTO publics. Le contrôleur de profil enregistre son nettoyage privé, lie les réponses au compte courant et préserve le brouillon lors d'une erreur de mutation. Le changement de génération efface cet état ; les réponses obsolètes ne le réinstallent pas.
+
 Le complément [recherche et filtres du catalogue](catalogue-mobile.md) sépare saisie, validation des critères, temporisation et contrôleur de requêtes. Le contrôleur invalide immédiatement les résultats anciens et repart sans curseur. Le chargement des catégories est indépendant, avec son erreur et sa reprise explicites. Les contrôles locaux complètent la validation serveur.
 
-La [navigation mobile](navigation-mobile.md) réalise le retour interne après connexion, les liens produits contrôlés, les ancres de retour et le nettoyage des intentions/piles privées par génération. Le [catalogue](catalogue-mobile.md) utilise désormais une FlatList, un contrôleur indépendant et le service produits existant. Le détail produit et la messagerie restent provisoires ; ces étapes ne valident aucune autorisation serveur.
+La [navigation mobile](navigation-mobile.md) réalise le retour interne après connexion, les liens produits contrôlés, les ancres de retour et le nettoyage des intentions/piles privées par génération. Le [catalogue](catalogue-mobile.md) utilise désormais une FlatList, un contrôleur indépendant et le service produits existant. La messagerie reste à intégrer ; ces étapes ne valident aucune autorisation serveur.
 
 Le [client REST mobile](client-api-mobile.md) et la [session mobile](session-mobile.md) sont implémentés dans mobile/src. La connexion et la déconnexion sont raccordées ; les autres parcours métier restent provisoires. Le contrôleur conserve l’accès en mémoire, sérialise SecureStore et invalide les anciennes générations. Les preuves sont unitaires et simulées ; l’intégration serveur et les plateformes natives restent à valider.
 

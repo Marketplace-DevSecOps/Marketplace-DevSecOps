@@ -1,5 +1,7 @@
 # Documentation mobile et messagerie — Anas
 
+Étape détail et profil du 30 novembre 2026 : [produit public, profil courant et déconnexion](produit-profil-mobile.md), avec nom public seul modifiable, saisie conservée après erreur et nettoyage des réponses/brouillons du compte précédent. La messagerie reste à intégrer et Contacter est désactivé. Les preuves sont en simulation.
+
 Complément filtres du 30 novembre 2026 : le [catalogue](catalogue-mobile.md) comporte recherche temporisée, catégories du service, prix minimum/maximum, tri, réinitialisation et annulation des recherches anciennes. Le service catégories consomme désormais le format réel borné { items } ; la recherche respecte les 100 caractères prévus par OpenAPI. Les propositions initiales sont précisées dans [rest-mobile.md](rest-mobile.md).
 
 Étape catalogue du 30 novembre 2026 : [liste publique virtualisée et pagination](catalogue-mobile.md), prix décimaux conservés, rafraîchissement, erreurs, dédoublonnage et réponses obsolètes. La route serveur produits reste à intégrer ; les essais utilisent des données fictives. Le lien ouvre le détail provisoire existant.

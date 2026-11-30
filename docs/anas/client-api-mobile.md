@@ -1,5 +1,7 @@
 # Client API mobile — configuration et preuves
 
+Complément détail/profil du 30 novembre 2026 : les [écrans produit et profil](produit-profil-mobile.md) utilisent les services typés existants. La mutation profil est strictement limitée au nom public selon le schéma serveur courant, sans nouvelle tentative automatique. Les réponses sont liées à la ressource ou à l'identité attendue avant affichage.
+
 Complément catalogue du 30 novembre 2026 : le [service catégories et les filtres](catalogue-mobile.md) sont alignés sur OpenAPI et le contrôleur serveur à 9212a4c. Catégories : réponse { items } non paginée, maximum 100 ; recherche produit : q limité à 100 caractères. Les constats historiques ci-dessous gardent leur date.
 
 État courant du compte : les [formulaires et contrats auth](formulaires-auth-mobile.md) remplacent les anciennes formes de DTO auth ci-dessous. Les services consomment expiresIn et le refresh sans user ; le contrôleur utilise un adaptateur pour conserver sa représentation interne. Les résultats et constats de la première étape REST restent historiques.

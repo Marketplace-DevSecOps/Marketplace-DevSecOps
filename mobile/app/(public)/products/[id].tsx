@@ -1,15 +1,12 @@
 import { useLocalSearchParams, usePathname } from 'expo-router';
 import { ActionLink } from '../../../src/components/ActionLink';
-import { PlaceholderScreen } from '../../../src/components/PlaceholderScreen';
 import { ErrorState } from '../../../src/components/AsyncState';
 import { Screen } from '../../../src/components/Screen';
 import { isRouteId } from '../../../src/navigation/routeId';
 import { safePath } from '../../../src/navigation/destinations';
-import { useSession } from '../../../src/features/auth/SessionProvider';
+import { ProductDetail } from '../../../src/features/products/ProductDetail';
 
 export default function ProductScreen() {
-  const { state } = useSession();
-  const authenticated = state.user !== null && (state.status === 'authenticated' || state.status === 'refreshing');
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const { id } = params;
   const path = safePath(usePathname());
@@ -19,10 +16,5 @@ export default function ProductScreen() {
       <ActionLink href="/" label="Revenir au catalogue" replace />
     </Screen>
   );
-  return (
-    <PlaceholderScreen title="Détail du produit" description="Le détail et le contact du vendeur seront raccordés au catalogue. La présence de cet écran ne confirme pas l’existence du produit.">
-      {!authenticated ? <ActionLink href={{ pathname: '/login', params: { returnTo: '/products/' + id.toLowerCase() } }} label="Se connecter et revenir au produit" /> : null}
-      <ActionLink href="/" label="Revenir au catalogue" replace />
-    </PlaceholderScreen>
-  );
+  return <ProductDetail key={id.toLowerCase()} id={id.toLowerCase()} />;
 }

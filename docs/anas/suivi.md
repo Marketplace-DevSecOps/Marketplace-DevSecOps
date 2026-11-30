@@ -1,5 +1,7 @@
 # Matrice de suivi mobile et messagerie
 
+Étape détail et profil du 30 novembre 2026 : MOB-06 dispose du détail public, états d'indisponibilité et contact explicitement en attente ; MOB-07 dispose de la lecture et modification du nom public avec brouillon, erreurs et isolation A/B. Les [preuves et limites](produit-profil-mobile.md) restent en simulation. L'accès à la déconnexion et l'effacement des anciens écrans restent raccordés à MOB-02/MOB-03. La matrice initiale ci-dessous reste historique.
+
 Complément filtres du 30 novembre 2026 : MOB-05 dispose de critères combinables, recherche temporisée, catégories du service, comparaisons monétaires exactes, tri autorisé, remise à zéro des curseurs et contrôle des réponses obsolètes. Les tests et limites sont décrits dans [catalogue-mobile.md](catalogue-mobile.md). La validation de l'API produits réelle et des plateformes natives reste à effectuer.
 
 Étape catalogue du 30 novembre 2026 : MOB-04 possède une liste virtualisée, des cartes accessibles et des tests de pagination, dédoublonnage, rafraîchissement, annulation et réponse invalide, décrits dans [catalogue-mobile.md](catalogue-mobile.md). La route réelle produits reste à intégrer. Le lien MOB-06 rejoint le détail provisoire ; son rendu métier reste à réaliser. La matrice initiale ci-dessous reste historique.

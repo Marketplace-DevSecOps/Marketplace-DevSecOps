@@ -1,6 +1,8 @@
 # Secure Marketplace — mobile
 
-Application Expo / React Native en TypeScript avec Expo Router. Le [client REST](../docs/anas/client-api-mobile.md), la [gestion de session](../docs/anas/session-mobile.md), les [formulaires d'inscription/connexion](../docs/anas/formulaires-auth-mobile.md) et le [catalogue paginé](../docs/anas/catalogue-mobile.md) sont raccordés. Le détail produit, la modification du profil et la messagerie restent des écrans provisoires.
+Application Expo / React Native en TypeScript avec Expo Router. Le [client REST](../docs/anas/client-api-mobile.md), la [gestion de session](../docs/anas/session-mobile.md), les [formulaires d'inscription/connexion](../docs/anas/formulaires-auth-mobile.md), le [catalogue paginé](../docs/anas/catalogue-mobile.md), le [détail produit et le profil courant](../docs/anas/produit-profil-mobile.md) sont raccordés. La messagerie reste à intégrer ; son action de contact est explicitement désactivée.
+
+Le détail rend uniquement du texte et les champs publics du DTO. Le profil permet de modifier uniquement le nom public. La saisie est conservée après erreur, puis effacée au changement de compte ou à la déconnexion. Les réponses anciennes sont invalidées. Les parcours de cette étape sont validés en simulation : le profil existe côté serveur, tandis que la route détail produit reste à implémenter.
 
 Le catalogue inclut la recherche après 350 ms sans saisie, les catégories du service, les prix minimum/maximum, trois tris autorisés et la réinitialisation. Toute modification invalide les anciennes réponses et repart sans curseur. Les catégories utilisent le format serveur actuel { items } borné à 100, sans pagination. Les vérifications des filtres restent en simulation, la route produits étant encore absente.
 
@@ -44,6 +46,9 @@ Aucun test sur appareil, émulateur ni de révocation sur serveur réel n'est at
 | `app/` | Groupes publics et authentifiés, connexion et destinations provisoires. |
 | `src/features/auth/` | Abonnement React au contrôleur, actions de session et premier plan. |
 | `src/features/catalogue/` | FlatList, cartes accessibles, filtres temporisés, catégories et contrôleur de pagination. |
+| `src/features/products/` | Détail public textuel, indisponibilité et préparation du contact. |
+| `src/features/profile/` | Profil courant, modification du nom public et nettoyage par session. |
+| `src/hooks/` | Utilitaires React communs, dont le compte à rebours de reprise. |
 | `src/navigation/` | Garde commune et validation des identifiants de route. |
 | `src/services/sessionController.ts` | Cycle de session, générations, rotation et nettoyage privé. |
 | `src/services/secureStorage.ts` | Persistance native du refresh, erreurs sans détail sensible. |

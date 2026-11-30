@@ -78,7 +78,7 @@ export const loginInput = z.strictObject({
   password: z.string().max(256).min(1).refine((value) => [...value].length <= 128),
 });
 export const refreshInput = z.strictObject({ refreshToken: mobileTokensSchema.shape.refreshToken });
-export const updateUserInput = z.strictObject({ displayName: z.string().trim().pipe(text(50)) });
+export const updateUserInput = z.strictObject({ displayName: authDisplayName });
 export const productsQuery = paginationQuery.extend({
   q: z.string().trim().pipe(text(100)).optional(), categoryId: uuid.optional(),
   minPrice: priceSchema.optional(), maxPrice: priceSchema.optional(),

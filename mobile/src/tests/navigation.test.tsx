@@ -43,12 +43,12 @@ it('renders the explicit fallback for an unknown destination', async () => {
   expect(screen.getByRole('alert', { name: 'Lien invalide' })).toBeVisible();
 });
 
-it('opens private placeholders with a validated controller double and rejects an invalid conversation link', async () => {
+it('opens the private profile with a validated controller double and rejects an invalid conversation link', async () => {
   const f = fixture();
   await f.service.login(LOGIN_A);
   await renderRouter(routes(f), { initialUrl: '/profile' });
   expect(screen).toHavePathname('/profile');
-  expect(screen.getByText('Écran provisoire')).toBeVisible();
+  expect(screen.getByRole('header', { name: 'Mon profil' })).toBeVisible();
   await userEvent.setup().press(screen.getByRole('link', { name: 'Mes conversations' }));
   expect(screen).toHavePathname('/conversations');
   await testRouter.push('/conversations/invalid');

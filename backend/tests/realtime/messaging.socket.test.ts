@@ -192,3 +192,33 @@ it('ignores a forged message:created event instead of trusting it as a write', a
   await ack(a, 'conversation:leave', { conversationId }); await ack(b, 'conversation:leave', { conversationId });
   expect(messaging.send).not.toHaveBeenCalled(); expect(seen).not.toHaveBeenCalled();
 });
+
+it.each([
+  ['NUL', 'a\u0000b'], ['isolated high surrogate', '\ud800'], ['isolated low surrogate', '\udfff'],
+])('rejects nonpersistable text %s before calling the persistence port', async (_label, body) => {
+  const { a, b } = await joinedPair(); const seen = vi.fn(); b.on('message:created', seen);
+  expect(await ack(a, 'message:send', { conversationId, clientMessageId, body }))
+    .toMatchObject({ ok: false, error: { code: 'VALIDATION_ERROR' } });
+  expect(messaging.send).not.toHaveBeenCalled(); expect(seen).not.toHaveBeenCalled();
+});
+it('rechecks a joined recipient whose session was invalidated without a notification', async () => {
+  const { a, b } = await joinedPair(); const peer = serverPeer(b); const seen = vi.fn(); b.on('message:created', seen);
+  expect(peer.rooms.has('conversation:' + conversationId)).toBe(true);
+  active.delete(B); await transport.publishCommitted({ message: canonical, created: true });
+  await ack(a, 'conversation:leave', { conversationId });
+  expect(peer.rooms.has('conversation:' + conversationId)).toBe(false); expect(seen).not.toHaveBeenCalled();
+});
+it('rechecks participation at broadcast time and drops a stale room membership', async () => {
+  const { a, b } = await joinedPair(); const peer = serverPeer(b); const seen = vi.fn(); b.on('message:created', seen);
+  messaging.requireParticipant.mockImplementation(async (id) => {
+    if (id !== A) throw new AppError('NOT_FOUND'); return { lastMessageSeq: 0 };
+  });
+  await transport.publishCommitted({ message: canonical, created: true }); await ack(a, 'conversation:leave', { conversationId });
+  expect(peer.rooms.has('conversation:' + conversationId)).toBe(false); expect(seen).not.toHaveBeenCalled();
+});
+it('excludes a joined recipient whose token expires before a broadcast', async () => {
+  const { a, b } = await joinedPair(); const peer = serverPeer(b); const seen = vi.fn(); b.on('message:created', seen);
+  for (const value of credentials.values()) if (value.userId === B) value.until = clock;
+  await transport.publishCommitted({ message: canonical, created: true }); await ack(a, 'conversation:leave', { conversationId });
+  expect(peer.rooms.has('conversation:' + conversationId)).toBe(false); expect(seen).not.toHaveBeenCalled();
+});

@@ -10,12 +10,14 @@ import type { AccessTokenClaims, AccessTokenService } from '../auth/tokens.js';
 
 const uuid = z.string().uuid().refine((id) => id[14] === '4').transform((id) => id.toLowerCase());
 const conversationInput = z.strictObject({ conversationId: uuid });
+const persistable = (text: string) => !text.includes('\u0000') && !/[\uD800-\uDFFF]/u.test(text);
 const body = z.string().max(8000).transform((text) => text.replace(/\r\n?/g, '\n').trim())
-  .refine((text) => [...text].length >= 1 && [...text].length <= 2000);
+  .refine((text) => [...text].length >= 1 && [...text].length <= 2000 && persistable(text));
 const sendInput = conversationInput.extend({ clientMessageId: uuid, body });
 const messageSchema = z.strictObject({
   id: uuid, conversationId: uuid, senderId: uuid, clientMessageId: uuid,
-  body: z.string().refine((text) => text.trim().length > 0 && [...text].length <= 2000),
+  body: z.string().refine((text) => text.trim().length > 0 && [...text].length <= 2000 && persistable(text)
+    && text === text.replace(/\r\n?/g, '\n').trim()),
   seq: z.number().int().min(1).max(2147483647), createdAt: z.iso.datetime({ precision: 3 }),
 });
 export type Message = z.output<typeof messageSchema>;
@@ -49,7 +51,7 @@ type Dependencies = {
 const roomFor = (id: string) => 'conversation:' + id;
 const engineKeys = new Set(['EIO', 'transport', 't', 'sid', 'b64', 'j']);
 
-/** Not mounted by server.ts until the real messaging dependencies exist. */
+/** Shared transport mounted by createRealtime with the actual messaging services. */
 export function attachMessagingSocket(httpServer: HttpServer, deps: Dependencies) {
   if (!deps.messaging || ['requireParticipant', 'consumeSendAttempt', 'send'].some(
     (key) => typeof deps.messaging[key as keyof MessagingDependencies] !== 'function',

@@ -207,3 +207,78 @@ GitHub Actions run 46044938078 on `3e55cec`: backend tests pass (19 files, 148 t
 job passes. Trivy still fails. Its node-pkg findings drop from 7 to 6 HIGH because `effect` is gone.
 What remains is `brace-expansion` and `undici` from the base image's bundled npm, plus the 39 Debian
 OS findings. Both are on Abdelilah's list (Dockerfile item 1).
+
+## Sync before Phase 4 (2026-11-30, `develop` at `01670ad`)
+
+Scope: Anas's 8 commits after `d6d9fac` (`f765bff` … `01670ad`). Mobile sources read:
+`mobile/src/schemas/api.ts`, `mobile/src/services/{auth,sessionTransport,sessionController,products,categories,errors}.ts`,
+`mobile/src/services/mock/adapter.ts`. Docs read: `docs/anas/{session-mobile,rest-mobile,catalogue-mobile,produit-profil-mobile,integration-messagerie-backend-mohamed}.md`.
+
+### Anas's backend changes (`40f10ef`)
+
+| File | Change | Effect on the backend |
+|---|---|---|
+| `backend/package.json` | Adds script `test:realtime`, dependency `socket.io ^4.8.4`, dev dependency `socket.io-client ^4.8.4`. All existing scripts, dependencies and the `effect` override are kept. The file was also re-committed with CRLF line endings, which is why the diff shows ±123 lines. | None. |
+| `backend/package-lock.json` | Same CRLF re-commit, plus the socket.io tree (`engine.io`, `ws` 8.21.3, `socket.io-adapter/parser`, `@types/ws`). `@types/cors` becomes a production dependency because `engine.io` depends on it. `effect` stays at 3.22.5. | None. `npm audit`: 0 vulnerabilities. |
+| `backend/src/modules/realtime/messaging.socket.ts` | `attachMessagingSocket(httpServer, deps)`, injectable and not mounted by `server.ts`. It uses the backend `AccessTokenService`, `SessionsService.findActiveSession`, `SessionEvents.onRevoked` and the error catalogue. The messaging services (`requireParticipant`, `consumeSendAttempt`, `send`) are left to the backend. | Kept unchanged. Phase 5 supplies the services and mounts it. |
+| `backend/tests/realtime/messaging.socket.test.ts`, `backend/vitest.realtime.config.ts` | 18 transport tests with service doubles, no database. | `npm test` also runs them (its `include` is `tests/**`). |
+
+Nothing of the backend was removed, so nothing had to be restored. Checks after `npm ci` (Windows,
+Node 24.19.0, test DB on 127.0.0.1:5433): `typecheck` pass, `lint` pass, `npm test` 36 files / 408
+tests pass, `npm run test:realtime` 1 file / 18 tests pass, `build` pass, `npm audit` 0 vulnerabilities.
+
+### Phase 3 recommendations: status on the mobile side
+
+| Topic | Mobile today | Status |
+|---|---|---|
+| Login `MobileSession {accessToken, expiresIn, refreshToken, user}` | `mobileLoginSchema` = `mobileTokensSchema` + `user` (non-strict). `sessionTransport.ts` converts `expiresIn` into absolute expiries internally. | **Adopted.** The backend format stays authoritative and unchanged. |
+| Refresh `MobileTokens {accessToken, expiresIn, refreshToken}` | Parsed without `user`. The app then calls `GET /users/me` with the new access token and keeps the family expiry from login (+7 days). `expiresIn` 1..600, `refreshToken` 1..256 base64url (backend issues 43 characters). | **Adopted.** |
+| `CurrentUser` extra fields | `currentUserSchema` is `z.object`, so `role` and `createdAt` are stripped. | **Adopted.** |
+| Refresh `409 CONFLICT` | Concurrent refreshes are coalesced in one process. A `409` (other process or app instance) closes the session and asks for a new login. The app does not re-read SecureStore and retry. The mock replays the backend rule (≤ 10 s → 409, later → 401). | **Partly adopted, acceptable.** The backend does not revoke the family on `409`, so nothing is lost on the server. Optional for Anas: on `409`, re-read SecureStore once and retry with the newer token. |
+| `401 INVALID_CREDENTIALS` | In `errors.ts`; `AccountForm` shows "wrong credentials". | **Adopted.** |
+| Categories `{items}` | `categoryListSchema` = strict `{items: CategoryDto[]}`, max 100, unique ids. No `limit`/`cursor` sent. | **Adopted.** |
+| Login password 1..128, search `q` ≤ 100 | Both done. | **Adopted.** |
+| Conversation DTO (#8) | Real mode parses the published `{id, productId, role, counterpart, lastMessageSeq, createdAt, updatedAt}`. buyer/seller/lastMessage only remains for the old mock. | **Adopted on the mobile side.** D-01 is settled on the backend shape for Phase 5. D-02 (own product: 400 vs 403) and the send quota (D-05) stay open for Phase 5. |
+
+### What the mobile expects from API-05..08
+
+The mobile catalogue and product detail call only `GET /products` and `GET /products/{id}`, public and
+without a Bearer token. Nothing in `mobile/` calls `GET /users/me/products`, `POST /products`,
+`PATCH /products/{id}` or `DELETE /products/{id}`, so `OwnerProduct` (`status`, `version`) has no
+mobile consumer.
+
+`GET /products` query (`productsQuery` in `mobile/src/schemas/api.ts`):
+
+| Param | Mobile sends | Published OpenAPI | Phase 4 |
+|---|---|---|---|
+| `q` | Trimmed, 1..100 code points, absent when empty | string 1..100 | Trim, count code points, literal case-insensitive match on title or description (`%`, `_`, `\` escaped, parameterized). |
+| `categoryId` | UUID v4 (any case) | `Id` | Validate as UUID. An unknown or inactive category gives an empty `200` page (Anas's proposal, fits the spec). |
+| `minPrice`, `maxPrice` | Canonical `^(0|[1-9]\d{0,6})\.\d{2}$`, 0.01..1000000.00, min ≤ max | `Price` | Same regex and bounds, compared as decimals; min > max → `400 VALIDATION_ERROR`. |
+| `sort` | `newest` (sent explicitly on the first page), `price_asc`, `price_desc` | enum, default `newest` | Whitelist of these 3 values. Orders: `newest` = `createdAt DESC, id DESC`; `price_asc` = `price ASC, id ASC`; `price_desc` = `price DESC, id DESC`. |
+| `limit` | 1..100, default 20 | `Limit` | Default 20, max 100. |
+| `cursor` | Opaque, `^[A-Za-z0-9_-]+$`, ≤ 512, echoed unchanged; reset on every filter or sort change | `Cursor` | Base64url without padding. The cursor carries the sort keys of the last item plus the sort and normalized filters; a cursor from another sort, filter set or route → `400 VALIDATION_ERROR`. |
+
+Response rules checked by the mobile (strict schemas, so any extra field fails as `invalid_response`):
+
+- Page: exactly `{items, nextCursor}`; `items.length ≤ limit` (20 when `limit` is absent);
+  `nextCursor` non-null only when `items` is non-empty. A repeated or cyclic cursor is rejected.
+- `ProductDto`: exactly `{id, title, description, price, currency, categoryId, seller:{id, displayName}, createdAt, updatedAt}`.
+  UUID v4 ids; `title` 1..120 and `description` 1..5000 code points, not blank after trim;
+  `price` canonical two-decimal string; `currency` exactly `MAD`; ISO dates with milliseconds;
+  `updatedAt ≥ createdAt`; seller `displayName` 1..50.
+- `GET /products/{id}`: the mobile lowercases the id and requires `product.id` to equal it.
+  Malformed id → `400`; unknown or withdrawn → the same `404 NOT_FOUND`.
+
+All of this matches the published OpenAPI, so no backend contract change is needed. Phase 4 must make
+sure create/update reject a blank (whitespace-only) `title` or `description`, otherwise a stored
+listing would fail mobile parsing.
+
+### Remaining mismatches
+
+| # | Topic | Which side changes |
+|---|---|---|
+| 1 | `backend/package.json` and `package-lock.json` are now stored with CRLF in git; the other backend files are LF. No functional impact. | **Anas** (or a shared `.gitattributes` with `* text=auto eol=lf`), to agree as a team. The backend leaves the files as they are. |
+| 2 | `@types/cors` and `@types/ws` become production dependencies through `engine.io`. | None. Harmless; the runtime image still installs them. |
+| 3 | Refresh `409`: the app logs out instead of re-reading SecureStore. | **Anas**, optional (see above). |
+| 4 | `docs/anas/rest-mobile.md` still shows the historical `MobileSessionDto` (`tokenType`, `*ExpiresAt`), the `UNAUTHORIZED` login refusal and a `nextCursor` in the categories example. The code already follows the backend. | **Anas**, documentation only. |
+| 5 | D-02 (own product on `POST /conversations`: 400 vs 403) and D-05 (send quota) | Phase 5 decision. |

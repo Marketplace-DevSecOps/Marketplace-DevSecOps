@@ -70,7 +70,11 @@ Correctifs revue Phase 2 :
 - [x] OpenAPI API-01..04 (implémentés) et politique de session (`docs/backend/session-policy.md`).
 - [x] Tests : mauvais mot de passe, compte désactivé, token altéré/expiré/mauvaise audience, refresh rejoué, renouvellements concurrents, mauvais transport, accès après révocation, absence de hash/token en réponse et en logs.
 
-## Phase 4 — Catalogue et annonces (API-05 à API-08) `[ ]`
+## Phase 4 — Catalogue et annonces (API-05 à API-08) `[~]`
+
+Synchronisation équipe :
+
+- [x] Changements backend d'Anas (`40f10ef`, Socket.IO) vérifiés : typecheck/lint/test/build, attentes mobile catalogue/produit et session consignées dans `team-sync.md`.
 
 - [ ] `GET /products` : texte, catégorie, prix min/max, tri en liste blanche, pagination curseur (20 par défaut, 100 max).
 - [ ] `GET /products/:id` : annonce active uniquement, vendeur minimal.

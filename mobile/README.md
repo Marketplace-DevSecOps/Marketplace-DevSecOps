@@ -1,6 +1,8 @@
 # Secure Marketplace — mobile
 
-Application Expo / React Native en TypeScript avec Expo Router. Le [client REST](../docs/anas/client-api-mobile.md), la [gestion de session](../docs/anas/session-mobile.md), les [formulaires d'inscription/connexion](../docs/anas/formulaires-auth-mobile.md), le [catalogue paginé](../docs/anas/catalogue-mobile.md), le [détail produit et le profil courant](../docs/anas/produit-profil-mobile.md) sont raccordés. La messagerie reste à intégrer ; son action de contact est explicitement désactivée.
+Application Expo / React Native en TypeScript avec Expo Router. Le [client REST](../docs/anas/client-api-mobile.md), la [gestion de session](../docs/anas/session-mobile.md), les [formulaires d'inscription/connexion](../docs/anas/formulaires-auth-mobile.md), le [catalogue paginé](../docs/anas/catalogue-mobile.md), le [détail produit et le profil courant](../docs/anas/produit-profil-mobile.md) sont raccordés. Le [contact et la liste des conversations](../docs/anas/conversations-mobile.md) utilisent les services existants : POST limité à productId, navigation vers l'identifiant reçu, pagination, reprise et nettoyage par compte. Les routes serveur correspondantes restent absentes ; ces parcours sont validés uniquement en simulation.
+
+Le DTO réel publié fournit role/counterpart sans dernier message : l'écran indique que l'aperçu n'est pas fourni. Seul le mock existant peut présenter son aperçu fictif validé. Le verrou du bouton limite les appuis concurrents dans l'interface ; l'unicité reste une garantie à implémenter côté serveur. Aucun POST n'est rejoué automatiquement et aucun message n'est envoyé par le contact.
 
 Le détail rend uniquement du texte et les champs publics du DTO. Le profil permet de modifier uniquement le nom public. La saisie est conservée après erreur, puis effacée au changement de compte ou à la déconnexion. Les réponses anciennes sont invalidées. Les parcours de cette étape sont validés en simulation : le profil existe côté serveur, tandis que la route détail produit reste à implémenter.
 
@@ -46,7 +48,8 @@ Aucun test sur appareil, émulateur ni de révocation sur serveur réel n'est at
 | `app/` | Groupes publics et authentifiés, connexion et destinations provisoires. |
 | `src/features/auth/` | Abonnement React au contrôleur, actions de session et premier plan. |
 | `src/features/catalogue/` | FlatList, cartes accessibles, filtres temporisés, catégories et contrôleur de pagination. |
-| `src/features/products/` | Détail public textuel, indisponibilité et préparation du contact. |
+| `src/features/products/` | Détail public textuel, indisponibilité et action de contact. |
+| `src/features/conversations/` | Contact, liste paginée, adaptation des DTO et isolation par session. |
 | `src/features/profile/` | Profil courant, modification du nom public et nettoyage par session. |
 | `src/hooks/` | Utilitaires React communs, dont le compte à rebours de reprise. |
 | `src/navigation/` | Garde commune et validation des identifiants de route. |
@@ -58,7 +61,7 @@ Aucun test sur appareil, émulateur ni de révocation sur serveur réel n'est at
 | `src/components/` et `src/theme/` | Présentation commune, états accessibles et avis de session. |
 | `src/tests/` | Jest Expo, tests de contrôleur, transport, stockage simulé et navigation. |
 
-Les futurs caches et clients Socket.IO devront enregistrer leur nettoyage via `registerPrivateCleanup`. La messagerie et son transport ne sont pas encore intégrés.
+Les futurs caches et clients Socket.IO devront enregistrer leur nettoyage via `registerPrivateCleanup`, comme la liste des conversations et le contact. Le détail de conversation reste provisoire : historique, envois et transport Socket.IO mobile restent à intégrer.
 
 Le thème, les safe areas, les actions d'au moins 48 points et les labels accessibles sont conservés. La vérification avec lecteur d'écran et grande police sur appareil reste à effectuer.
 

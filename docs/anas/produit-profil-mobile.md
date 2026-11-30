@@ -18,7 +18,7 @@ L'écran affiche titre, description textuelle, prix décimal exact suivi de MAD,
 
 Les états couvrent chargement, indisponibilité, refus d'accès, réponse invalide et erreur réseau, avec reprise explicite. Le 404 affiche « absent ou retiré du catalogue », sans prétendre connaître l'état interne de publication. Un échec des catégories possède sa propre reprise et conserve le produit valide ; une référence absente de la liste publique possède un libellé de secours explicite. Les délais Retry-After sont respectés sans relance à l'expiration.
 
-Contacter le vendeur est présent et désactivé, avec indication que la messagerie reste à raccorder et qu'aucun message n'est envoyé. Le visiteur peut se connecter puis revenir au produit via la destination interne déjà validée. Le propriétaire voit qu'il s'agit de son annonce. Aucune conversation n'est créée, aucun succès n'est simulé et aucun envoi n'est déclenché. L'autorisation du contact restera obligatoire côté serveur lors du branchement futur.
+Lors de cette étape initiale, Contacter était désactivé. L'étape suivante raccorde désormais le [contact et la liste des conversations](conversations-mobile.md) : connexion puis retour au produit pour le visiteur, POST limité à productId pour une session validée et blocage sur sa propre annonce. Aucun message n'est envoyé automatiquement. Les services réels restant absents, la validation de ce parcours reste en simulation ; l'autorisation demeure obligatoire côté serveur.
 
 ## Profil courant et modification
 
@@ -47,7 +47,7 @@ Le bouton de déconnexion réutilise le service de session et son nettoyage imm�
 | Fichier mobile | Responsabilité |
 |---|---|
 | app/(public)/products/[id].tsx | Validation du lien et montage du détail. |
-| src/features/products/ProductDetail.tsx | Rendu texte, catégorie, états, contact en attente et accès à la déconnexion. |
+| src/features/products/ProductDetail.tsx | Rendu texte, catégorie, états, action de contact et accès à la déconnexion. |
 | src/features/products/useProduct.ts | Lecture publique, validation, annulation et génération de ressource. |
 | app/(authenticated)/profile.tsx | Branchement du profil authentifié. |
 | src/features/profile/CurrentProfile.tsx | Éditeur unique, messages accessibles et abonnement au nettoyage privé. |

@@ -10,6 +10,7 @@ import { loadConfiguredCategories, useCategories, type LoadCategories } from '..
 import { configuredServiceMode } from '../../services/config';
 import type { ServiceMode } from '../../services/errors';
 import { loadConfiguredProduct, useProduct, type LoadProduct } from './useProduct';
+import { ContactSeller, type CreateConversation } from '../conversations/ContactSeller';
 
 function ProductCategory({ id, load, source }: { id: string; load: LoadCategories; source: ServiceMode }) {
   const categories = useCategories(load, source);
@@ -24,8 +25,8 @@ function ProductCategory({ id, load, source }: { id: string; load: LoadCategorie
   return <AppText>Catégorie : {category?.label ?? 'Non disponible dans la liste publique.'}</AppText>;
 }
 export function ProductDetail({ id, load = loadConfiguredProduct, loadCategories = loadConfiguredCategories,
-  source = configuredServiceMode() }: {
-  id: string; load?: LoadProduct; loadCategories?: LoadCategories; source?: ServiceMode;
+  source = configuredServiceMode(), createConversation }: {
+  id: string; load?: LoadProduct; loadCategories?: LoadCategories; source?: ServiceMode; createConversation?: CreateConversation;
 }) {
   const context = useOptionalSession();
   const state = context?.state;
@@ -56,9 +57,8 @@ export function ProductDetail({ id, load = loadConfiguredProduct, loadCategories
       <AppText variant="label">Description</AppText>
       <AppText selectable>{product.description}</AppText>
       {owner ? <AppText>Vous êtes le vendeur de cette annonce.</AppText> : null}
-      <ActionButton label="Contacter le vendeur" disabled accessibilityHint={owner
-        ? 'Vous ne pouvez pas contacter votre propre annonce.' : 'La messagerie n’est pas encore raccordée.'} />
-      <AppText>La messagerie n’est pas encore disponible. Aucun message n’est envoyé.</AppText>
+      <ContactSeller product={product} create={createConversation} source={source} />
+      <AppText>Aucun message n’est envoyé automatiquement.</AppText>
       <ActionButton label="Actualiser le produit" variant="secondary" onPress={result.retry} />
     </> : null}
     {!authenticated ? <ActionLink href={{ pathname: '/login', params: { returnTo: '/products/' + id.toLowerCase() } }}

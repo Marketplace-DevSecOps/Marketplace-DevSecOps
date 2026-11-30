@@ -4,6 +4,8 @@ Audit du 30 novembre 2026. Destinataires : Mohamed pour les services backend, An
 
 Complément ultérieur : une [couche Socket.IO injectable](couche-socketio.md) existe maintenant localement avec tests du transport. Les constats ci-dessous décrivent la révision auditée ; les services de persistance/participation/quota restent absents et le bootstrap applicatif ne monte pas ce transport. Les ports injectables ne sont pas des implémentations de ces services.
 
+Complément mobile ultérieur : le [contact et la liste des conversations](conversations-mobile.md) acceptent désormais en mode réel le DTO Conversation publié role/counterpart. Le rejet de ce DTO constaté dans D-01 ci-dessous est donc corrigé côté consommateur. L'ancien format buyer/seller/lastMessage demeure propre au mock ; l'aperçu réel et l'accord collectif D-01/D-02 restent à décider. Les services REST sont toujours absents à develop 40f10ef et aucun parcours réel n'est déclaré validé.
+
 ## Périmètre réellement examiné
 
 Source distante figée : develop à [00d5f295b59e2bc54560959f2c6ad53d793cdaba](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/tree/00d5f295b59e2bc54560959f2c6ad53d793cdaba). Ont été lus le routeur, le démarrage HTTP, les contrats, Prisma et la migration initiale, les sessions, les middlewares d'authentification/quota, les tests concernés et le document backend team-sync.

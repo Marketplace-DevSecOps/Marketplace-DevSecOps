@@ -1,6 +1,8 @@
 # Architecture prévue du mobile et de la messagerie
 
-L'[audit du backend de messagerie](integration-messagerie-backend-mohamed.md) distingue les fondations réelles (tables, contraintes, JWT/sessions, hook SessionEvents) des services REST/Socket.IO encore absents. Le DTO Conversation publié diffère du schéma mobile ; son alignement est bloquant. La révocation des sockets et les quotas d'envoi communs restent à raccorder aux fondations existantes, sans second backend ni refonte de l'authentification.
+Le [contact produit et la liste des conversations](conversations-mobile.md) sont maintenant implémentés dans `mobile/src/features/conversations/`. Le contrôleur de liste gère pages, annulation, erreurs et nettoyage de session ; le contact ne transmet que productId et valide la destination reçue. Le service réel accepte le DTO OpenAPI role/counterpart sans aperçu ; l'ancien format avec dernier message est réservé au mock. Les routes serveur demeurent manquantes et le détail/historique reste provisoire.
+
+L'[audit du backend de messagerie](integration-messagerie-backend-mohamed.md) distingue les fondations réelles (tables, contraintes, JWT/sessions, hook SessionEvents) des services REST encore absents. L'adaptation mobile du DTO publié est décrite ci-dessus ; les décisions collectives sur l'aperçu restent ouvertes. La couche Socket.IO injectable existe désormais, sans montage applicatif faute de services métier. La révocation des sockets et les quotas d'envoi communs restent à raccorder aux fondations existantes, sans second backend ni refonte de l'authentification.
 
 Le [détail produit et le profil courant](produit-profil-mobile.md) consomment les services existants. Le détail affiche du texte et les DTO publics. Le contrôleur de profil enregistre son nettoyage privé, lie les réponses au compte courant et préserve le brouillon lors d'une erreur de mutation. Le changement de génération efface cet état ; les réponses obsolètes ne le réinstallent pas.
 

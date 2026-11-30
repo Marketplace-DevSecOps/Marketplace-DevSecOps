@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AxiosHeaders, type AxiosAdapter } from 'axios';
+import { Slot } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
 import { ProductDetail } from '../features/products/ProductDetail';
 import type { LoadProduct } from '../features/products/useProduct';
 import type { LoadCategories } from '../features/catalogue/useCategories';
@@ -27,7 +29,7 @@ it('loads a public product, exact price, category and seller, rendering markup o
   expect(screen.getByText('Catégorie : ' + MOCK_CATEGORY.label)).toBeVisible();
   expect(screen.getByText('Vendeur : ' + a.seller.displayName)).toBeVisible();
   expect(screen.queryByRole('link', { name: 'Texte brut' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Contacter le vendeur' })).toBeDisabled();
+  expect(screen.getByRole('link', { name: 'Contacter le vendeur' })).toBeVisible();
   expect(screen.getByText(/Aucun message n’est envoyé/)).toBeVisible();
 });
 
@@ -114,7 +116,10 @@ it('provides an honest fallback when the category is no longer in the public ref
 it('exposes logout for a validated user and never contacts the seller of an own product', async () => {
   const f = fixture(); await f.service.login(LOGIN_A);
   const load = loader().mockResolvedValue({ ...a, seller: { id: USER_A.id, displayName: USER_A.displayName } });
-  await render(<SessionProvider service={f.service}><ProductDetail id={a.id} load={load} loadCategories={refs()} source="mock" /></SessionProvider>);
+  await renderRouter({
+    _layout: () => <SessionProvider service={f.service}><Slot /></SessionProvider>,
+    index: () => <ProductDetail id={a.id} load={load} loadCategories={refs()} source="mock" />,
+  });
   expect(screen.getByText('Vous êtes le vendeur de cette annonce.')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Contacter le vendeur' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();

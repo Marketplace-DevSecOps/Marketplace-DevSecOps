@@ -1,10 +1,12 @@
 # Documentation mobile et messagerie — Anas
 
+Étape contact et conversations du 30 novembre 2026 : [contact produit, création/retrouvaille et liste paginée du compte](conversations-mobile.md), avec corps limité à productId, états de reprise, contrôle des réponses et nettoyage A/B. Le DTO réel role/counterpart est désormais accepté sans inventer un aperçu absent ; l'ancien DTO avec dernier message reste limité au mock. Les routes REST manquent toujours à develop 40f10ef ; la validation des parcours reste en simulation. Le détail de conversation reste provisoire.
+
 Couche transport du 30 novembre 2026 : [adaptateur Socket.IO et blocages de montage](couche-socketio.md), authentification déléguée, join/leave/send, accusés, publication après commit et vérification des destinataires. Les services métier restent manquants : le transport est testé avec des doubles et n'est pas monté dans le serveur applicatif.
 
 Audit backend messagerie du 30 novembre 2026 : [constats, écarts de contrat et livraison attendue de Mohamed](integration-messagerie-backend-mohamed.md), à develop 00d5f295. Les tables, l'authentification et le hook de révocation sont présents ; les services conversations/messages et Socket.IO restent absents. Le document précise les décisions de DTO/statut, les contraintes transactionnelles et 16 scénarios d'acceptation réels à livrer. Cette étape est documentaire, sans validation serveur simulée.
 
-Étape détail et profil du 30 novembre 2026 : [produit public, profil courant et déconnexion](produit-profil-mobile.md), avec nom public seul modifiable, saisie conservée après erreur et nettoyage des réponses/brouillons du compte précédent. La messagerie reste à intégrer et Contacter est désactivé. Les preuves sont en simulation.
+Étape détail et profil du 30 novembre 2026 : [produit public, profil courant et déconnexion](produit-profil-mobile.md), avec nom public seul modifiable, saisie conservée après erreur et nettoyage des réponses/brouillons du compte précédent. Le contact a ensuite été raccordé dans l'étape conversations ci-dessus. Les preuves sont en simulation.
 
 Complément filtres du 30 novembre 2026 : le [catalogue](catalogue-mobile.md) comporte recherche temporisée, catégories du service, prix minimum/maximum, tri, réinitialisation et annulation des recherches anciennes. Le service catégories consomme désormais le format réel borné { items } ; la recherche respecte les 100 caractères prévus par OpenAPI. Les propositions initiales sont précisées dans [rest-mobile.md](rest-mobile.md).
 

@@ -150,6 +150,51 @@ describe('Socket.IO over the live server: join and send', { timeout: 20_000 }, (
     expect(await messageRows()).toHaveLength(1);
   });
 
+  it.each([
+    ['REST then socket', 'rest-first'],
+    ['socket then REST', 'socket-first'],
+  ] as const)('shares the idempotency key across transports (%s): one row, same message, one broadcast', async (_case, order) => {
+    const [socketA, socketB] = [await joined(a), await joined(b)];
+    const seen = recordEvents(socketB, 'message:created');
+    const first = waitForEvent(socketB, 'message:created');
+    const payload = { clientMessageId: randomUUID(), body: 'Même message, deux transports' };
+    const viaRest = async () => {
+      const res = await sendMessage(server.app, a, conversationId, payload);
+      return { status: res.status, message: res.body as Record<string, unknown> };
+    };
+    const viaSocket = async () => {
+      const res = await socketSend(socketA, payload.body, payload.clientMessageId);
+      if (!res.ok) throw new Error(`socket send failed with ${res.error.code}`);
+      return res.data as Record<string, unknown>;
+    };
+
+    let original: Record<string, unknown>;
+    let replay: Record<string, unknown>;
+    if (order === 'rest-first') {
+      const rest = await viaRest();
+      expect(rest.status).toBe(201);
+      original = rest.message;
+      await first;
+      replay = await viaSocket();
+    } else {
+      original = await viaSocket();
+      await first;
+      const rest = await viaRest();
+      expect(rest.status).toBe(200);
+      replay = rest.message;
+    }
+
+    expect(replay).toEqual(original);
+    expect(original).toMatchObject({ clientMessageId: payload.clientMessageId, seq: 1 });
+    await expectNoEvent(socketB, 'message:created');
+    expect(seen).toEqual([original]);
+    const rows = await messageRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: original.id, seq: 1 });
+    const conversation = await prisma.conversation.findUniqueOrThrow({ where: { id: conversationId } });
+    expect(conversation.lastMessageSeq).toBe(1);
+  });
+
   it('allocates contiguous seqs to concurrent socket and REST sends of both participants', async () => {
     const [socketA, socketB] = [await joined(a), await joined(b)];
     const seenB = recordEvents<{ seq: number }>(socketB, 'message:created');

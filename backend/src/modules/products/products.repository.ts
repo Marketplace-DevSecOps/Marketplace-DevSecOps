@@ -80,6 +80,33 @@ export interface ProductsRepository {
   listOwn(listing: OwnListing): Promise<OwnProductRow[]>;
   /** Creates the listing when its category exists and is active; null otherwise. */
   create(product: NewProduct): Promise<OwnProductRow | null>;
+  /**
+   * Updates an ACTIVE listing of `sellerId` whose version is `version`, in one
+   * conditional statement, and increments the version.
+   */
+  update(change: ProductChange): Promise<UpdateResult>;
+  /** Logical removal of an ACTIVE listing of `sellerId`; false when there is none. */
+  remove(productId: string, sellerId: string): Promise<boolean>;
+}
+
+export interface ProductChange {
+  productId: string;
+  sellerId: string;
+  version: number;
+  fields: { title?: string; description?: string; price?: string; categoryId?: string };
+}
+
+export type UpdateResult =
+  | { outcome: 'updated'; row: OwnProductRow }
+  /** Unknown, someone else's, or removed: indistinguishable on purpose. */
+  | { outcome: 'not_found' }
+  /** The caller's active listing, but at another version. */
+  | { outcome: 'conflict' }
+  | { outcome: 'invalid_category' };
+
+/** Rows a seller may still edit or remove. ADMIN gets no exception. */
+function editableBy(productId: string, sellerId: string) {
+  return { id: productId, sellerId, status: 'ACTIVE' } as const satisfies Prisma.ProductWhereInput;
 }
 
 /** Makes `%`, `_` and `\` literal in a LIKE pattern (Prisma `contains` does not escape them). */
@@ -177,6 +204,38 @@ export function createProductsRepository(prisma: PrismaClient): ProductsReposito
         if (category === null) return null;
         return tx.product.create({ data: { ...fields, categoryId }, select: OWN_PRODUCT_SELECT });
       });
+    },
+    update({ productId, sellerId, version, fields }) {
+      return prisma.$transaction(async (tx): Promise<UpdateResult> => {
+        if (fields.categoryId !== undefined) {
+          const category = await tx.category.findFirst({
+            where: { id: fields.categoryId, isActive: true },
+            select: { id: true },
+          });
+          if (category === null) return { outcome: 'invalid_category' };
+        }
+        // Owner, status and version are all in the WHERE of a single UPDATE:
+        // concurrent edits at the same version cannot both succeed.
+        const { count } = await tx.product.updateMany({
+          where: { ...editableBy(productId, sellerId), version },
+          data: { ...fields, version: { increment: 1 } },
+        });
+        if (count === 0) {
+          // Only the caller's own active listing can reveal a version conflict.
+          const own = await tx.product.findFirst({ where: editableBy(productId, sellerId), select: { id: true } });
+          return own === null ? { outcome: 'not_found' } : { outcome: 'conflict' };
+        }
+        const row = await tx.product.findFirstOrThrow({ where: { id: productId, sellerId }, select: OWN_PRODUCT_SELECT });
+        return { outcome: 'updated', row };
+      });
+    },
+    async remove(productId, sellerId) {
+      // Status change only: conversations keep pointing at the listing (no cascade).
+      const { count } = await prisma.product.updateMany({
+        where: editableBy(productId, sellerId),
+        data: { status: 'REMOVED', version: { increment: 1 } },
+      });
+      return count === 1;
     },
   };
 }

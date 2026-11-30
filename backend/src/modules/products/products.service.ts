@@ -11,6 +11,7 @@ import {
   type ListOwnProductsQuery,
   type ProductSort,
   type SearchProductsQuery,
+  type UpdateProductInput,
 } from './products.schemas.js';
 
 /**
@@ -27,6 +28,13 @@ export interface ProductsService {
   listOwn(sellerId: string, query: ListOwnProductsQuery): Promise<Page<OwnProductDto>>;
   /** API-07: publishes a listing for the session user; 400 on body.categoryId if unknown or inactive. */
   create(sellerId: string, input: CreateProductInput): Promise<OwnProductDto>;
+  /**
+   * API-08: edits the session user's active listing. 404 when it is unknown,
+   * someone else's or removed; 409 when `version` is stale.
+   */
+  update(sellerId: string, productId: string, input: UpdateProductInput): Promise<OwnProductDto>;
+  /** API-08: logical removal (status REMOVED). 404 when unknown, someone else's or already removed. */
+  remove(sellerId: string, productId: string): Promise<void>;
 }
 
 /** Same neutral detail for an unknown and an inactive category. */
@@ -126,6 +134,24 @@ export function createProductsService(repository: ProductsRepository): ProductsS
       const row = await repository.create({ ...input, sellerId });
       if (row === null) throw invalidCategory();
       return toOwnProductDto(row);
+    },
+
+    async update(sellerId, productId, { version, ...fields }) {
+      const result = await repository.update({ productId, sellerId, version, fields });
+      switch (result.outcome) {
+        case 'updated':
+          return toOwnProductDto(result.row);
+        case 'not_found':
+          throw new AppError('NOT_FOUND');
+        case 'conflict':
+          throw new AppError('CONFLICT');
+        case 'invalid_category':
+          throw invalidCategory();
+      }
+    },
+
+    async remove(sellerId, productId) {
+      if (!(await repository.remove(productId, sellerId))) throw new AppError('NOT_FOUND');
     },
   };
 }

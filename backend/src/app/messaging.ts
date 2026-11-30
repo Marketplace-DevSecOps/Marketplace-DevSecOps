@@ -21,8 +21,9 @@ export interface MessagingOptions {
 }
 
 export function createMessaging(prisma: PrismaClient, _options: MessagingOptions = {}): Messaging {
+  const conversations = createConversationsService(createConversationsRepository(prisma));
   return {
-    conversations: createConversationsService(createConversationsRepository(prisma)),
-    messages: createMessagesService(createMessagesRepository(prisma)),
+    conversations,
+    messages: createMessagesService(createMessagesRepository(prisma), conversations),
   };
 }

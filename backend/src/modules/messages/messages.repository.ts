@@ -31,6 +31,15 @@ export type SendResult =
 export interface MessagesRepository {
   /** Stores a message with the next seq of its conversation, or returns the earlier one for the same key. */
   send(record: SendRecord): Promise<SendResult>;
+  /** Messages with seq > afterSeq, seq ASC; empty unless `userId` takes part in the conversation. */
+  listAfter(listing: MessageListing): Promise<MessageRow[]>;
+}
+
+export interface MessageListing {
+  userId: string;
+  conversationId: string;
+  afterSeq: number;
+  take: number;
 }
 
 /** Same key: a replay only when conversation and body are identical. */
@@ -98,6 +107,14 @@ export function createMessagesRepository(prisma: PrismaClient): MessagesReposito
         if (isTransactionTimeout(err)) throw new AppError('SERVICE_UNAVAILABLE');
         throw err;
       }
+    },
+    listAfter({ userId, conversationId, afterSeq, take }) {
+      return prisma.message.findMany({
+        where: { conversationId, seq: { gt: afterSeq }, conversation: { participants: { some: { userId } } } },
+        orderBy: { seq: 'asc' },
+        select: MESSAGE_SELECT,
+        take,
+      });
     },
   };
 }

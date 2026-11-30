@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginationQueryShape } from '../../contracts/pagination.js';
 
 /**
  * Zod schemas of the messages module (API-10, API-11). The body rules are the
@@ -38,3 +39,22 @@ export const clientMessageId = z.uuid({ version: 'v4' }).transform((value) => va
 
 export const sendMessageBody = z.object({ clientMessageId, body: messageBody });
 export type SendMessageInput = z.output<typeof sendMessageBody>;
+
+/**
+ * Last seq the client already has. Canonical digits only: '', '-1', '1.0',
+ * '+1' and repeated parameters are refused.
+ */
+export const afterSeq = z
+  .string()
+  .regex(/^(0|[1-9]\d{0,9})$/)
+  .transform(Number)
+  .pipe(z.number().int().max(MAX_SEQ));
+
+/** History is always seq ASC: `cursor` continues a listing, `afterSeq` resyncs; never both. */
+export const listMessagesQuery = z
+  .object({ ...paginationQueryShape, afterSeq: afterSeq.optional() })
+  .refine((query) => query.cursor === undefined || query.afterSeq === undefined, {
+    path: ['afterSeq'],
+    error: 'cursor and afterSeq are exclusive',
+  });
+export type ListMessagesQuery = z.output<typeof listMessagesQuery>;

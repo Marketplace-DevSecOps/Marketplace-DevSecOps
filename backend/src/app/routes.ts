@@ -10,6 +10,7 @@ import { createAccessTokenService } from '../modules/auth/tokens.js';
 import { createCategoriesRouter } from '../modules/categories/categories.routes.js';
 import { createConversationsRouter } from '../modules/conversations/conversations.routes.js';
 import { createHealthRouter } from '../modules/health/health.routes.js';
+import { createMessagesRouter } from '../modules/messages/messages.routes.js';
 import { createProductsRouter } from '../modules/products/products.routes.js';
 import { createUsersRouter } from '../modules/users/users.routes.js';
 import type { Messaging } from './messaging.js';
@@ -36,5 +37,6 @@ export function createApiRouter({ prisma, config, sessionEvents, messaging }: Ap
   router.use(createCategoriesRouter(prisma));
   router.use(createProductsRouter(prisma, requireAuth));
   router.use(createConversationsRouter(messaging.conversations, requireAuth));
+  router.use(createMessagesRouter(messaging, requireAuth));
   return router;
 }

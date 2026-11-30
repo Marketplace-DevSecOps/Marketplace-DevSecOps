@@ -25,6 +25,12 @@ info:
     `mp_refresh` cookie with `Origin` + `X-CSRF-Token`; mobile clients use the
     `/auth/mobile/*` variants with the refresh token in the body. Every `/auth/*` and
     `/users/me` response is `Cache-Control: no-store`.
+
+    Messaging (API-09 to API-11): conversations and messages are private to their
+    two participants (third parties get the unknown-id `404`). The Socket.IO
+    transport on `/socket.io` (events `conversation:join`, `conversation:leave`,
+    `message:send`, `message:created`) uses the same services, quotas and error
+    codes; it is described in docs/backend/realtime-contract.md, not here.
 servers:
   - url: /api/v1
 tags:
@@ -608,12 +614,25 @@ paths:
       operationId: openConversation
       summary: Create or retrieve the conversation between the session user and a listing's seller.
       description: |
-        Not implemented yet (Phase 5). The seller is derived from the product; the
-        buyer is the session user and must differ from the seller (`400`). An unknown
-        or removed listing returns 404. Concurrent calls yield a single conversation.
+        Implemented. The buyer is always the session user; the seller is read from
+        the product row, never from the request (`sellerId`, `buyerId` or any other
+        unknown field is a `400 VALIDATION_ERROR`).
+
+        The listing must be public (status ACTIVE in an active category). An unknown
+        id, a REMOVED listing and a listing in an inactive category get the same
+        `404 NOT_FOUND`. This check runs first on every call, so a removed listing
+        answers 404 even when a conversation about it already exists; that
+        conversation stays listed, readable and writable by its two participants.
+        The seller of the listing gets `403 FORBIDDEN` (a user cannot open a
+        conversation with themselves; the listing is public, so this reveals nothing).
+
+        One conversation per (product, buyer): the first call creates it with its
+        two participants (BUYER, SELLER) in one transaction and answers `201`; later
+        calls return the same conversation with `200`. Concurrent first calls give
+        one `201`, the others `200`, and a single row. `Cache-Control: no-store`.
+        A transaction timeout answers `503 SERVICE_UNAVAILABLE`.
       x-api-ref: API-09
-      x-status: not-implemented
-      x-planned-phase: 5
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -623,32 +642,62 @@ paths:
             schema: { $ref: '#/components/schemas/OpenConversationRequest' }
       responses:
         '200':
-          description: Existing conversation returned.
+          description: Existing conversation returned (same DTO as on creation).
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Conversation' }
         '201':
-          description: Conversation created.
+          description: Conversation created with its two participants.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversation' }
+              examples:
+                created:
+                  value:
+                    id: 6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d
+                    productId: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+                    buyer: { id: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e, displayName: Acheteur B }
+                    seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                    lastMessageSeq: 0
+                    lastMessage: null
+                    createdAt: '2026-11-30T10:20:00.000Z'
+                    updatedAt: '2026-11-30T10:20:00.000Z'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`FORBIDDEN`: the session user is the seller of the listing.'
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Conversation' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
+              schema: { $ref: '#/components/schemas/ErrorBody' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '429': { $ref: '#/components/responses/RateLimited' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     get:
       tags: [conversations]
       operationId: listConversations
       summary: List the conversations the session user takes part in.
-      description: Not implemented yet (Phase 5).
+      description: |
+        Implemented. Only conversations where the session user is a participant
+        (buyer or seller); the `ADMIN` role sees no other conversation. Each item
+        carries the last message (`lastMessage`), visible here to participants only.
+        Conversations about a listing removed later stay listed.
+
+        Order: most recently updated first (`updatedAt` DESC, `id` DESC). Sending a
+        message moves its conversation to the top. The cursor is bound to the
+        session user: a cursor replayed by another user is a `400 VALIDATION_ERROR`.
+        A conversation updated while the client pages moves above the cursor and is
+        not repeated; refresh from the first page to see it. `Cache-Control: no-store`.
       x-api-ref: API-09
-      x-status: not-implemented
-      x-planned-phase: 5
+      x-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -675,15 +724,21 @@ paths:
       operationId: listMessages
       summary: Message history ordered by server sequence number.
       description: |
-        Not implemented yet (Phase 5). Participants only; a non-participant gets the
-        same 404 as for an unknown id. The cursor encodes the last `seq` returned.
-        Resync (docs/anas/messagerie-temps-reel.md): `afterSeq` returns the messages with
-        `seq > afterSeq`; it defaults to 0 and is mutually exclusive with `cursor`
-        (both together are a `400 VALIDATION_ERROR`). A value above the last `seq`
+        Implemented. Participants only, checked on every page: a third party (also
+        an `ADMIN`) gets the same `404 NOT_FOUND` as an unknown id. A malformed id is
+        a `400 VALIDATION_ERROR`.
+
+        Pages are always in ascending `seq` order (oldest first; there is no
+        descending mode). Without `cursor` and `afterSeq` the listing starts at the
+        first message. `nextCursor` continues after the last returned `seq` and is
+        bound to the conversation (a cursor of another conversation is a `400`).
+        Resync (docs/anas/messagerie-temps-reel.md): `afterSeq` returns the messages
+        with `seq > afterSeq`; it is exclusive with `cursor` (both together are a
+        `400 VALIDATION_ERROR` on `afterSeq`). A value at or above the last `seq`
         returns an empty page. Follow `nextCursor` until it is null.
+        `Cache-Control: no-store`. Realtime delivery: docs/backend/realtime-contract.md.
       x-api-ref: API-10
-      x-status: not-implemented
-      x-planned-phase: 5
+      x-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -691,8 +746,11 @@ paths:
         - { $ref: '#/components/parameters/Limit' }
         - name: afterSeq
           in: query
-          description: Last contiguous `seq` the client already holds. Exclusive with `cursor`.
-          schema: { type: integer, minimum: 0, maximum: 2147483647, default: 0 }
+          description: |
+            Last contiguous `seq` the client already holds. Canonical decimal digits
+            only, at most 2147483647 (`''`, `-1`, `+1`, `1.0`, `01` and repeated
+            parameters are refused). Exclusive with `cursor`.
+          schema: { type: string, pattern: '^(0|[1-9][0-9]{0,9})$', maxLength: 10, default: '0' }
       responses:
         '200':
           description: One page of messages in ascending `seq` order.
@@ -711,12 +769,34 @@ paths:
       operationId: sendMessage
       summary: REST fallback for `message:send`; acknowledged after persistence.
       description: |
-        Not implemented yet (Phase 5). Same service as the Socket.IO event. The sender
-        is the session user. Replaying a `clientMessageId` with the same body returns
-        the stored message (200); with a different body returns `409 CONFLICT`.
+        Implemented. Same message service as the Socket.IO `message:send` event
+        (docs/backend/realtime-contract.md). The sender is always the session user;
+        `senderId`, `seq`, `id`, `conversationId` or any other unknown field is a
+        `400 VALIDATION_ERROR`.
+
+        Order of checks: session → serialized body size (`JSON.stringify` of the
+        parsed body above 8192 UTF-8 bytes → `413 PAYLOAD_TOO_LARGE`, nothing
+        stored) → schema → participant (a third party, also an `ADMIN`, gets the
+        unknown-id `404` and consumes no quota) → quotas → transactional insert.
+
+        Quotas, shared with Socket.IO and counted in process memory: 30 sends per
+        minute per user (replays included) and 40 per minute per conversation (both
+        participants together), sliding one-minute window. Beyond that:
+        `429 RATE_LIMITED` with an integer `Retry-After` in seconds.
+
+        `seq` is the next number of the conversation, allocated in the same
+        transaction as the insert, so concurrent sends get consecutive numbers with
+        no gap. The answer is sent after commit: `201` for a new message (then
+        broadcast as `message:created` to the participants' joined sockets). A
+        replay of the same `clientMessageId` by the same sender, in the same
+        conversation, with the same normalized body returns the stored message with
+        `200` (same `id`, `seq`, `createdAt`) and is not broadcast again. The same
+        key with another body or in another conversation is a `409 CONFLICT` whose
+        body carries no message content. Keys are per sender: two users may use the
+        same key. A conversation that reached `seq` 2147483647 answers `409`.
+        `Cache-Control: no-store`. A transaction timeout answers `503`.
       x-api-ref: API-11
-      x-status: not-implemented
-      x-planned-phase: 5
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -724,18 +804,25 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/SendMessageRequest' }
+            examples:
+              message:
+                value:
+                  clientMessageId: 0f8e7d6c-5b4a-4c3d-9e2f-1a0b9c8d7e6f
+                  body: Bonjour, le vélo est-il toujours disponible ?
       responses:
         '200':
           description: Idempotent replay; the message stored by the first call.
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
         '201':
-          description: Message persisted.
+          description: Message persisted (after commit).
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
@@ -743,9 +830,23 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
-        '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        '429': { $ref: '#/components/responses/RateLimited' }
+        '413':
+          description: '`PAYLOAD_TOO_LARGE`: serialized body above 8192 UTF-8 bytes (or above the 64 KiB transport limit).'
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '429':
+          description: '`RATE_LIMITED`: 30 sends per minute per user or 40 per minute per conversation, shared with Socket.IO.'
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Retry-After: { $ref: '#/components/headers/Retry-After' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
         '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /assistant/chat:
     post:
@@ -1244,14 +1345,25 @@ components:
     Conversation:
       type: object
       additionalProperties: false
-      required: [id, productId, role, counterpart, lastMessageSeq, createdAt, updatedAt]
-      description: Conversation seen by one participant (mapper planned in Phase 5). No message content.
+      required: [id, productId, buyer, seller, lastMessageSeq, lastMessage, createdAt, updatedAt]
+      description: |
+        ConversationDto (toConversationDto), the shape of Anas's mobile
+        `conversationSchema`. Returned to its two participants only. Invariants:
+        `lastMessage` is null exactly when `lastMessageSeq` is 0, otherwise
+        `lastMessage.seq` equals `lastMessageSeq` (both come from the same read);
+        `buyer.id` differs from `seller.id`; `updatedAt` is not before `createdAt`.
+        No email, role, status, `buyerId` or `sellerId` field.
       properties:
         id: { $ref: '#/components/schemas/Id' }
         productId: { $ref: '#/components/schemas/Id' }
-        role: { type: string, enum: [BUYER, SELLER], description: Role of the session user. }
-        counterpart: { $ref: '#/components/schemas/PublicSeller' }
-        lastMessageSeq: { type: integer, minimum: 0 }
+        buyer: { $ref: '#/components/schemas/PublicSeller' }
+        seller: { $ref: '#/components/schemas/PublicSeller' }
+        lastMessageSeq: { type: integer, minimum: 0, maximum: 2147483647 }
+        lastMessage:
+          description: Message with the highest `seq`, or null when the conversation has none.
+          oneOf:
+            - { $ref: '#/components/schemas/Message' }
+            - { type: 'null' }
         createdAt: { $ref: '#/components/schemas/Timestamp' }
         updatedAt: { $ref: '#/components/schemas/Timestamp' }
     ConversationPage:
@@ -1268,29 +1380,37 @@ components:
       additionalProperties: false
       required: [body, clientMessageId]
       description: |
-        The serialized request body is limited to 8 KiB (`413 PAYLOAD_TOO_LARGE`). The
-        server normalizes `body` (CRLF and CR to LF, then outer trim) before validating
-        1 to 2000 Unicode code points; nothing is truncated. REST and Socket.IO share these rules.
+        The serialized request body is limited to 8192 UTF-8 bytes (`413 PAYLOAD_TOO_LARGE`),
+        measured on `JSON.stringify` of the parsed body, so an escape such as `\u0001`
+        counts as six bytes. The server normalizes `body` (CRLF and CR to LF, then
+        outer trim) before validating 1 to 2000 Unicode code points; nothing is
+        truncated. U+0000 is refused (`400`; PostgreSQL text cannot store it).
+        REST and Socket.IO share these rules.
       properties:
         body: { type: string, minLength: 1, maxLength: 2000 }
         clientMessageId:
           type: string
           format: uuid
           description: |
-            Idempotency key generated once per logical send (UUID v4), unique per sender;
-            reused unchanged on retries over REST or Socket.IO.
+            Idempotency key generated once per logical send. UUID v4 only (any case,
+            stored and returned lowercased), unique per sender; reused unchanged on
+            retries over REST or Socket.IO.
     Message:
       type: object
       additionalProperties: false
       required: [id, conversationId, senderId, body, clientMessageId, seq, createdAt]
-      description: Message DTO (mapper planned in Phase 5).
+      description: |
+        MessageDto (toMessageDto). Visible to the two participants only. `body` is
+        the normalized text; `senderId` is the session user of the send; `seq` is
+        unique and gap-free within the conversation (clients order by `seq`, not by
+        `createdAt`).
       properties:
         id: { $ref: '#/components/schemas/Id' }
         conversationId: { $ref: '#/components/schemas/Id' }
         senderId: { $ref: '#/components/schemas/Id' }
-        body: { type: string, maxLength: 2000 }
+        body: { type: string, minLength: 1, maxLength: 2000 }
         clientMessageId: { type: string, format: uuid }
-        seq: { type: integer, minimum: 1 }
+        seq: { type: integer, minimum: 1, maximum: 2147483647 }
         createdAt: { $ref: '#/components/schemas/Timestamp' }
     MessagePage:
       type: object

@@ -79,6 +79,28 @@ A listing is public while its status is `ACTIVE` **and** its category is active.
 - An unknown or inactive `categoryId` in a `POST`/`PATCH` body is a `400 VALIDATION_ERROR` on `body.categoryId` (categories are public, so this leaks nothing). As a search filter it gives an empty page.
 - Removal is logical (status `REMOVED`, version incremented): conversations keep their foreign key to the listing (`ON DELETE RESTRICT`, nothing cascades).
 
+### Conversations and messages (API-09 to API-11)
+
+A conversation and its messages are private to its two participants (the buyer and the seller of the listing). The Socket.IO transport applies the same rules with the same services (`docs/backend/realtime-contract.md`).
+
+| Route | Caller | Unknown id | Third party (also `ADMIN`) | Participant |
+|---|---|---|---|---|
+| `POST /conversations` | session user | 404 (unknown, removed or inactive-category listing, same body) | n/a (the buyer is always the session user) | 201 created, 200 existing; 403 if the caller is the listing's seller |
+| `GET /conversations` | session user | n/a | never listed | listed, `updatedAt` DESC, `id` DESC |
+| `GET /conversations/:id/messages` | session user | 404 | 404, same body | 200, `seq` ascending |
+| `POST /conversations/:id/messages` | session user | 404 | 404, same body, no quota consumed | 201 new, 200 replay, 409 key reused |
+
+- Every conversation read filters by participant **in the query** (`participants: { some: { userId: session user } }`). The participant check runs on every history page and before every send, so a cursor or a key obtained elsewhere gives nothing.
+- `403 FORBIDDEN` on `POST /conversations` for one's own listing reveals nothing: the listing is public. The listing check runs first, so a removed listing answers 404 even if a conversation about it exists; that conversation stays listed, readable and writable by its participants (retention is a Phase 8 topic).
+- The buyer comes from the session and the seller from the product row. `senderId` comes from the session. Request bodies carrying `buyerId`, `sellerId`, `senderId`, `seq` or `id` are a `400 VALIDATION_ERROR`.
+- Cursor scopes: the conversations cursor is bound to the session user (`cursorScope('conversations', { userId })`), the history cursor to the conversation (`cursorScope('messages', { conversationId })`). A cursor used by another user or on another conversation is a `400 VALIDATION_ERROR` on `query.cursor`.
+- History is always `seq` ascending. `cursor` continues after the last returned `seq`; `afterSeq` (canonical digits, 0 to 2147483647) resyncs from a known `seq`; both together are a `400` on `query.afterSeq`.
+- Body rules (REST and socket): CRLF/CR → LF, outer trim, 1 to 2000 code points, U+0000 refused. `clientMessageId` is a UUID v4, lowercased.
+- REST envelope: the serialized `POST …/messages` body above 8192 UTF-8 bytes is a `413 PAYLOAD_TOO_LARGE`, checked before validation.
+- Idempotency: same sender, same key, same conversation and same normalized body → `200` with the stored message (not broadcast again); other body or other conversation → `409 CONFLICT` without message content.
+- Quotas, shared with Socket.IO, in process memory: 30 sends per minute per user (replays included) and 40 per minute per conversation. Beyond that `429 RATE_LIMITED` with `Retry-After`. The participant check comes first, so a third party gets 404, not 429.
+- Every response of these routes, errors included, is `Cache-Control: no-store`.
+
 ## DTOs
 
 A database row never goes directly into a response. Each resource has a mapper in `contracts/dto.ts` (`toProductDto`, `toPublicSellerDto`, `toCategoryDto`, …):

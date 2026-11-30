@@ -30,14 +30,20 @@ A field's class can depend on the row state: the fields of a `Product` marked pu
 | `ProductDto` | implemented | `toProductDto` / `Product` | `id`, `title`, `description`, `price`, `currency`, `categoryId`, `seller` (PublicSellerDto), `createdAt`, `updatedAt` |
 | `OwnProductDto` | implemented | `toOwnProductDto` / `OwnProduct` | ProductDto fields + `status`, `version` |
 | `CurrentUserDto` | implemented | `toCurrentUserDto` / `CurrentUser` | `id`, `email`, `displayName`, `role`, `createdAt` |
-| `ConversationDto` | planned (Phase 5) | `Conversation` | `id`, `productId`, `role` (from the session user's participant row), `counterpart` (PublicSellerDto of the other participant), `lastMessageSeq`, `createdAt`, `updatedAt` |
-| `MessageDto` | planned (Phase 5) | `Message` | `id`, `conversationId`, `senderId`, `body`, `clientMessageId`, `seq`, `createdAt` |
+| `ConversationDto` | implemented | `toConversationDto` / `Conversation` | `id`, `productId`, `buyer` (PublicSellerDto), `seller` (PublicSellerDto), `lastMessageSeq`, `lastMessage` (MessageDto or `null`), `createdAt`, `updatedAt` |
+| `MessageDto` | implemented | `toMessageDto` / `Message` | `id`, `conversationId`, `senderId`, `body`, `clientMessageId`, `seq`, `createdAt` |
 
 Listing exposure (API-05 to API-08):
 
 - `ProductDto` (public): `GET /products`, `GET /products/:id`. Only rows with `status = ACTIVE` whose category has `isActive = true`. The category is referenced by `categoryId` only (the label comes from `GET /categories`); this is the shape the mobile app validates strictly.
 - `OwnProductDto` (owner): `POST /products`, `PATCH /products/:id`, `GET /users/me/products`, always after a query filtered by `sellerId = session user`. Includes `REMOVED` listings and listings in inactive categories.
 - Neither DTO contains `sellerId` as a field (only `seller.id`), the seller's email, role or status, or any `Category` column other than its id.
+
+Conversation exposure (API-09 to API-11):
+
+- `ConversationDto` and `MessageDto` (participants): `POST /conversations`, `GET /conversations`, `GET` and `POST /conversations/:id/messages`, the Socket.IO acks of `message:send` and the `message:created` event (`docs/backend/realtime-contract.md`). Always after a query filtered by participant (`participants: { some: { userId: session user } }`); a third party, an `ADMIN` included, gets the unknown-id 404 and never sees a DTO.
+- `lastMessage` is the message with the highest `seq`, read in the same query as the conversation, and `lastMessageSeq` is derived from it, so `lastMessage` is `null` exactly when `lastMessageSeq` is 0. It is visible to the two participants only (proved by `backend/tests/security/conversations-exposure.test.ts`).
+- Neither DTO contains `buyerId` or `sellerId` as a field (only `buyer.id`, `seller.id`), any email, role or status, the participant rows (`role`, `lastReadSeq`) or any `Product` column other than its id.
 
 Token responses (`AccessToken`, `MobileTokens`, `WebSession`, `MobileSession`) carry the access token and, on mobile, the raw refresh token issued to the session owner. They never carry `Session.refreshTokenHash` or any other `Session` column.
 
@@ -66,9 +72,9 @@ Account of a person using the marketplace.
 
 | Field | Type | Constraints | Class | Exposed by |
 |---|---|---|---|---|
-| `id` | `UUID` | PK | public | `PublicSellerDto.id` (also as `ProductDto.seller.id`, `ConversationDto.counterpart.id`, `MessageDto.senderId`), `CurrentUserDto.id` |
+| `id` | `UUID` | PK | public | `PublicSellerDto.id` (also as `ProductDto.seller.id`, `ConversationDto.buyer.id`, `ConversationDto.seller.id`, `MessageDto.senderId`), `CurrentUserDto.id` |
 | `email` | `VARCHAR(254)` | `NOT NULL`, unique (`User_email_key`); CHECK `User_email_normalized_check`: `email = lower(btrim(email)) AND email <> ''` | private | `CurrentUserDto` only. Never in a public or seller view. |
-| `displayName` | `VARCHAR(50)` | `NOT NULL`; CHECK `User_displayName_not_blank_check`: `btrim(displayName) <> ''` | public | `PublicSellerDto`, `CurrentUserDto` |
+| `displayName` | `VARCHAR(50)` | `NOT NULL`; CHECK `User_displayName_not_blank_check`: `btrim(displayName) <> ''` | public | `PublicSellerDto` (also as `ConversationDto.buyer`/`seller`), `CurrentUserDto` |
 | `passwordHash` | `VARCHAR(255)` | `NOT NULL`. Argon2id encoded hash. | **secret** | none |
 | `role` | `Role` | `NOT NULL DEFAULT 'USER'`. Set by the server only, never read from a request body. | private | `CurrentUserDto` only |
 | `status` | `UserStatus` | `NOT NULL DEFAULT 'ACTIVE'` | private | none (checked by the auth service; a `DISABLED` account cannot log in) |
@@ -136,9 +142,9 @@ A buyer's thread with the seller about one listing. All fields are private to th
 |---|---|---|---|---|
 | `id` | `UUID` | PK | private | `ConversationDto.id`, `MessageDto.conversationId` |
 | `productId` | `UUID` | `NOT NULL`, FK `Conversation_productId_fkey` → `Product.id` | private | `ConversationDto.productId` |
-| `buyerId` | `UUID` | `NOT NULL`, FK `Conversation_buyerId_fkey` → `User.id`. Taken from the session. | private | not directly; as `ConversationDto.counterpart.id` when the session user is the seller |
-| `sellerId` | `UUID` | `NOT NULL`, FK `Conversation_sellerId_fkey` → `User.id`. Derived from the product, never from the request. | private | not directly; as `ConversationDto.counterpart.id` when the session user is the buyer |
-| `lastMessageSeq` | `INTEGER` | `NOT NULL DEFAULT 0`; CHECK `Conversation_lastMessageSeq_nonnegative_check`: `lastMessageSeq >= 0`. Incremented in the message transaction. | private | `ConversationDto.lastMessageSeq` |
+| `buyerId` | `UUID` | `NOT NULL`, FK `Conversation_buyerId_fkey` → `User.id`. Taken from the session. | private | not as a field; as `ConversationDto.buyer.id` (participants only) |
+| `sellerId` | `UUID` | `NOT NULL`, FK `Conversation_sellerId_fkey` → `User.id`. Derived from the product, never from the request. | private | not as a field; as `ConversationDto.seller.id` (participants only) |
+| `lastMessageSeq` | `INTEGER` | `NOT NULL DEFAULT 0`; CHECK `Conversation_lastMessageSeq_nonnegative_check`: `lastMessageSeq >= 0`. Incremented in the message transaction (bounded by 2147483647). | private | `ConversationDto.lastMessageSeq` (derived from the loaded last message when there is one), `conversation:join` ack |
 | `createdAt` | `TIMESTAMPTZ(3)` | see conventions | private | `ConversationDto` |
 | `updatedAt` | `TIMESTAMPTZ(3)` | see conventions | private | `ConversationDto` |
 
@@ -155,7 +161,7 @@ Exactly one `BUYER` and one `SELLER` row per conversation; no arbitrary addition
 | `id` | `UUID` | PK | private | none |
 | `conversationId` | `UUID` | `NOT NULL`, FK `ConversationParticipant_conversationId_fkey` → `Conversation.id` | private | none (as `ConversationDto.id`) |
 | `userId` | `UUID` | `NOT NULL`, FK `ConversationParticipant_userId_fkey` → `User.id` | private | none directly |
-| `role` | `ParticipantRole` | `NOT NULL` | private | `ConversationDto.role` (the session user's own row) |
+| `role` | `ParticipantRole` | `NOT NULL` | private | none (participant checks only; the roles appear as `ConversationDto.buyer`/`seller`) |
 | `lastReadSeq` | `INTEGER` | nullable; CHECK `ConversationParticipant_lastReadSeq_nonnegative_check`: `lastReadSeq IS NULL OR lastReadSeq >= 0`. Optional read cursor. | private | none |
 | `createdAt` | `TIMESTAMPTZ(3)` | see conventions (no `updatedAt` column) | private | none |
 
@@ -169,13 +175,13 @@ A message in a conversation. Private to the two participants. An `ADMIN` role gi
 
 | Field | Type | Constraints | Class | Exposed by |
 |---|---|---|---|---|
-| `id` | `UUID` | PK | private | `MessageDto.id` |
-| `conversationId` | `UUID` | `NOT NULL`, FK `Message_conversationId_fkey` → `Conversation.id` | private | `MessageDto.conversationId` |
-| `senderId` | `UUID` | `NOT NULL`, FK `Message_senderId_fkey` → `User.id`. Taken from the session, never from the payload. | private | `MessageDto.senderId` |
-| `body` | `VARCHAR(2000)` | `NOT NULL`; CHECK `Message_body_not_blank_check`: `btrim(body) <> ''`. Never logged. | private | `MessageDto.body` |
-| `clientMessageId` | `VARCHAR(64)` | `NOT NULL`; CHECK `Message_clientMessageId_not_blank_check`: `btrim(clientMessageId) <> ''`. Idempotency key scoped to the sender. | private | `MessageDto.clientMessageId` |
-| `seq` | `INTEGER` | `NOT NULL`; CHECK `Message_seq_positive_check`: `seq > 0`. Allocated from `Conversation.lastMessageSeq`. | private | `MessageDto.seq` |
-| `createdAt` | `TIMESTAMPTZ(3)` | see conventions (server time; no `updatedAt` column, messages are not edited) | private | `MessageDto.createdAt` |
+| `id` | `UUID` | PK | private | `MessageDto.id` (also in `ConversationDto.lastMessage`) |
+| `conversationId` | `UUID` | `NOT NULL`, FK `Message_conversationId_fkey` → `Conversation.id` | private | `MessageDto.conversationId` (also in `ConversationDto.lastMessage`) |
+| `senderId` | `UUID` | `NOT NULL`, FK `Message_senderId_fkey` → `User.id`. Taken from the session, never from the payload. | private | `MessageDto.senderId` (also in `ConversationDto.lastMessage`) |
+| `body` | `VARCHAR(2000)` | `NOT NULL`; CHECK `Message_body_not_blank_check`: `btrim(body) <> ''`. Stored normalized (CRLF/CR → LF, trimmed, 1..2000 code points, no U+0000). Never logged. | private | `MessageDto.body` (also in `ConversationDto.lastMessage`) |
+| `clientMessageId` | `VARCHAR(64)` | `NOT NULL`; CHECK `Message_clientMessageId_not_blank_check`: `btrim(clientMessageId) <> ''`. Idempotency key scoped to the sender; UUID v4, stored lowercased. | private | `MessageDto.clientMessageId` (also in `ConversationDto.lastMessage`) |
+| `seq` | `INTEGER` | `NOT NULL`; CHECK `Message_seq_positive_check`: `seq > 0`. Allocated from `Conversation.lastMessageSeq` in the insert transaction (gap-free). | private | `MessageDto.seq` (also in `ConversationDto.lastMessage`) |
+| `createdAt` | `TIMESTAMPTZ(3)` | see conventions (server time; no `updatedAt` column, messages are not edited) | private | `MessageDto.createdAt` (also in `ConversationDto.lastMessage`) |
 
 Table constraints: unique `Message_senderId_clientMessageId_key (senderId, clientMessageId)`, unique `Message_conversationId_seq_key (conversationId, seq)`. The second unique index also serves `(conversationId, seq)` range scans for history pagination.
 

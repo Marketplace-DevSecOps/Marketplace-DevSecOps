@@ -292,3 +292,49 @@ notice: public product responses carry `Cache-Control: no-cache`, and a listing 
 deactivated leaves the catalogue and its detail answers 404. Owner routes (`OwnProduct`, `status`,
 `version`) are documented in the OpenAPI for a future "my listings" screen. Nothing to change on
 the mobile, Docker or CI side.
+
+## Phase 5 delivered (2026-11-30)
+
+API-09 to API-11 and the Socket.IO transport are implemented on `develop` (commits `24921db` … M8d).
+Contracts: `backend/src/contracts/openapi.yaml` (the four messaging operations are `x-status: implemented`),
+`docs/backend/realtime-contract.md` (socket events, acks, limits, revocation),
+`docs/backend/api-conventions.md` (section "Conversations and messages") and `docs/backend/data-dictionary.md`.
+
+### Alignment with Anas's protocol (mismatches #8 to #12 and #15 above)
+
+| # | Topic | Backend as delivered |
+|---|---|---|
+| 8 | `Conversation` DTO | **Anas's shape adopted** (user decision): `{id, productId, buyer, seller, lastMessageSeq, lastMessage: Message\|null, createdAt, updatedAt}`, exact keys, no extra field. `lastMessageSeq` is derived from the loaded last message, so the refine of `conversationSchema` (`lastMessage === null` ⇔ `lastMessageSeq === 0`, `lastMessage.seq === lastMessageSeq`, `buyer.id !== seller.id`, `updatedAt >= createdAt`) always holds. The published `{role, counterpart}` view is withdrawn. **Anas action:** switch the real mode of `mobile/src/services/conversations.ts` (and `conversationsController.ts`, `conversationView.ts`) from `publishedConversationSchema` to `conversationSchema`; today the app rejects every real conversation response as `invalid_response`. |
+| 9 | Buyer = seller on `POST /conversations` | `403 FORBIDDEN` (D-02 settled as Anas proposed). Unknown, removed and inactive-category listings: the same `404`. |
+| 10 | History resync | `afterSeq` adopted: canonical digits 0..2147483647, exclusive with `cursor` (`400` on `query.afterSeq`), above the last `seq` → empty page. |
+| 11 | `clientMessageId` | UUID v4 only, any case, stored and returned lowercased (same as `messaging.socket.ts`). |
+| 12 | Body rules | CRLF/CR → LF, trim, 1..2000 code points, serialized REST body ≤ 8192 UTF-8 bytes (`413`). **Backend addition:** U+0000 is refused with `400 VALIDATION_ERROR` (PostgreSQL text cannot store it, it would otherwise be a 500), on REST and on the socket (the shared service re-validates). The mobile `sendMessageInput` accepts it today, so the app sends it and gets the `400`. |
+| 15 | Socket.IO protocol | **Wired unchanged:** `backend/src/modules/realtime/messaging.socket.ts` and `backend/tests/realtime/messaging.socket.test.ts` are not modified (`git diff 649a9fc -- …` empty; `npm run test:realtime` 18 tests pass). `createRealtime` gives it the real services: `requireParticipant` → conversations service, `consumeSendAttempt` → per-user quota, `send` → per-conversation quota then the message service. REST sends are broadcast through `publishCommitted`. |
+| D-05 | Send quota | 30 sends/min per user, **replays included, shared by REST and socket**, plus 40/min per conversation (both participants). REST `429` + `Retry-After`; socket ack `RATE_LIMITED` + `retryAfterSeconds`. Per-process store. |
+
+### Recorded differences (to validate)
+
+| Topic | Anas's proposal | Backend | Who decides |
+|---|---|---|---|
+| `GET /conversations` order | `createdAt DESC, id DESC` (`docs/anas/rest-mobile.md`) | `updatedAt DESC, id DESC` (inbox order: a new message moves the conversation to the top). Trade-off: a conversation updated while the client pages moves above the cursor and is skipped on that pass, never duplicated; a refresh from the first page shows it. | **Hanane** (ergonomics); changing the order is a one-line change in the repository plus the cursor fields. |
+| History direction | `seq ASC` | `seq ASC` only. The task wording "cursor (backward history)" is **not** implemented as descending pages: it would break the mobile refine (strictly increasing `seq`). Loading older pages first stays a future evolution, as `rest-mobile.md` says. | Agreed with Anas's protocol. |
+| U+0000 in a body | accepted by the socket schema and by mobile `sendMessageInput` | refused (`VALIDATION_ERROR`) by the shared service | Backend (storage constraint). |
+| Socket error details | — | `failure()` in Anas's layer sends the catalogue message without `details`, with a fresh `correlationId` not linked to a log line | Acceptable; noted in `realtime-contract.md`. |
+
+### Limits left for later phases
+
+- Rooms, quotas, `MessageEvents` and `SessionEvents` are per process. Several instances would need a
+  shared Socket.IO adapter and quota store (Phase 7); until then, a logout on another instance closes the
+  socket at the next 1 s periodic check, and per-operation database checks keep authorization correct.
+- No quota yet on conversation creation (`POST /conversations`): Phase 7 ("Quotas sur … conversations").
+- Removed listings: existing conversations stay readable and writable by their participants; retention is
+  a Phase 8 topic.
+
+### Remaining teammate actions
+
+- **Anas:** switch the real-mode conversation parsing to `conversationSchema` (see #8); optionally refuse
+  U+0000 in `sendMessageInput` so the error is caught before the request; use `realtime-contract.md` for the
+  socket client (handshake `auth.accessToken` only, reconnect with a fresh access token after refresh, dedupe
+  `message:created` by `id`, including the sender's own messages).
+- **Hanane:** validate the inbox order (`updatedAt DESC`) or ask for `createdAt DESC`.
+- **Abdelilah:** nothing new for Docker or CI. Socket.IO shares port 3000 with the API, so no new port.

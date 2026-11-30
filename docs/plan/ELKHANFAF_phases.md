@@ -84,7 +84,7 @@ Synchronisation équipe :
 - [x] Politique 404 pour ressources d'autrui, documentée (`api-conventions.md`), OpenAPI API-05..08 implémentés, exposition des DTO (`data-dictionary.md`).
 - [x] Tests : BOLA A/B, propriétaire forgé, champs supplémentaires, bornes de prix, injection SQL, pagination, édition concurrente, double retrait, annonce retirée invisible.
 
-## Phase 5 — Conversations, messages et temps réel (API-09 à API-11) `[~]`
+## Phase 5 — Conversations, messages et temps réel (API-09 à API-11) `[x]`
 
 Correctifs revue Phase 4 :
 
@@ -98,11 +98,11 @@ Correctifs revue Phase 4 :
 - [x] `POST /conversations/:id/messages` : voie REST de secours (201/200), corps strict, enveloppe 8 Kio, quota 30 msg/min/utilisateur partagé + budget par conversation (429 + `Retry-After`).
 - [x] Module `realtime` monté (couche d'Anas branchée) : handshake JWT + session, rooms dérivées du serveur, participant au join et à l'envoi, `message:send` via le même service, 8 Kio, quota partagé, déconnexion des sockets à la révocation.
 - [x] Contrats : OpenAPI API-09..11 implémentés, `docs/backend/realtime-contract.md`, dictionnaire de données, conventions, `team-sync.md`.
-- [ ] Tests :
+- [x] Tests :
   - [x] conversations : créations concurrentes, acheteur = vendeur, annonce retirée, liste d'un tiers, DTO mobile ;
   - [x] messages : tiers C, expéditeur usurpé, doublons et 409, envois concurrents, séquence sans trou, `afterSeq`/curseur, bornes du corps, 8 Kio, quota REST ;
   - [x] temps réel : jeton altéré/expiré/révoqué, join/envoi d'un tiers, diffusion, quota 429, déconnexion au logout et à la réutilisation ;
-  - [ ] transverses : `lastMessage` non divulgué, journaux sans corps ni jeton.
+  - [x] transverses : `lastMessage` non divulgué, journaux sans corps ni jeton.
 
 ## Phase 6 — Intégration de l'assistant IA (API-12) `[ ]`
 

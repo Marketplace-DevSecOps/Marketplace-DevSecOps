@@ -59,6 +59,15 @@ jobs:
           severity: HIGH,CRITICAL
           scanners: vuln
 
+      - name: Display image scan report
+        if: always()
+        run: |
+          if [[ -f trivy-backend.txt ]]; then
+            cat trivy-backend.txt
+          else
+            echo "::warning::Trivy did not produce a report. Check the scan step logs."
+          fi
+
       - name: Upload image scan report
         if: always()
         uses: actions/upload-artifact@v4

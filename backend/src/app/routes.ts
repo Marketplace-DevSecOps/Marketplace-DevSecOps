@@ -8,19 +8,23 @@ import { createSessionsRepository } from '../modules/auth/sessions.repository.js
 import { createSessionsService } from '../modules/auth/sessions.service.js';
 import { createAccessTokenService } from '../modules/auth/tokens.js';
 import { createCategoriesRouter } from '../modules/categories/categories.routes.js';
+import { createConversationsRouter } from '../modules/conversations/conversations.routes.js';
 import { createHealthRouter } from '../modules/health/health.routes.js';
 import { createProductsRouter } from '../modules/products/products.routes.js';
 import { createUsersRouter } from '../modules/users/users.routes.js';
+import type { Messaging } from './messaging.js';
 
 export interface ApiDependencies {
   prisma: PrismaClient;
   config: Config;
   /** Session revocation hook, shared with the realtime module (Phase 5). */
   sessionEvents: SessionEvents;
+  /** Conversation and message services, shared with the realtime module. */
+  messaging: Messaging;
 }
 
 /** Router mounted at /api/v1. Feature modules register their routes here. */
-export function createApiRouter({ prisma, config, sessionEvents }: ApiDependencies): Router {
+export function createApiRouter({ prisma, config, sessionEvents, messaging }: ApiDependencies): Router {
   const sessions = createSessionsService(createSessionsRepository(prisma), { events: sessionEvents });
   const tokens = createAccessTokenService(config);
   // One instance shared by every protected route (Phase 4+ modules reuse it).
@@ -31,5 +35,6 @@ export function createApiRouter({ prisma, config, sessionEvents }: ApiDependenci
   router.use(createUsersRouter(prisma, requireAuth));
   router.use(createCategoriesRouter(prisma));
   router.use(createProductsRouter(prisma, requireAuth));
+  router.use(createConversationsRouter(messaging.conversations, requireAuth));
   return router;
 }

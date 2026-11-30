@@ -45,6 +45,15 @@ export interface ConversationsRepository {
   open(buyerId: string, productId: string): Promise<OpenResult>;
   /** The conversation counter when `userId` is one of its participants; null otherwise. */
   findParticipantState(userId: string, conversationId: string): Promise<{ lastMessageSeq: number } | null>;
+  /** The conversations `userId` takes part in, most recently updated first. */
+  listForParticipant(listing: ParticipantListing): Promise<ConversationRow[]>;
+}
+
+export interface ParticipantListing {
+  userId: string;
+  /** updatedAt and id of the last row of the previous page. */
+  after?: { updatedAt: Date; id: string } | undefined;
+  take: number;
 }
 
 export function createConversationsRepository(prisma: PrismaClient): ConversationsRepository {
@@ -103,6 +112,21 @@ export function createConversationsRepository(prisma: PrismaClient): Conversatio
       return prisma.conversation.findFirst({
         where: { id: conversationId, participants: { some: { userId } } },
         select: { lastMessageSeq: true },
+      });
+    },
+    listForParticipant({ userId, after, take }) {
+      return prisma.conversation.findMany({
+        where: {
+          AND: [
+            { participants: { some: { userId } } },
+            after
+              ? { OR: [{ updatedAt: { lt: after.updatedAt } }, { updatedAt: after.updatedAt, id: { lt: after.id } }] }
+              : {},
+          ],
+        },
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+        select: CONVERSATION_SELECT,
+        take,
       });
     },
   };

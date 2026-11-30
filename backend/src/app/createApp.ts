@@ -9,6 +9,7 @@ import { correlationId } from '../middlewares/correlationId.js';
 import { cors } from '../middlewares/cors.js';
 import { errorHandler, notFoundHandler } from '../middlewares/errors.js';
 import { createSessionEvents, type SessionEvents } from '../modules/auth/session-events.js';
+import { createMessaging, type Messaging } from './messaging.js';
 import { createApiRouter } from './routes.js';
 
 export interface AppOptions {
@@ -20,6 +21,8 @@ export interface AppOptions {
   extendApiRouter?: (router: Router) => void;
   /** Session revocation events; Phase 5 realtime subscribes to the same instance. */
   sessionEvents?: SessionEvents;
+  /** Conversation and message services; the realtime layer receives the same instance. */
+  messaging?: Messaging;
 }
 
 /** Builds the Express application without listening, so tests can drive it with Supertest. */
@@ -29,6 +32,7 @@ export function createApp({
   prisma = getPrisma(config),
   extendApiRouter,
   sessionEvents = createSessionEvents({ logger }),
+  messaging = createMessaging(prisma, { logger }),
 }: AppOptions): Express {
   const app = express();
 
@@ -63,7 +67,7 @@ export function createApp({
   // 7. Validation (Zod) and authorization: route-level middleware per endpoint.
 
   // 8. Versioned API router.
-  const apiRouter = createApiRouter({ prisma, config, sessionEvents });
+  const apiRouter = createApiRouter({ prisma, config, sessionEvents, messaging });
   extendApiRouter?.(apiRouter);
   app.use('/api/v1', apiRouter);
 

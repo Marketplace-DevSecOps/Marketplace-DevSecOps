@@ -1,0 +1,24 @@
+import type { Logger } from 'pino';
+import type { PrismaClient } from '../generated/prisma/client.js';
+import { createConversationsRepository } from '../modules/conversations/conversations.repository.js';
+import { createConversationsService, type ConversationsService } from '../modules/conversations/conversations.service.js';
+
+/**
+ * Messaging services shared by REST and Socket.IO. Built once at bootstrap and
+ * injected into createApp and the realtime layer, so both transports apply the
+ * same rules on the same state.
+ */
+export interface Messaging {
+  conversations: ConversationsService;
+}
+
+export interface MessagingOptions {
+  /** Error logger for the message events added with the send path. */
+  logger?: Pick<Logger, 'error'>;
+}
+
+export function createMessaging(prisma: PrismaClient, _options: MessagingOptions = {}): Messaging {
+  return {
+    conversations: createConversationsService(createConversationsRepository(prisma)),
+  };
+}

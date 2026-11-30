@@ -1,6 +1,24 @@
+import { z } from 'zod';
 import { toConversationDto, type ConversationDto } from '../../contracts/dto.js';
+import { buildPage, decodeCursor, type Page } from '../../contracts/pagination.js';
 import { AppError } from '../../middlewares/errors.js';
+import { cursorScope } from '../products/products.service.js';
 import type { ConversationsRepository } from './conversations.repository.js';
+import type { ListConversationsQuery } from './conversations.schemas.js';
+
+/** Cursor content of a conversations page (updatedAt DESC, id DESC). */
+const listCursorSchema = z.strictObject({
+  f: z.string().length(22),
+  u: z.iso.datetime(),
+  id: z.uuid(),
+});
+
+/** Same neutral detail as the products cursors. */
+function invalidCursor(): AppError {
+  return new AppError('VALIDATION_ERROR', {
+    details: [{ location: 'query', path: 'cursor', code: 'invalid_value', message: 'Invalid value.' }],
+  });
+}
 
 /**
  * Business rules of conversations, shared by REST and Socket.IO. The buyer
@@ -19,6 +37,8 @@ export interface ConversationsService {
    * ADMIN gets no exception.
    */
   requireParticipant(userId: string, conversationId: string): Promise<{ lastMessageSeq: number }>;
+  /** API-09: the session user's conversations, most recently updated first, keyset-paginated. */
+  list(userId: string, query: ListConversationsQuery): Promise<Page<ConversationDto>>;
 }
 
 export function createConversationsService(repository: ConversationsRepository): ConversationsService {
@@ -40,6 +60,23 @@ export function createConversationsService(repository: ConversationsRepository):
       const state = await repository.findParticipantState(userId, conversationId);
       if (state === null) throw new AppError('NOT_FOUND');
       return { lastMessageSeq: state.lastMessageSeq };
+    },
+
+    async list(userId, { cursor, limit }) {
+      // Bound to the user: a cursor replayed by someone else is refused.
+      const scope = cursorScope('conversations', { userId });
+      let after: { updatedAt: Date; id: string } | undefined;
+      if (cursor !== undefined) {
+        const position = decodeCursor(cursor, listCursorSchema);
+        if (position.f !== scope) throw invalidCursor();
+        after = { updatedAt: new Date(position.u), id: position.id };
+      }
+      const rows = await repository.listForParticipant({ userId, after, take: limit + 1 });
+      return buildPage(rows, limit, toConversationDto, (row) => ({
+        f: scope,
+        u: row.updatedAt.toISOString(),
+        id: row.id,
+      }));
     },
   };
 }

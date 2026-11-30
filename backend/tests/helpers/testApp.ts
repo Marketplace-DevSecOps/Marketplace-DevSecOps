@@ -1,6 +1,7 @@
 import { Writable } from 'node:stream';
 import type { Router } from 'express';
 import { createApp } from '../../src/app/createApp.js';
+import type { Messaging } from '../../src/app/messaging.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { parseConfig } from '../../src/infrastructure/config.js';
 import { createLogger } from '../../src/infrastructure/logger.js';
@@ -27,9 +28,18 @@ export interface TestAppOptions {
   captureLogs?: boolean;
   /** Session revocation events, to observe what realtime (Phase 5) will receive. */
   sessionEvents?: SessionEvents;
+  /** Messaging services, to share them with a realtime server under test. */
+  messaging?: Messaging;
 }
 
-export function buildTestApp({ env = {}, extendApiRouter, prisma, captureLogs = false, sessionEvents }: TestAppOptions = {}) {
+export function buildTestApp({
+  env = {},
+  extendApiRouter,
+  prisma,
+  captureLogs = false,
+  sessionEvents,
+  messaging,
+}: TestAppOptions = {}) {
   const config = parseConfig({ ...TEST_ENV, ...(captureLogs ? { LOG_LEVEL: 'info' } : {}), ...env });
   const lines: string[] = [];
   const stream = new Writable({
@@ -45,6 +55,7 @@ export function buildTestApp({ env = {}, extendApiRouter, prisma, captureLogs = 
     ...(prisma ? { prisma } : {}),
     ...(extendApiRouter ? { extendApiRouter } : {}),
     ...(sessionEvents ? { sessionEvents } : {}),
+    ...(messaging ? { messaging } : {}),
   });
   return { app, logger, logs: () => lines.join('') };
 }

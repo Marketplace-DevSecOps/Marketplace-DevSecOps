@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { validate } from '../../middlewares/validate.js';
-import { createProductsController, searchProductsSchemas } from './products.controller.js';
+import { createProductsController, productIdSchemas, searchProductsSchemas } from './products.controller.js';
 import { createProductsRepository } from './products.repository.js';
 import { createProductsService } from './products.service.js';
 
@@ -13,5 +13,6 @@ export function createProductsRouter(prisma: PrismaClient, _requireAuth: Request
   const controller = createProductsController(createProductsService(createProductsRepository(prisma)));
   const router = Router();
   router.get('/products', validate(searchProductsSchemas), controller.search);
+  router.get('/products/:id', validate(productIdSchemas), controller.getById);
   return router;
 }

@@ -16,6 +16,8 @@ export interface ProductsService {
   assertCategoryUsable(categoryId: string): Promise<void>;
   /** API-05: public catalogue search, keyset-paginated. */
   search(query: SearchProductsQuery): Promise<Page<ProductDto>>;
+  /** API-06: public detail; 404 NOT_FOUND for unknown, removed or inactive-category listings alike. */
+  getPublic(productId: string): Promise<ProductDto>;
 }
 
 /** Same neutral detail for an unknown and an inactive category. */
@@ -83,6 +85,12 @@ export function createProductsService(repository: ProductsRepository): ProductsS
         k: encodeSearchKey(sort, row),
         id: row.id,
       }));
+    },
+
+    async getPublic(productId) {
+      const row = await repository.findPublicById(productId);
+      if (row === null) throw new AppError('NOT_FOUND');
+      return toProductDto(row);
     },
   };
 }

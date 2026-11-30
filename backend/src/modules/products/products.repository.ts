@@ -59,6 +59,8 @@ export interface ProductsRepository {
   isCategoryActive(categoryId: string): Promise<boolean>;
   /** One page of public listings in the order of `sort`, after `after` when given. */
   searchPublic(search: PublicSearch): Promise<ProductRow[]>;
+  /** A publicly visible listing; null when unknown, removed or in an inactive category. */
+  findPublicById(productId: string): Promise<ProductRow | null>;
 }
 
 /** Makes `%`, `_` and `\` literal in a LIKE pattern (Prisma `contains` does not escape them). */
@@ -135,6 +137,9 @@ export function createProductsRepository(prisma: PrismaClient): ProductsReposito
         if (isQueryTimeout(err)) throw new AppError('SERVICE_UNAVAILABLE');
         throw err;
       }
+    },
+    findPublicById(productId) {
+      return prisma.product.findFirst({ where: { id: productId, ...PUBLIC_PRODUCT_WHERE }, select: PRODUCT_SELECT });
     },
   };
 }

@@ -70,7 +70,7 @@ Correctifs revue Phase 2 :
 - [x] OpenAPI API-01..04 (implémentés) et politique de session (`docs/backend/session-policy.md`).
 - [x] Tests : mauvais mot de passe, compte désactivé, token altéré/expiré/mauvaise audience, refresh rejoué, renouvellements concurrents, mauvais transport, accès après révocation, absence de hash/token en réponse et en logs.
 
-## Phase 4 — Catalogue et annonces (API-05 à API-08) `[~]`
+## Phase 4 — Catalogue et annonces (API-05 à API-08) `[x]`
 
 Synchronisation équipe :
 
@@ -82,7 +82,7 @@ Synchronisation équipe :
 - [x] `GET /users/me/products`, `POST /products` (vendeur issu de la session).
 - [x] `PATCH /products/:id` avec version (409 en conflit), `DELETE` = retrait logique.
 - [x] Politique 404 pour ressources d'autrui, documentée (`api-conventions.md`), OpenAPI API-05..08 implémentés, exposition des DTO (`data-dictionary.md`).
-- [ ] Tests : BOLA A/B, propriétaire forgé, champs supplémentaires, bornes de prix, injection SQL, pagination, édition concurrente, double retrait, annonce retirée invisible.
+- [x] Tests : BOLA A/B, propriétaire forgé, champs supplémentaires, bornes de prix, injection SQL, pagination, édition concurrente, double retrait, annonce retirée invisible.
 
 ## Phase 5 — Conversations, messages et temps réel (API-09 à API-11) `[ ]`
 

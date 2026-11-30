@@ -1,3 +1,4 @@
+import { AppState, type AppStateStatus } from 'react-native';
 import { act, fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { createRealtimeManager } from '../services/realtime/realtimeManager';
@@ -97,4 +98,34 @@ it('provides an explicit recovery action after an invalid history response', asy
   expect(screen.getByText('La réponse du serveur ne respecte pas le contrat attendu.')).toBeVisible();
   await fireEvent.press(screen.getByRole('button', { name: 'Réessayer la récupération' }));
   expect(await screen.findByText('Aucun message pour le moment.')).toBeVisible();
+});
+
+it('pauses a slow mock history in background and reads it again on foreground without claiming a real socket', async () => {
+  const h = await setup(); await screen.findByText('Aucun message pour le moment.');
+  const old = deferred<Awaited<ReturnType<typeof h.api.messages.list>>>(); h.load.mockReturnValueOnce(old.promise);
+  await fireEvent.press(screen.getByRole('button', { name: 'Actualiser les messages' }));
+  const signal = h.load.mock.calls[1]![2]!.signal!;
+  await act(async () => { h.manager.setForeground(false); }); expect(signal.aborted).toBe(true);
+  await act(async () => { h.manager.setForeground(true); }); expect(h.load).toHaveBeenCalledTimes(3);
+  await act(async () => { old.resolve({ items: [], nextCursor: null }); });
+  expect(screen.getByText('Aucun message pour le moment.')).toBeVisible();
+  expect(screen.getByText('Le transport temps réel n’est pas simulé dans ce mode.')).toBeVisible();
+});
+
+it.each(['network', 'timeout', 'rate_limited'] as const)('offers an explicit history recovery after %s while keeping the draft', async kind => {
+  const listeners = new Set<(state: AppStateStatus) => void>();
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => { listeners.add(listener); return { remove: () => { listeners.delete(listener); } }; });
+  const h = await setup(); await screen.findByText('Aucun message pour le moment.');
+  const now = Date.now(); // renderRouter installs its own fake clock.
+  await fireEvent.changeText(screen.getByLabelText('Message'), 'Brouillon conservé');
+  h.load.mockRejectedValueOnce(new ApiError(kind, kind === 'rate_limited' ? { retryAt: now + 5000 } : {}));
+  await fireEvent.press(screen.getByRole('button', { name: 'Actualiser les messages' }));
+  const retry = () => screen.getByRole('button', { name: 'Réessayer la récupération' });
+  expect(screen.getByDisplayValue('Brouillon conservé')).toBeVisible();
+  if (kind === 'rate_limited') {
+    expect(retry()).toBeDisabled(); const before = h.load.mock.calls.length; jest.setSystemTime(now + 5001);
+    await act(async () => { listeners.forEach(fn => fn('active')); }); expect(h.load).toHaveBeenCalledTimes(before);
+  }
+  expect(retry()).toBeEnabled(); await fireEvent.press(retry()); expect(screen.queryByRole('button', { name: 'Réessayer la récupération' })).toBeNull();
+  expect(screen.getByDisplayValue('Brouillon conservé')).toBeVisible();
 });

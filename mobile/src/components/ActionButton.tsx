@@ -32,7 +32,7 @@ export const ActionButton = forwardRef<ComponentRef<typeof Pressable>, Props>(fu
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 48, paddingVertical: 12, paddingHorizontal: theme.space.md,
+    minHeight: 48, minWidth: 48, paddingVertical: 12, paddingHorizontal: theme.space.md,
     borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center',
   },
   primary: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },

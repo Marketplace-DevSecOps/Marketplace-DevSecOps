@@ -53,10 +53,15 @@ export function createConversationsController(load: LoadConversations, userId: s
   return {
     getSnapshot: () => snapshot,
     subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
-    start() { active = true; if (started) return flight?.promise ?? Promise.resolve(); started = true; return request('initial'); },
+    start() { active = true; if (started) return flight?.promise ?? Promise.resolve(); started = true; return request(snapshot.initialized ? 'refresh' : 'initial'); },
     refresh: () => request(snapshot.initialized ? 'refresh' : 'initial'),
     more(automatic = false) { return snapshot.error || (automatic && snapshot.autoPaused) ? Promise.resolve() : request('more'); },
     retry: () => snapshot.error ? request(snapshot.error.scope) : Promise.resolve(),
+    pause() {
+      active = false; started = false; epoch++;
+      flight?.abort.abort(); flight = null;
+      publish({ phase: 'idle' });
+    },
     stop() { active = false; started = false; epoch++; flight?.abort.abort(); flight = null; cursors.clear();
       snapshot = { ...initial(), phase: 'idle' }; listeners.forEach((fn) => fn()); },
   };

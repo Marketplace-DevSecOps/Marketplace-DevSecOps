@@ -244,3 +244,14 @@ it('ignores an obsolete REST page when a newly authorized join starts a new reco
   stale.resolve({ items: [message(2, { body: 'Obsolete and wrong' })], nextCursor: null }); await old;
   expect(h.c.getSnapshot().messages).toEqual(h.server); expect(h.c.getSnapshot().error).toBeNull();
 });
+
+it('aborts history in background and fetches missing messages only after a fresh foreground join', async () => {
+  const h = await setup([message(1)]); await h.connect();
+  const old = deferred<Page<MessageDto>>(); h.load.mockReturnValueOnce(old.promise); const reading = h.c.recover();
+  const signal = h.load.mock.calls.at(-1)![1]; h.manager.setForeground(false); expect(signal.aborted).toBe(true);
+  const before = h.load.mock.calls.length; await h.c.recover(); expect(h.load).toHaveBeenCalledTimes(before);
+  h.server.push(message(2)); h.manager.setForeground(true); await until(() => h.sockets.length === 2);
+  expect(h.load).toHaveBeenCalledTimes(before); await h.connect();
+  old.resolve({ items: [message(2, { body: 'Ancien contenu' })], nextCursor: null }); await reading;
+  expect(h.c.getSnapshot().messages).toEqual(h.server); expect(h.c.getSnapshot().synchronized).toBe(true);
+});

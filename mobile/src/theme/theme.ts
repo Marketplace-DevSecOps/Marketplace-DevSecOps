@@ -12,6 +12,7 @@ export const theme = {
     accent: '#116354',
     accentSurface: '#E2F3ED',
     border: '#C6D2E0',
+    inputBorder: '#67788F',
     danger: '#A22127',
   },
   space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },

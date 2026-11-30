@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
+import { KeyboardPage } from '../../components/KeyboardPage';
 import { AppText } from '../../components/AppText';
 import { ActionButton } from '../../components/ActionButton';
 import { ActionLink } from '../../components/ActionLink';
@@ -39,12 +40,12 @@ export function ConversationView({ controller, userId, transport }: { controller
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const remaining = useRetryRemaining(state.retryAt);
   return <SafeAreaView style={styles.root} edges={['bottom', 'left', 'right']}>
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <FlatList data={state.rows} keyExtractor={(row) => row.key} keyboardShouldPersistTaps="handled"
+    <KeyboardPage>
+      <FlatList style={styles.history} data={state.rows} keyExtractor={(row) => row.key} keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content} accessibilityLabel="Historique de la conversation"
         ListHeaderComponent={<View style={styles.stack}>
           <ServiceModeNotice /><AppText variant="title">Conversation</AppText>{transport}
-          <ConversationBack />
+          <ConversationBack /><ActionLink href="/conversations" label="Revenir aux conversations" replace /><LogoutButton />
           {state.loading ? <AppText accessibilityLiveRegion="polite">Chargement et récupération des messages…</AppText> : null}
           <AppText accessibilityLiveRegion="polite">{state.synchronized ? 'Historique rattrapé pour cette connexion.' : 'Historique en attente de synchronisation.'}</AppText>
           {state.error ? <><AppText accessibilityRole="alert">{state.error.message}</AppText>
@@ -60,18 +61,18 @@ export function ConversationView({ controller, userId, transport }: { controller
           {item.status === 'failed' && canRetryMessage(item.error) ? <><AppText>Une coupure peut masquer un envoi déjà enregistré. La nouvelle tentative conserve le même identifiant.</AppText>
             <ActionButton label="Réessayer cet envoi" disabled={state.sending || remaining > 0 || state.accessDenied} onPress={() => { void controller.retrySend(item.clientMessageId); }} /></> : null}
         </View>} />
-      <View style={styles.composer}>
+      <ScrollView style={styles.composerFrame} contentContainerStyle={styles.composer} keyboardShouldPersistTaps="handled">
         <FormField label="Message" value={state.draft} onChangeText={controller.setDraft} error={state.fieldError || undefined}
           hint="Texte brut, de 1 à 2 000 caractères." multiline maxLength={8000} editable={!state.accessDenied}
           style={styles.input} textAlignVertical="top" />
         {remaining > 0 ? <AppText>Nouvelle tentative possible dans {remaining} secondes.</AppText> : null}
         <ActionButton label="Envoyer le message" disabled={state.sending || state.accessDenied || remaining > 0 || !state.initialized}
           onPress={() => { void controller.submit(); }} />
-        <ActionLink href="/conversations" label="Revenir aux conversations" replace /><LogoutButton />
-      </View>
-    </KeyboardAvoidingView>
+      </ScrollView>
+    </KeyboardPage>
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: theme.colors.background }, content: { padding: 16, gap: 12 },
+  history: { flex: 1, minHeight: 0 }, composerFrame: { flexGrow: 0, flexShrink: 1, maxHeight: '55%' },
   stack: { gap: 10 }, composer: { padding: 12, gap: 8, borderTopWidth: 1, borderColor: theme.colors.border },
   input: { minHeight: 64, maxHeight: 120 }, message: { padding: 12, gap: 6, backgroundColor: theme.colors.surface, borderRadius: 10 } });

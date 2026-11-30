@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useForegroundEffect } from '../../hooks/useForegroundEffect';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '../../components/ActionButton';
@@ -23,8 +24,9 @@ function AccountConversations({ load, userId, source }: { load: LoadConversation
   const register = useRef(registerPrivateCleanup); register.current = registerPrivateCleanup;
   const controller = useMemo(() => createConversationsController(load, userId, source), [load, userId, source]);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
-  useEffect(() => { const unregister = register.current(controller.stop); void controller.start();
+  useEffect(() => { const unregister = register.current(controller.stop);
     return () => { unregister(); controller.stop(); }; }, [controller]);
+  useForegroundEffect(useCallback(() => { void controller.start(); return controller.pause; }, [controller]));
   const remaining = useRetryRemaining(state.error?.value.retryAt);
   const error = state.error;
   const errorPanel = error ? <View style={styles.section}>

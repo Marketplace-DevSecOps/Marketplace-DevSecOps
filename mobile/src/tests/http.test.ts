@@ -182,3 +182,29 @@ it('rejects external URLs before credentials or transport are accessed', async (
   expect(adapter).not.toHaveBeenCalled();
   expect(accessToken).not.toHaveBeenCalled();
 });
+
+it('settles a stalled transport at the deadline even when it ignores abort, without replaying', async () => {
+  jest.useFakeTimers();
+  const adapter = jest.fn<ReturnType<AxiosAdapter>, Parameters<AxiosAdapter>>()
+    .mockImplementationOnce(() => new Promise(() => undefined)).mockImplementation(respond(200, { ok: true }));
+  const client = createHttpClient(config, { adapter }); const pending = client.request(read);
+  const assertion = expect(pending).rejects.toMatchObject({ kind: 'timeout' });
+  await jest.advanceTimersByTimeAsync(1000); await assertion;
+  expect(adapter).toHaveBeenCalledTimes(1); expect(jest.getTimerCount()).toBe(0);
+  await expect(client.request(read)).resolves.toEqual({ ok: true }); expect(adapter).toHaveBeenCalledTimes(2);
+});
+it('settles caller cancellation even if the transport never acknowledges abort and removes listeners', async () => {
+  const controller = new AbortController(); const remove = jest.spyOn(controller.signal, 'removeEventListener');
+  const adapter: AxiosAdapter = () => new Promise(() => undefined);
+  const client = createHttpClient(config, { adapter }); const pending = client.request({ ...read, signal: controller.signal });
+  const assertion = expect(pending).rejects.toMatchObject({ kind: 'cancelled' }); controller.abort(); await assertion;
+  expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
+});
+
+it('rejects an overdue success even if a suspended JavaScript timer has not fired yet', async () => {
+  let clock = 0; let complete!: (response: Awaited<ReturnType<AxiosAdapter>>) => void;
+  const adapter: AxiosAdapter = request => new Promise(resolve => { complete = response => resolve({ ...response, config: request }); });
+  const client = createHttpClient(config, { adapter, now: () => clock }); const pending = client.request(read);
+  const assertion = expect(pending).rejects.toMatchObject({ kind: 'timeout' });
+  clock = 1001; complete({ status: 200, data: { ok: true }, headers: new AxiosHeaders(), statusText: 'Test', config: {} as never }); await assertion;
+});

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useForegroundEffect } from '../../hooks/useForegroundEffect';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { ActionButton } from '../../components/ActionButton';
 import { ActionLink } from '../../components/ActionLink';
 import { AppText } from '../../components/AppText';
@@ -28,9 +29,9 @@ function ProfileForm({ users, identity, source }: {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useEffect(() => {
     const unregister = register.current(controller.stop);
-    void controller.start();
     return () => { unregister(); controller.stop(); };
   }, [controller]);
+  useForegroundEffect(useCallback(() => { void controller.start(); return controller.pause; }, [controller]));
   const remaining = useRetryRemaining(Math.max(state.readError?.retryAt ?? 0, state.mutationError?.retryAt ?? 0) || undefined);
   const busy = state.phase !== 'idle';
   const denied = state.readError && ['unauthorized', 'forbidden'].includes(state.readError.kind);

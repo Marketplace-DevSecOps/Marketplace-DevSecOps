@@ -1,5 +1,7 @@
 # Matrice de suivi mobile et messagerie
 
+MOB-08/MOB-09, 30 novembre 2026 : [résilience et accessibilité](resilience-accessibilite-mobile.md), délais réellement bornés, lectures suspendues/reprises, réponses obsolètes ignorées, nettoyage des listeners, quotas et clavier commun. Preuves automatisées avec doubles ; validation native et connexion HTTPS à l'environnement cible encore ouvertes. Les résultats par plateforme ne sont pas extrapolés depuis Jest ou l'export Web.
+
 Campagne de sécurité du 30 novembre 2026 : [scénarios A/B/C, seuils réels, correction Socket.IO et preuves expurgées](campagne-securite-messagerie.md). La campagne réelle exécutée depuis le terminal Windows réussit ses 19 cas A/B/C sur PostgreSQL 16.16, avec typage, lint et nettoyage réussis ; les six empreintes des sources correspondent au dépôt. Les 24 tests du composant avec doubles restent comptés séparément. Le rapport JSON expurgé conserve les résultats individuels et les points restant à traiter avec Mohamed sont documentés.
 
 Étape conversation/reprise : MSG-02 et MSG-03 disposent du détail, de la pagination REST et des envois réconciliés ; MSG-05 dispose du rattrapage depuis le dernier numéro contigu après nouvelle entrée autorisée, avec aléa, fusion et déduplication. [Preuves et limites Windows](reprise-messagerie-mobile.md). Les essais mobiles restent en simulation ; transactions/révocation réelles et appareils restent à valider. Les mentions ci-dessous sont des relevés historiques.

@@ -18,7 +18,7 @@ export function createConversationController(d: Dependencies) {
   let canonical = new Map<number, MessageDto>(); const outbox = new Map<string, Pending>();
   let disposed = false; let operation = 0; let read: AbortController | null = null;
   const writes = new Set<AbortController>(); let offEvents: (() => void) | null = null;
-  let offTransport: (() => void) | null = null; let lastJoin = -1; let target = 0;
+  let offTransport: (() => void) | null = null; let lastJoin = -1; let target = 0; let suspended = false;
   let state = { messages: [] as MessageDto[], rows: [] as MessageRow[], draft: '', fieldError: '', loading: false, initialized: false,
     synchronized: false, contiguousSeq: 0, error: null as ApiError | null, sending: false,
     retryAt: 0, accessDenied: false };
@@ -71,7 +71,7 @@ export function createConversationController(d: Dependencies) {
   }
   const joined = () => d.manager.getSnapshot().joinedConversationId === d.conversationId;
   async function recover() {
-    if (disposed || !owners.size || state.accessDenied || state.retryAt > now()) return;
+    if (disposed || !owners.size || state.accessDenied || d.manager.getSnapshot().reason === 'inactive' || state.retryAt > now()) return;
     const version = ++operation; read?.abort(); const controller = new AbortController(); read = controller;
     const start = state.contiguousSeq; let previous = start; let cursor: string | undefined;
     const seen = new Set<string>(); publish({ loading: true, synchronized: false, error: null });
@@ -103,9 +103,14 @@ export function createConversationController(d: Dependencies) {
   function transportChanged() {
     if (disposed || !owners.size || state.accessDenied) return;
     const transport = d.manager.getSnapshot();
+    if (transport.reason === 'inactive') {
+      suspended = true; operation++; read?.abort(); read = null;
+      publish({ loading: false, synchronized: false }); return;
+    }
+    if (suspended && transport.reason === 'mock') { suspended = false; void recover(); }
     if (transport.joinedConversationId === d.conversationId) {
       if (transport.joinVersion !== lastJoin) {
-        lastJoin = transport.joinVersion ?? 0; target = transport.joinLastSeq ?? 0; void recover();
+        suspended = false; lastJoin = transport.joinVersion ?? 0; target = transport.joinLastSeq ?? 0; void recover();
       }
     } else {
       publish({ synchronized: false });
@@ -113,7 +118,7 @@ export function createConversationController(d: Dependencies) {
     }
   }
   async function transmit(record: Pending) {
-    if (disposed || state.accessDenied || state.sending || state.retryAt > now()) return;
+    if (disposed || state.accessDenied || state.sending || d.manager.getSnapshot().reason === 'inactive' || state.retryAt > now()) return;
     record.status = 'pending'; record.error = undefined; outbox.set(record.clientMessageId, record); publish();
     const controller = new AbortController(); writes.add(controller);
     try {
@@ -150,7 +155,7 @@ export function createConversationController(d: Dependencies) {
     },
     setDraft(draft: string) { if (!disposed && !state.accessDenied) publish({ draft, fieldError: '' }); },
     async submit() {
-      if (disposed || state.sending || state.accessDenied || state.retryAt > now()) return;
+      if (disposed || state.sending || state.accessDenied || d.manager.getSnapshot().reason === 'inactive' || state.retryAt > now()) return;
       try {
         const payload = input(sendMessageInput, { clientMessageId: d.createId(), body: state.draft }, d.source);
         if (utf8Size(JSON.stringify({ conversationId: d.conversationId, ...payload })) > 8192) throw new ApiError('validation', { source: d.source });

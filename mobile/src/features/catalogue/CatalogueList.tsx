@@ -10,6 +10,7 @@ import { theme } from '../../theme/theme';
 import type { LoadProducts } from './catalogueController';
 import type { ApiError, ServiceMode } from '../../services/errors';
 import { useCatalogue } from './useCatalogue';
+import { KeyboardPage } from '../../components/KeyboardPage';
 import { ProductCard } from './ProductCard';
 import { CatalogueFilters } from './CatalogueFilters';
 import { useCatalogueFilters } from './useCatalogueFilters';
@@ -47,7 +48,7 @@ export function CatalogueList({ load, source, navigation, loadCategories = loadC
     : null;
   return (
     <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
-      <FlatList testID="catalogue-list" accessibilityLabel="Catalogue des produits"
+      <KeyboardPage><FlatList testID="catalogue-list" accessibilityLabel="Catalogue des produits"
         data={state.items} keyExtractor={(item) => item.id.toLowerCase()}
         renderItem={({ item }) => <ProductCard product={item} />}
         contentContainerStyle={styles.content} ItemSeparatorComponent={Separator}
@@ -68,7 +69,7 @@ export function CatalogueList({ load, source, navigation, loadCategories = loadC
         ListEmptyComponent={empty ?? undefined} ListFooterComponent={footer ?? undefined} ListFooterComponentStyle={styles.footer}
         refreshing={state.phase === 'refresh'} onRefresh={() => { void controller.refresh(); }}
         onEndReachedThreshold={0.4} onEndReached={() => { void controller.loadMore(true); }}
-        keyboardShouldPersistTaps="handled" />
+        keyboardShouldPersistTaps="handled" /></KeyboardPage>
     </SafeAreaView>
   );
 }

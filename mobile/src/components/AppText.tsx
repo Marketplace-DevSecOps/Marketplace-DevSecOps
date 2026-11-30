@@ -6,6 +6,7 @@ type Props = TextProps & { variant?: 'title' | 'body' | 'muted' | 'label' };
 export function AppText({ variant = 'body', style, ...props }: Props) {
   return (
     <Text
+      allowFontScaling
       accessibilityRole={variant === 'title' ? 'header' : undefined}
       {...props}
       style={[styles.base, styles[variant], style]}

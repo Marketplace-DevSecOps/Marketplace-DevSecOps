@@ -85,6 +85,11 @@ export function createProfileController(users: ProfileServices, identity: Identi
     edit(draft: string) {
       if (active && flight?.kind !== 'save') publish({ draft, fieldError: undefined, saved: false });
     },
+    pause() {
+      active = false; started = false; epoch++;
+      flight?.abort.abort(); flight = null;
+      publish({ phase: 'idle', ...(state.phase === 'saving' ? { mutationError: new ApiError('cancelled', { source }), saved: false } : {}) });
+    },
     stop() {
       active = false; started = false; epoch++;
       flight?.abort.abort(); flight = null; cooldown = null;

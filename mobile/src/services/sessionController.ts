@@ -21,8 +21,8 @@ export interface SessionController extends SessionAccess {
   ensureFresh(): Promise<void>;
 }
 
-export function createSessionController({ auth, store, source = 'real', now = Date.now }: {
-  auth: Auth; store: RefreshTokenStore; source?: ServiceMode; now?: () => number;
+export function createSessionController({ auth, store, source = 'real', now = Date.now, storageTimeoutMs = 10000 }: {
+  auth: Auth; store: RefreshTokenStore; source?: ServiceMode; now?: () => number; storageTimeoutMs?: number;
 }): SessionController {
   let generation = 0;
   let revision = 0;
@@ -47,7 +47,15 @@ export function createSessionController({ auth, store, source = 'real', now = Da
   function serial<T>(operation: () => Promise<T>): Promise<T> {
     const result = storageTail.then(operation);
     storageTail = result.catch(() => undefined);
-    return result;
+    // Keep the native queue tied to the REAL completion, even after the caller times out.
+    // A late write must finish before a logout delete or the next account's write.
+    const startedAt = Date.now();
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new SecureStorageError()), storageTimeoutMs);
+      result.then(value => { clearTimeout(timer);
+        if (Date.now() - startedAt >= storageTimeoutMs) reject(new SecureStorageError()); else resolve(value);
+      }, error => { clearTimeout(timer); reject(error); });
+    });
   }
   function assertCurrent(scope: Pick<SessionScope, 'generation'>) {
     if (scope.generation !== generation) throw changed();
@@ -71,7 +79,7 @@ export function createSessionController({ auth, store, source = 'real', now = Da
     return serial(async () => {
       try { await store.clear(); dirtyStorage = false; return true; }
       catch { dirtyStorage = true; return false; }
-    });
+    }).catch(() => { dirtyStorage = true; return false; });
   }
   async function revoke(refreshToken: string | null): Promise<Revocation> {
     if (!refreshToken) return 'not_requested';

@@ -54,7 +54,7 @@ export function CatalogueFilters({ form, loadCategories, source, waiting }: {
     {waiting ? <AppText accessibilityLiveRegion="polite">{form.valid
       ? 'Recherche en attente…' : 'Corrigez les filtres indiqués pour lancer la recherche.'}</AppText> : null}
     <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
-      <SafeAreaView style={styles.modal}>
+      <SafeAreaView style={styles.modal} accessibilityViewIsModal>
         <AppText variant="title">Choisir une catégorie</AppText>
         <ActionButton label="Fermer les catégories" variant="secondary" onPress={() => setOpen(false)} />
         {categories.loading ? <LoadingState label="Chargement des catégories…" /> : null}

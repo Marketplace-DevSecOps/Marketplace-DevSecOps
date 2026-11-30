@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { AppState, Keyboard, StyleSheet, TextInput, View } from 'react-native';
 import type { z } from 'zod';
 import { loginInput, registerInput, registrationFormInput } from '../../schemas/api';
 import { ApiError } from '../../services/errors';
@@ -56,6 +56,13 @@ export function AccountForm(props: Props) {
   const inputs = useRef<Partial<Record<Field, ComponentRef<typeof TextInput> | null>>>({});
   const order: Field[] = register ? ['displayName', 'email', 'password', 'confirmation'] : ['email', 'password'];
   const remaining = retryAt === undefined ? 0 : Math.max(0, Math.ceil((retryAt - clock) / 1000));
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'background' || state === 'inactive') setValues(old => ({ ...old, password: '', confirmation: '' }));
+      if (state === 'active') setClock(Date.now());
+    });
+    return () => subscription.remove();
+  }, []);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; request.current?.abort(); };
@@ -127,8 +134,7 @@ export function AccountForm(props: Props) {
     }
   }
   return (
-    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
+    <Screen>
         <AppText variant="title">{register ? 'Inscription' : 'Connexion'}</AppText>
         <AppText>{register ? 'Créez votre compte, puis connectez-vous.' : 'Connectez-vous pour accéder à votre compte.'}</AppText>
         {props.invalidDestination ? <ErrorState title="Destination de retour ignorée"
@@ -157,8 +163,7 @@ export function AccountForm(props: Props) {
           <ActionLink href={register ? '/login' : '/register'} label={register ? 'Aller à la connexion' : 'Créer un compte'} />
           <ActionLink href="/" label="Consulter le catalogue" />
         </> : null}
-      </Screen>
-    </KeyboardAvoidingView>
+    </Screen>
   );
 }
-const styles = StyleSheet.create({ page: { flex: 1 }, fields: { gap: 16 } });
+const styles = StyleSheet.create({ fields: { gap: 16 } });

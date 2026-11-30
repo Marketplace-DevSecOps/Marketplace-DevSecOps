@@ -70,18 +70,24 @@ export function createHttpClient(config: ApiConfig, dependencies: {
       }
       const controller = new AbortController();
       let timedOut = false;
+      let rejectAborted!: (error: ApiError) => void;
+      const cancelled = new Promise<never>((_resolve, reject) => { rejectAborted = reject; });
+      const onAbort = () => rejectAborted(new ApiError(timedOut ? 'timeout' : 'cancelled', { source }));
+      controller.signal.addEventListener('abort', onAbort, { once: true });
       const abort = () => controller.abort();
       const signals = [request.signal, credential?.signal].filter((signal): signal is AbortSignal => Boolean(signal));
       for (const signal of signals) {
         signal.addEventListener('abort', abort, { once: true });
         if (signal.aborted) controller.abort();
       }
+      const startedAt = now();
       const timer = setTimeout(() => { timedOut = true; controller.abort(); }, config.timeoutMs);
       try {
-        const response = await instance.request<unknown>({
+        const response = await Promise.race([cancelled, instance.request<unknown>({
           method: request.method, url: request.path, headers,
           params: request.query, data: request.body, signal: controller.signal,
-        });
+        })]);
+        if (now() - startedAt >= config.timeoutMs) { timedOut = true; controller.abort(); }
         if (controller.signal.aborted) throw new ApiError(timedOut ? 'timeout' : 'cancelled', { source });
         if (response.status < 200 || response.status >= 300) {
           const error = httpError(response.status, response.data, {
@@ -113,6 +119,7 @@ export function createHttpClient(config: ApiConfig, dependencies: {
         throw new ApiError('network', { source });
       } finally {
         clearTimeout(timer);
+        controller.signal.removeEventListener('abort', onAbort);
         for (const signal of signals) signal.removeEventListener('abort', abort);
       }
     },

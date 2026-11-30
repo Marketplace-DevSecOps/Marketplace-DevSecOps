@@ -139,3 +139,11 @@ it('waits for a product quota deadline and then permits an explicit retry only',
     await view.unmount();
   } finally { jest.useRealTimers(); }
 });
+
+it('does not strand a different product behind an old product quota', async () => {
+  const load = loader().mockRejectedValueOnce(new ApiError('rate_limited', { retryAt: Date.now() + 60000 })).mockResolvedValueOnce(b);
+  const categories = refs(); const view = await render(<ProductDetail id={a.id} load={load} loadCategories={categories} source="mock" />);
+  expect(screen.getByRole('button', { name: 'Réessayer le produit' })).toBeDisabled();
+  await view.rerender(<ProductDetail id={b.id} load={load} loadCategories={categories} source="mock" />);
+  expect(screen.getByRole('header', { name: b.title })).toBeVisible(); expect(load).toHaveBeenCalledTimes(2);
+});

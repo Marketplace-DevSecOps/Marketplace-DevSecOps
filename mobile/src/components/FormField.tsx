@@ -9,7 +9,7 @@ export const FormField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
   return (
     <View style={styles.field}>
       <AppText variant="label" nativeID={id + '-label'}>{label}</AppText>
-      <TextInput {...props} ref={ref}
+      <TextInput allowFontScaling placeholderTextColor={theme.colors.muted} {...props} ref={ref}
         accessibilityLabel={error ? label + '. Erreur : ' + error : label}
         accessibilityHint={error ?? hint}
         accessibilityLabelledBy={error ? [id + '-label', id + '-error'] : id + '-label'}
@@ -23,7 +23,7 @@ export const FormField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
 const styles = StyleSheet.create({
   field: { gap: 6 },
   input: { minHeight: 48, padding: 12, fontSize: 16, color: theme.colors.text,
-    backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: 1, borderRadius: 10 },
+    backgroundColor: theme.colors.surface, borderColor: theme.colors.inputBorder, borderWidth: 1, borderRadius: 10 },
   invalid: { borderColor: theme.colors.danger },
   error: { color: theme.colors.danger }, hint: { color: theme.colors.muted },
 });

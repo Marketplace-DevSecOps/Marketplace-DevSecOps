@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { productSchema, uuid, type ProductDto } from '../../schemas/api';
 import { getApiServices } from '../../services';
 import type { createProductsService } from '../../services/products';
+import { useForegroundEffect } from '../../hooks/useForegroundEffect';
 import { ApiError, type ServiceMode } from '../../services/errors';
 
 export type LoadProduct = ReturnType<typeof createProductsService>['get'];
@@ -11,7 +12,9 @@ export function useProduct(id: string, load: LoadProduct, source: ServiceMode) {
   const [state, setState] = useState<State>({ id, load, product: null, error: null, loading: true });
   const [attempt, setAttempt] = useState(0);
   const pending = useRef(false);
-  useEffect(() => {
+  const cooldown = useRef<{ load: typeof load; source: ServiceMode; id: string; until: number } | null>(null);
+  useForegroundEffect(useCallback(() => {
+    if (cooldown.current?.load === load && cooldown.current.source === source && cooldown.current.id === id && cooldown.current.until > Date.now()) return;
     let active = true;
     const abort = new AbortController();
     pending.current = true;
@@ -28,12 +31,13 @@ export function useProduct(id: string, load: LoadProduct, source: ServiceMode) {
         }
         setState({ id, load, loading: false, product: checked.data, error: null });
       } catch (error: unknown) {
+        if (active && error instanceof ApiError) cooldown.current = { load, source, id, until: error.retryAt ?? 0 };
         if (active) setState({ id, load, loading: false, product: null,
           error: error instanceof ApiError ? error : new ApiError('network', { source }) });
       } finally { if (active) pending.current = false; }
     });
     return () => { active = false; abort.abort(); pending.current = false; };
-  }, [id, load, source, attempt]);
+  }, [id, load, source, attempt]));
   function retry() {
     if (pending.current || (state.error?.retryAt ?? 0) > Date.now()) return;
     pending.current = true;

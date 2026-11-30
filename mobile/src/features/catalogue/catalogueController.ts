@@ -125,6 +125,11 @@ export function createCatalogueController(load: LoadProducts, source: ServiceMod
       publish({ searchPending: false });
       return request('initial');
     },
+    pause() {
+      active = false; started = false; epoch++;
+      flight?.abort.abort(); flight = null;
+      publish({ phase: 'idle' });
+    },
     stop() {
       active = false; started = false; epoch++;
       flight?.abort.abort();

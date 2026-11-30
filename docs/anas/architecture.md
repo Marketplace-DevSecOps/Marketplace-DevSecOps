@@ -1,5 +1,7 @@
 # Architecture prévue du mobile et de la messagerie
 
+La [résilience mobile](resilience-accessibilite-mobile.md) centralise l'évitement du clavier et le cycle de vie des lectures. Les mutations ne sont pas rejouées au premier plan. Le client HTTP borne l'attente indépendamment de l'adaptateur et SecureStore conserve une file native sérialisée malgré le timeout de l'appelant. La génération de session continue d'invalider tout résultat privé ancien. Les essais natifs restent à réaliser.
+
 Mise à jour conversation et reprise : [implementation Windows et preuves](reprise-messagerie-mobile.md). Le détail utilise désormais mobile/src/features/messages/ : Conversation.tsx, conversationController.ts et conversationRuntime.ts. Le contrôleur conserve le préfixe contigu, suit les curseurs REST, réconcilie événements/accusés et envois en mémoire, et porte son état de synchronisation séparé du transport. Les mentions de détail provisoire ou de reprise non branchée ci-dessous décrivent les étapes antérieures.
 
 Mise à jour Socket.IO mobile : le [gestionnaire partagé](socket-mobile.md) est monté dans SessionProvider, avec cycle AppState, nouveau handshake après rotation, abonnement lié au focus et arrêt/effacement à la déconnexion. L'état de transport reste séparé de la reprise : historySynchronized reste false et aucun historique/envoi n'est branché.

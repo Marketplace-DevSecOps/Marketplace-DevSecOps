@@ -32,3 +32,11 @@ it('rejects unknown modes and invalid timeout values', () => {
     expect(() => readApiConfig({ mode: 'mock', timeoutMs }, true)).toThrow();
   }
 });
+
+it.each(['localhost', '127.0.0.1', '10.0.2.2', '192.168.1.50', '172.20.10.2', '[::1]'])(
+  'keeps every local HTTP exception outside a release runtime for %s', host => {
+    const url = 'http://' + host + ':3000/api/v1';
+    for (const flag of [undefined, 'false', 'true']) expect(() => readApiConfig({ mode: 'real', url, allowLocalHttp: flag }, false)).toThrow();
+    expect(readApiConfig({ mode: 'real', url: 'https://api.example.invalid/api/v1', allowLocalHttp: 'true' }, false).baseURL).toMatch(/^https:/);
+  },
+);

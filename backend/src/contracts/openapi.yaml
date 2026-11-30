@@ -349,7 +349,7 @@ paths:
       parameters:
         - name: q
           in: query
-          description: Free text matched against title and description; 1 to 100 Unicode code points after trimming.
+          description: Free text matched against title and description; 1 to 100 Unicode code points after trimming, no control characters.
           schema: { type: string, minLength: 1, maxLength: 100 }
           example: vélo
         - name: categoryId

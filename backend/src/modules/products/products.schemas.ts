@@ -96,6 +96,8 @@ export const searchProductsQuery = z
       .trim()
       .min(1)
       .refine((value) => codePoints(value) <= SEARCH_TEXT_MAX_LENGTH, { error: 'too long' })
+      // PostgreSQL text cannot hold NUL (the query would fail with a 500); single line like a title.
+      .refine((value) => !/\p{Cc}/u.test(value), { error: 'control characters are not allowed' })
       .optional(),
     categoryId: id.optional(),
     minPrice: price.optional(),

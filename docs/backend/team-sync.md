@@ -304,7 +304,7 @@ Contracts: `backend/src/contracts/openapi.yaml` (the four messaging operations a
 
 | # | Topic | Backend as delivered |
 |---|---|---|
-| 8 | `Conversation` DTO | **Anas's shape adopted** (user decision): `{id, productId, buyer, seller, lastMessageSeq, lastMessage: Message\|null, createdAt, updatedAt}`, exact keys, no extra field. `lastMessageSeq` is derived from the loaded last message, so the refine of `conversationSchema` (`lastMessage === null` ⇔ `lastMessageSeq === 0`, `lastMessage.seq === lastMessageSeq`, `buyer.id !== seller.id`, `updatedAt >= createdAt`) always holds. The published `{role, counterpart}` view is withdrawn. **Anas action:** switch the real mode of `mobile/src/services/conversations.ts` (and `conversationsController.ts`, `conversationView.ts`) from `publishedConversationSchema` to `conversationSchema`; today the app rejects every real conversation response as `invalid_response`. |
+| 8 | `Conversation` DTO | **Anas's shape adopted** (user decision): `{id, productId, buyer, seller, lastMessageSeq, lastMessage: Message\|null, createdAt, updatedAt}`, exact keys, no extra field. `lastMessageSeq` is derived from the loaded last message, so the refine of `conversationSchema` (`lastMessage === null` ⇔ `lastMessageSeq === 0`, `lastMessage.seq === lastMessageSeq`, `buyer.id !== seller.id`, `updatedAt >= createdAt`) always holds. The published `{role, counterpart}` view is withdrawn. **Done by Anas in `7b8ce87`:** `mobile/src/services/conversations.ts` (and `conversationsController.ts`, `conversationView.ts`) now parse every response with `conversationSchema`; `publishedConversationSchema` is gone from `mobile/src`. |
 | 9 | Buyer = seller on `POST /conversations` | `403 FORBIDDEN` (D-02 settled as Anas proposed). Unknown, removed and inactive-category listings: the same `404`. |
 | 10 | History resync | `afterSeq` adopted: canonical digits 0..2147483647, exclusive with `cursor` (`400` on `query.afterSeq`), above the last `seq` → empty page. |
 | 11 | `clientMessageId` | UUID v4 only, any case, stored and returned lowercased (same as `messaging.socket.ts`). |
@@ -332,8 +332,8 @@ Contracts: `backend/src/contracts/openapi.yaml` (the four messaging operations a
 
 ### Remaining teammate actions
 
-- **Anas:** switch the real-mode conversation parsing to `conversationSchema` (see #8); optionally refuse
-  U+0000 in `sendMessageInput` so the error is caught before the request; use `realtime-contract.md` for the
+- **Anas:** optionally refuse U+0000 and lone UTF-16 surrogates in `sendMessageInput` (and in the socket
+  `sendInput`, which would also stop them from spending quota) so the error is caught before the request; use `realtime-contract.md` for the
   socket client (handshake `auth.accessToken` only, reconnect with a fresh access token after refresh, dedupe
   `message:created` by `id`, including the sender's own messages).
 - **Hanane:** validate the inbox order (`updatedAt DESC`) or ask for `createdAt DESC`.

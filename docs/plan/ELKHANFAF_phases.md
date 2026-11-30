@@ -79,7 +79,7 @@ Synchronisation équipe :
 - [x] Module `products` (routes, contrôleur, service, dépôt, schémas Zod stricts) ; DTO public `ProductDto` et DTO propriétaire `OwnProductDto` (+ `status`, `version`) ; prix chaîne canonique à deux décimales sans arrondi.
 - [x] `GET /products` : texte, catégorie, prix min/max, tri en liste blanche, pagination curseur (20 par défaut, 100 max).
 - [x] `GET /products/:id` : annonce active uniquement, vendeur minimal.
-- [ ] `GET /users/me/products`, `POST /products` (vendeur issu de la session).
+- [x] `GET /users/me/products`, `POST /products` (vendeur issu de la session).
 - [ ] `PATCH /products/:id` avec version (409 en conflit), `DELETE` = retrait logique.
 - [ ] Politique 404 pour ressources d'autrui, documentée.
 - [ ] Tests : BOLA A/B, propriétaire forgé, champs supplémentaires, bornes de prix, injection SQL, pagination, édition concurrente, double retrait, annonce retirée invisible.

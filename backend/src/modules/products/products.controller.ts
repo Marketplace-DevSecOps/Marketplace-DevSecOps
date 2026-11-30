@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
+import { getAuth } from '../../middlewares/requireAuth.js';
 import { getValidated } from '../../middlewares/validate.js';
-import { productIdParams, searchProductsQuery } from './products.schemas.js';
+import { createProductBody, listOwnProductsQuery, productIdParams, searchProductsQuery } from './products.schemas.js';
 import type { ProductsService } from './products.service.js';
 
 /** Owner views (status, version, removed listings) are personal: never cached. */
@@ -13,10 +14,14 @@ export const PUBLIC_PRODUCTS_CACHE_CONTROL = 'no-cache';
 
 export const searchProductsSchemas = { query: searchProductsQuery };
 export const productIdSchemas = { params: productIdParams };
+export const listOwnProductsSchemas = { query: listOwnProductsQuery };
+export const createProductSchemas = { body: createProductBody };
 
 export interface ProductsController {
   search: RequestHandler;
   getById: RequestHandler;
+  listOwn: RequestHandler;
+  create: RequestHandler;
 }
 
 export function createProductsController(service: ProductsService): ProductsController {
@@ -30,6 +35,20 @@ export function createProductsController(service: ProductsService): ProductsCont
       const { params } = getValidated(req, productIdSchemas);
       const product = await service.getPublic(params.id);
       res.set('Cache-Control', PUBLIC_PRODUCTS_CACHE_CONTROL).json(product);
+    },
+    async listOwn(req, res) {
+      const { query } = getValidated(req, listOwnProductsSchemas);
+      const page = await service.listOwn(getAuth(req).userId, query);
+      res.set('Cache-Control', OWN_PRODUCTS_CACHE_CONTROL).json(page);
+    },
+    async create(req, res) {
+      const { body } = getValidated(req, createProductSchemas);
+      const product = await service.create(getAuth(req).userId, body);
+      res
+        .status(201)
+        .set('Cache-Control', OWN_PRODUCTS_CACHE_CONTROL)
+        .location(`/api/v1/products/${product.id}`)
+        .json(product);
     },
   };
 }

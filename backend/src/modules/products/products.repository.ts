@@ -1,5 +1,5 @@
-import type { ProductRow } from '../../contracts/dto.js';
-import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
+import type { OwnProductRow, ProductRow } from '../../contracts/dto.js';
+import { Prisma, type PrismaClient, type ProductStatus } from '../../generated/prisma/client.js';
 import { AppError } from '../../middlewares/errors.js';
 import type { ProductSort } from './products.schemas.js';
 
@@ -54,13 +54,32 @@ export interface PublicSearch {
   take: number;
 }
 
+export interface OwnListing {
+  sellerId: string;
+  status?: ProductStatus | undefined;
+  /** createdAt and id of the last row of the previous page. */
+  after?: { createdAt: Date; id: string } | undefined;
+  take: number;
+}
+
+export interface NewProduct {
+  sellerId: string;
+  title: string;
+  description: string;
+  price: string;
+  currency: string;
+  categoryId: string;
+}
+
 export interface ProductsRepository {
-  /** True when the category exists and is active (listings may only use those). */
-  isCategoryActive(categoryId: string): Promise<boolean>;
   /** One page of public listings in the order of `sort`, after `after` when given. */
   searchPublic(search: PublicSearch): Promise<ProductRow[]>;
   /** A publicly visible listing; null when unknown, removed or in an inactive category. */
   findPublicById(productId: string): Promise<ProductRow | null>;
+  /** The seller's own listings (any status unless filtered), newest first. */
+  listOwn(listing: OwnListing): Promise<OwnProductRow[]>;
+  /** Creates the listing when its category exists and is active; null otherwise. */
+  create(product: NewProduct): Promise<OwnProductRow | null>;
 }
 
 /** Makes `%`, `_` and `\` literal in a LIKE pattern (Prisma `contains` does not escape them). */
@@ -114,10 +133,6 @@ export function isQueryTimeout(err: unknown): boolean {
 
 export function createProductsRepository(prisma: PrismaClient): ProductsRepository {
   return {
-    async isCategoryActive(categoryId) {
-      const row = await prisma.category.findFirst({ where: { id: categoryId, isActive: true }, select: { id: true } });
-      return row !== null;
-    },
     async searchPublic(search) {
       try {
         return await prisma.$transaction(
@@ -140,6 +155,28 @@ export function createProductsRepository(prisma: PrismaClient): ProductsReposito
     },
     findPublicById(productId) {
       return prisma.product.findFirst({ where: { id: productId, ...PUBLIC_PRODUCT_WHERE }, select: PRODUCT_SELECT });
+    },
+    listOwn({ sellerId, status, after, take }) {
+      const and: Prisma.ProductWhereInput[] = [{ sellerId }];
+      if (status !== undefined) and.push({ status });
+      if (after !== undefined) {
+        and.push({ OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, id: { lt: after.id } }] });
+      }
+      return prisma.product.findMany({
+        where: { AND: and },
+        select: OWN_PRODUCT_SELECT,
+        orderBy: ORDER_BY.newest,
+        take,
+      });
+    },
+    create({ categoryId, ...fields }) {
+      // Category check and insert in one transaction, so the listing is never
+      // created against a category the check did not see.
+      return prisma.$transaction(async (tx) => {
+        const category = await tx.category.findFirst({ where: { id: categoryId, isActive: true }, select: { id: true } });
+        if (category === null) return null;
+        return tx.product.create({ data: { ...fields, categoryId }, select: OWN_PRODUCT_SELECT });
+      });
     },
   };
 }

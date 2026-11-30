@@ -1,10 +1,17 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { toProductDto, type ProductDto } from '../../contracts/dto.js';
+import { toOwnProductDto, toProductDto, type OwnProductDto, type ProductDto } from '../../contracts/dto.js';
 import { buildPage, decodeCursor, type Page } from '../../contracts/pagination.js';
 import { AppError } from '../../middlewares/errors.js';
 import type { ProductsRepository, SearchPosition } from './products.repository.js';
-import { PRICE_PATTERN, PRODUCT_SORTS, type ProductSort, type SearchProductsQuery } from './products.schemas.js';
+import {
+  PRICE_PATTERN,
+  PRODUCT_SORTS,
+  type CreateProductInput,
+  type ListOwnProductsQuery,
+  type ProductSort,
+  type SearchProductsQuery,
+} from './products.schemas.js';
 
 /**
  * Business rules of listings, shared by REST and (Phase 6) the assistant's
@@ -12,12 +19,14 @@ import { PRICE_PATTERN, PRODUCT_SORTS, type ProductSort, type SearchProductsQuer
  * never from the request.
  */
 export interface ProductsService {
-  /** 400 VALIDATION_ERROR on body.categoryId when the category is unknown or inactive. */
-  assertCategoryUsable(categoryId: string): Promise<void>;
   /** API-05: public catalogue search, keyset-paginated. */
   search(query: SearchProductsQuery): Promise<Page<ProductDto>>;
   /** API-06: public detail; 404 NOT_FOUND for unknown, removed or inactive-category listings alike. */
   getPublic(productId: string): Promise<ProductDto>;
+  /** API-07: the session user's listings, newest first, optionally filtered by status. */
+  listOwn(sellerId: string, query: ListOwnProductsQuery): Promise<Page<OwnProductDto>>;
+  /** API-07: publishes a listing for the session user; 400 on body.categoryId if unknown or inactive. */
+  create(sellerId: string, input: CreateProductInput): Promise<OwnProductDto>;
 }
 
 /** Same neutral detail for an unknown and an inactive category. */
@@ -64,12 +73,15 @@ function decodeSearchKey(sort: ProductSort, key: string): Date | string {
   return key;
 }
 
+/** Cursor content of an own-listings page (always newest first). */
+const ownCursorSchema = z.strictObject({
+  f: z.string().length(22),
+  c: z.iso.datetime(),
+  id: z.uuid(),
+});
+
 export function createProductsService(repository: ProductsRepository): ProductsService {
   return {
-    async assertCategoryUsable(categoryId) {
-      if (!(await repository.isCategoryActive(categoryId))) throw invalidCategory();
-    },
-
     async search({ q, categoryId, minPrice, maxPrice, sort, cursor, limit }) {
       const scope = cursorScope('catalogue', { sort, q, categoryId, minPrice, maxPrice });
       let after: SearchPosition | undefined;
@@ -91,6 +103,29 @@ export function createProductsService(repository: ProductsRepository): ProductsS
       const row = await repository.findPublicById(productId);
       if (row === null) throw new AppError('NOT_FOUND');
       return toProductDto(row);
+    },
+
+    async listOwn(sellerId, { status, cursor, limit }) {
+      // Bound to the user too: a cursor is useless outside the listing that issued it.
+      const scope = cursorScope('own', { sellerId, status });
+      let after: { createdAt: Date; id: string } | undefined;
+      if (cursor !== undefined) {
+        const position = decodeCursor(cursor, ownCursorSchema);
+        if (position.f !== scope) throw invalidCursor();
+        after = { createdAt: new Date(position.c), id: position.id };
+      }
+      const rows = await repository.listOwn({ sellerId, status, after, take: limit + 1 });
+      return buildPage(rows, limit, toOwnProductDto, (row) => ({
+        f: scope,
+        c: row.createdAt.toISOString(),
+        id: row.id,
+      }));
+    },
+
+    async create(sellerId, input) {
+      const row = await repository.create({ ...input, sellerId });
+      if (row === null) throw invalidCategory();
+      return toOwnProductDto(row);
     },
   };
 }

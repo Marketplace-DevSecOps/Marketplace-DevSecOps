@@ -1,16 +1,8 @@
 import { z } from 'zod';
 import { input, messageSchema, messagesQuery, pageSchema, sendMessageInput, uuid, type MessagesQuery } from '../schemas/api';
+import { utf8Size } from './encoding';
 import { ApiError } from './errors';
 import type { HttpClient, RequestOptions } from './http';
-
-function utf8Size(value: string): number {
-  let bytes = 0;
-  for (const character of value) {
-    const point = character.codePointAt(0)!;
-    bytes += point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
-  }
-  return bytes;
-}
 
 export function createMessagesService(http: HttpClient) {
   return {

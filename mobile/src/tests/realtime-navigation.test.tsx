@@ -28,7 +28,7 @@ it('joins the focused conversation, shows connection state and never claims sync
   await act(async () => { sockets[0]!.accept(0); });
   expect(screen.getByText('Temps réel connecté')).toBeVisible();
   expect(screen.getByText('Conversation rejointe pour cette connexion.')).toBeVisible();
-  expect(screen.getByText(/Historique non chargé/)).toBeVisible();
+  expect(screen.getByText(/Une connexion rétablie/)).toBeVisible();
   expect(manager.getSnapshot().historySynchronized).toBe(false);
 });
 it('handles forward/back navigation without creating a second active socket or duplicate join listener', async () => {
@@ -43,7 +43,7 @@ it('handles forward/back navigation without creating a second active socket or d
   await act(async () => { socket.accept(3); });
   expect(socket.emissions[4]).toMatchObject({ event: 'conversation:join', payload: { conversationId: A } });
   await act(async () => { socket.accept(4); });
-  expect(sockets).toHaveLength(1); expect(socket.listenerCount()).toBe(3);
+  expect(sockets).toHaveLength(1); expect(socket.listenerCount()).toBe(4);
 });
 it('closes A on account change and clears all transport state on logout from a private screen', async () => {
   const { f, manager, sockets } = await setup(); const old = sockets[0]!;

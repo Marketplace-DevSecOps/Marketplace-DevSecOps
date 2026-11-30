@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { uuid } from '../../schemas/api';
+import { messageSchema, uuid } from '../../schemas/api';
 import { ApiError, apiStatuses, httpError, type ApiCode, type ServiceMode } from '../errors';
 
 const errorBody = z.object({ code: z.string().max(64), message: z.string().max(500),
@@ -24,5 +24,15 @@ export function roomAck(raw: unknown, event: 'conversation:join' | 'conversation
   const data = event === 'conversation:join' ? joined : left;
   const result = z.strictObject({ ok: z.literal(true), data }).safeParse(raw);
   if (!result.success || result.data.data.conversationId.toLowerCase() !== id) throw new ApiError('invalid_response', { source });
+  return result.data.data;
+}
+
+export function messageAck(raw: unknown, expected: { conversationId: string; clientMessageId: string; body: string; senderId: string }, source: ServiceMode, now: number) {
+  const failed = failure.safeParse(raw);
+  if (failed.success) { const { ok: _, ...body } = failed.data; throw socketFailure(body, source, now); }
+  const result = z.strictObject({ ok: z.literal(true), data: messageSchema }).safeParse(raw);
+  if (!result.success || Object.entries(expected).some(([key, value]) => result.data.data[key as keyof typeof expected] !== value)) {
+    throw new ApiError('invalid_response', { source });
+  }
   return result.data.data;
 }

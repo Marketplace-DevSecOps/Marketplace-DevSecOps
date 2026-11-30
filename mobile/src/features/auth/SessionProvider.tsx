@@ -8,6 +8,7 @@ import type { RealtimeManager } from '../../services/realtime/realtimeManager';
 function sessionValue(service: SessionService, state: ReturnType<SessionService['getSnapshot']>, navigation: NavigationIntents) {
   return {
     state,
+    service,
     navigation,
     retry: () => { void service.restore().catch(() => undefined); },
     login: (credentials: Parameters<SessionService['login']>[0]) => service.login(credentials),

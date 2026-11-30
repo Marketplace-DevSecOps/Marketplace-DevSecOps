@@ -48,8 +48,9 @@ export const mobileTokensSchema = z.object({
   refreshToken: z.string().min(1).max(256).regex(/^[A-Za-z0-9_-]+$/),
 });
 export const mobileLoginSchema = mobileTokensSchema.extend({ user: currentUserSchema });
+const messageText = text(2000).refine((value) => !value.includes('\u0000') && !/[\uD800-\uDFFF]/u.test(value) && value === value.replace(/\r\n?/g, '\n').trim());
 export const messageSchema = z.strictObject({
-  id: uuid, conversationId: uuid, senderId: uuid, body: text(2000),
+  id: uuid, conversationId: uuid, senderId: uuid, body: messageText,
   clientMessageId: uuid, seq: z.number().int().min(1).max(2147483647), createdAt: utcDate,
 });
 export const conversationSchema = z.strictObject({
@@ -93,7 +94,7 @@ export const messagesQuery = paginationQuery.extend({
 export const createConversationInput = z.strictObject({ productId: uuid });
 export const sendMessageInput = z.strictObject({
   clientMessageId: uuid,
-  body: z.string().max(8000).transform((value) => value.replace(/\r\n?/g, '\n').trim()).pipe(text(2000)),
+  body: z.string().max(8000).transform((value) => value.replace(/\r\n?/g, '\n').trim()).pipe(messageText),
 });
 export const emptyResponse = z.union([z.literal(''), z.undefined()]).transform(() => undefined);
 

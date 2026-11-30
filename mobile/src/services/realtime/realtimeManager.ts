@@ -1,9 +1,10 @@
-import { uuid } from '../../schemas/api';
+import { input, messageSchema, sendMessageInput, uuid, type MessageDto } from '../../schemas/api';
+import { utf8Size } from '../encoding';
 import type { ApiConfig } from '../config';
 import { ApiError } from '../errors';
 import type { SessionService } from '../session';
 import type { RequestCredential } from '../sessionTypes';
-import { roomAck, socketFailure } from './protocol';
+import { messageAck, roomAck, socketFailure } from './protocol';
 import type { SocketFactory, SocketTransport, TransportEvent, TransportListener } from './socketTransport';
 
 export type RealtimeSnapshot = Readonly<{
@@ -12,18 +13,21 @@ export type RealtimeSnapshot = Readonly<{
   reason: 'inactive' | 'anonymous' | 'mock' | 'transport' | 'session' | null;
   desiredConversationId: string | null; joinedConversationId: string | null;
   error: ApiError | null; historySynchronized: false;
+  joinVersion?: number; joinLastSeq?: number;
 }>;
 const empty = (): RealtimeSnapshot => ({ active: false, status: 'offline', reason: 'inactive', desiredConversationId: null,
   joinedConversationId: null, error: null, historySynchronized: false });
 type Wire = { socket: SocketTransport; credential: RequestCredential; online: boolean;
-  room: string | null; handlers: [TransportEvent, TransportListener][]; cancelAck: (() => void) | null };
+  room: string | null; joining: string | null; sends: Set<() => void>; handlers: [TransportEvent, TransportListener][]; cancelAck: (() => void) | null };
 
-export function createRealtimeManager({ session, configuration, createSocket, now = Date.now }: {
-  session: SessionService; configuration: () => ApiConfig; createSocket: SocketFactory; now?: () => number;
+export function createRealtimeManager({ session, configuration, createSocket, now = Date.now, random = Math.random }: {
+  session: SessionService; configuration: () => ApiConfig; createSocket: SocketFactory; now?: () => number; random?: () => number;
 }) {
   let state = empty();
   const observers = new Set<() => void>(); const owners = new Set<symbol>();
   const conversations = new Map<symbol, string>();
+  const recipients = new Set<{ id: string; receive: (message: MessageDto) => void; invalid: (error: ApiError) => void }>();
+  let joinVersion = 0;
   let foreground = true; let identity: string | null = null; let generation = -1;
   let config: ApiConfig | null = null; let wire: Wire | null = null;
   let attempts = 0; let revision = -1; let blocked = false; let epoch = 0;
@@ -49,11 +53,11 @@ export function createRealtimeManager({ session, configuration, createSocket, no
     if (connectionTimer) clearTimeout(connectionTimer); connectionTimer = null;
     if (expiryTimer) clearTimeout(expiryTimer); expiryTimer = null;
     if (old) { old.handlers.forEach(([name, listener]) => old.socket.off(name, listener));
-      old.cancelAck?.(); old.socket.close(); }
+      old.cancelAck?.(); old.sends.forEach((cancel) => cancel()); old.socket.close(); }
     publish({ status: 'offline', joinedConversationId: null });
   }
   function clearPrivate() {
-    epoch++; authorizing = false; cancelTimers(); retire(); conversations.clear();
+    epoch++; authorizing = false; cancelTimers(); retire(); conversations.clear(); recipients.clear();
     attempts = 0; revision = -1; blocked = false;
     publish({ ...empty(), reason: 'anonymous' });
   }
@@ -71,21 +75,21 @@ export function createRealtimeManager({ session, configuration, createSocket, no
     publish({ status: reconnect ? 'offline' : 'error', reason: 'transport', error });
     blocked = !reconnect || attempts >= 3;
     if (!blocked) {
-      const delay = Math.max(1000 * 2 ** (attempts - 1), (error.retryAt ?? 0) - now());
+      const delay = Math.max(Math.min(30000, 1000 * 2 ** (attempts - 1)) * (0.5 + Math.max(0, Math.min(1, random())) * 0.5), (error.retryAt ?? 0) - now());
       retryTimer = setTimeout(() => { retryTimer = null; void authorizeAndConnect(); }, delay);
     }
   }
-  function ack(value: Wire, event: 'conversation:join' | 'conversation:leave', id: string): Promise<void> {
+  function ack(value: Wire, event: 'conversation:join' | 'conversation:leave', id: string): Promise<number> {
     return new Promise((resolve, reject) => {
       let settled = false;
-      const finish = (error?: unknown) => { if (settled) return; settled = true; clearTimeout(timer);
-        value.cancelAck = null; if (error) reject(error); else resolve(); };
+      const finish = (error?: unknown, lastSeq = 0) => { if (settled) return; settled = true; clearTimeout(timer);
+        value.cancelAck = null; if (error) reject(error); else resolve(lastSeq); };
       const timer = setTimeout(() => finish(new ApiError('timeout', { source: source() })), 10000);
       value.cancelAck = () => finish(new ApiError('cancelled', { source: source() }));
       try {
         value.socket.emit(event, { conversationId: id }, (raw) => {
           if (!current(value)) { finish(new ApiError('cancelled', { source: source() })); return; }
-          try { roomAck(raw, event, id, source(), now()); finish(); } catch (error) { finish(error); }
+          try { const result = roomAck(raw, event, id, source(), now()); finish(undefined, 'lastMessageSeq' in result && typeof result.lastMessageSeq === 'number' ? result.lastMessageSeq : 0); } catch (error) { finish(error); }
         });
       } catch { finish(new ApiError('network', { source: source() })); }
     });
@@ -98,9 +102,9 @@ export function createRealtimeManager({ session, configuration, createSocket, no
         if (value.room) { const previous = value.room; await ack(value, 'conversation:leave', previous);
           if (!current(value)) return; value.room = null; publish({ joinedConversationId: null }); }
         const wanted = state.desiredConversationId;
-        if (wanted) { await ack(value, 'conversation:join', wanted);
-          if (!current(value)) return; value.room = wanted;
-          if (wanted === state.desiredConversationId) publish({ joinedConversationId: wanted }); }
+        if (wanted) { value.joining = wanted; const lastSeq = await ack(value, 'conversation:join', wanted);
+          if (!current(value)) return; value.room = wanted; value.joining = null;
+          if (wanted === state.desiredConversationId) publish({ joinedConversationId: wanted, joinVersion: ++joinVersion, joinLastSeq: lastSeq }); }
       }
     } catch (error) {
       // An uncertain join/leave can leave a stale room. Closing the transport drops every room.
@@ -110,12 +114,20 @@ export function createRealtimeManager({ session, configuration, createSocket, no
   function start(credential: RequestCredential) {
     retire(); attempts++;
     const socket = createSocket(new URL(config!.baseURL).origin, credential.accessToken);
-    const value: Wire = { socket, credential, online: false, room: null, handlers: [], cancelAck: null };
+    const value: Wire = { socket, credential, online: false, room: null, joining: null, sends: new Set(), handlers: [], cancelAck: null };
     wire = value;
     const on = (event: TransportEvent, listener: TransportListener) => { value.handlers.push([event, listener]); socket.on(event, listener); };
     on('connect', () => { if (!current(value)) return; value.online = true;
       if (connectionTimer) clearTimeout(connectionTimer); connectionTimer = null;
       publish({ status: 'connected', reason: null, error: null }); void drain(value); });
+    on('message:created', (raw) => {
+      if (!current(value) || !value.online) return;
+      const parsed = messageSchema.safeParse(raw);
+      if (!parsed.success) { recipients.forEach((r) => r.invalid(new ApiError('invalid_response', { source: source() }))); return; }
+      const id = parsed.data.conversationId;
+      if (id !== state.desiredConversationId || (id !== value.room && id !== value.joining)) return;
+      recipients.forEach((r) => { if (r.id === id) r.receive(parsed.data); });
+    });
     on('connect_error', (raw) => {
       if (!current(value)) return;
       const data = raw && typeof raw === 'object' && 'data' in raw ? raw.data : undefined;
@@ -198,6 +210,37 @@ export function createRealtimeManager({ session, configuration, createSocket, no
       if (!parsed.success || !owners.size || !activeSession()) return () => undefined;
       const lease = Symbol(); conversations.set(lease, parsed.data.toLowerCase()); selectConversation();
       return () => { if (conversations.delete(lease)) selectConversation(); };
+    },
+    subscribeMessages(id: string, receive: (message: MessageDto) => void, invalid: (error: ApiError) => void) {
+      const record = { id: input(uuid, id, source()).toLowerCase(), receive, invalid };
+      recipients.add(record); return () => { recipients.delete(record); };
+    },
+    sendMessage(id: string, body: { clientMessageId: string; body: string }, options: { signal?: AbortSignal } = {}): Promise<MessageDto> {
+      const payload = { conversationId: input(uuid, id, source()).toLowerCase(), ...input(sendMessageInput, body, source()) };
+      if (utf8Size(JSON.stringify(payload)) > 8192) return Promise.reject(new ApiError('validation', { source: source() }));
+      const value = wire;
+      if (!value || !current(value) || !value.online || value.room !== payload.conversationId) return Promise.reject(new ApiError('network', { source: source() }));
+      if (options.signal?.aborted) return Promise.reject(new ApiError('cancelled', { source: source() }));
+      const senderId = identity;
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        const finish = (error?: ApiError, message?: MessageDto) => {
+          if (settled) return; settled = true; clearTimeout(timer); value.sends.delete(cancel);
+          options.signal?.removeEventListener('abort', cancel);
+          if (error) reject(error); else resolve(message!);
+        };
+        const cancel = () => finish(new ApiError('cancelled', { source: source() }));
+        const timer = setTimeout(() => finish(new ApiError('timeout', { source: source() })), 10000);
+        value.sends.add(cancel); options.signal?.addEventListener('abort', cancel, { once: true });
+        try { value.socket.emit('message:send', payload, (raw) => {
+          if (!current(value)) { cancel(); return; }
+          try { const message = messageAck(raw, { ...payload, senderId: senderId! }, source(), now());
+            if (settled) recipients.forEach((r) => { if (r.id === message.conversationId) r.receive(message); });
+            else finish(undefined, message);
+          } catch (error) { const normalized = error instanceof ApiError ? error : new ApiError('invalid_response', { source: source() });
+            finish(normalized); if (normalized.kind === 'unauthorized') deny(value); }
+        }); } catch { finish(new ApiError('network', { source: source() })); }
+      });
     },
     retry() {
       if (state.status === 'connected' || state.status === 'connecting' || (state.error?.retryAt ?? 0) > now()) return;

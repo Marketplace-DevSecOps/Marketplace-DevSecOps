@@ -1,5 +1,7 @@
 # Architecture prévue du mobile et de la messagerie
 
+Mise à jour conversation et reprise : [implementation Windows et preuves](reprise-messagerie-mobile.md). Le détail utilise désormais mobile/src/features/messages/ : Conversation.tsx, conversationController.ts et conversationRuntime.ts. Le contrôleur conserve le préfixe contigu, suit les curseurs REST, réconcilie événements/accusés et envois en mémoire, et porte son état de synchronisation séparé du transport. Les mentions de détail provisoire ou de reprise non branchée ci-dessous décrivent les étapes antérieures.
+
 Mise à jour Socket.IO mobile : le [gestionnaire partagé](socket-mobile.md) est monté dans SessionProvider, avec cycle AppState, nouveau handshake après rotation, abonnement lié au focus et arrêt/effacement à la déconnexion. L'état de transport reste séparé de la reprise : historySynchronized reste false et aucun historique/envoi n'est branché.
 
 Le [contact produit et la liste des conversations](conversations-mobile.md) sont implémentés dans `mobile/src/features/conversations/`. Le contrôleur de liste gère pages, annulation, erreurs et nettoyage de session ; le contact ne transmet que productId et valide la destination reçue. Depuis la livraison serveur à develop 840f861, le réel et le mock consomment le DTO buyer/seller/lastMessage, avec contrôle des participants et de l'aperçu. Le détail/historique mobile reste provisoire.

@@ -103,7 +103,7 @@ it('validates inputs, page bounds and payloads before the adapter runs', async (
   const messages = createMessagesService(client);
   await expect(messages.list(MOCK_CONVERSATION.id, { cursor: 'opaque', afterSeq: 0 })).rejects.toMatchObject({ kind: 'validation' });
   await expect(messages.send('../outside', { clientMessageId: key, body: 'Bonjour' })).rejects.toMatchObject({ kind: 'validation' });
-  await expect(messages.send(MOCK_CONVERSATION.id, { clientMessageId: key, body: '\u0000'.repeat(2000) }))
+  await expect(messages.send(MOCK_CONVERSATION.id, { clientMessageId: key, body: '\u0001'.repeat(2000) }))
     .rejects.toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
   await expect(createUsersService(client).updateMe({ displayName: 'Fictif', role: 'ADMIN' } as never))
     .rejects.toMatchObject({ kind: 'validation' });

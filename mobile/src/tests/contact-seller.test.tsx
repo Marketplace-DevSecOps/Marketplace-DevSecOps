@@ -36,7 +36,7 @@ it('creates or retrieves a conversation and navigates once, despite repeated pre
   expect(button).toBeDisabled();
   await act(async () => { pending.resolve(MOCK_CONVERSATION); });
   expect(screen).toHavePathname('/conversations/' + MOCK_CONVERSATION.id);
-  expect(screen.getByText(/Aucun message n.est chargé ou envoyé/)).toBeVisible();
+  expect(screen.getByText('Aucun message pour le moment.')).toBeVisible();
 });
 it.each(['not_found', 'forbidden', 'validation', 'network', 'invalid_response'] as const)(
   'handles a %s error without navigation or automatic repetition', async (kind) => {

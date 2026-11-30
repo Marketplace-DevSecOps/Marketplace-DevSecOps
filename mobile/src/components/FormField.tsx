@@ -4,7 +4,7 @@ import { AppText } from './AppText';
 import { theme } from '../theme/theme';
 
 type Props = TextInputProps & { label: string; error?: string; hint?: string };
-export const FormField = forwardRef<ComponentRef<typeof TextInput>, Props>(function FormField({ label, error, hint, ...props }, ref) {
+export const FormField = forwardRef<ComponentRef<typeof TextInput>, Props>(function FormField({ label, error, hint, style, ...props }, ref) {
   const id = useId();
   return (
     <View style={styles.field}>
@@ -13,7 +13,7 @@ export const FormField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
         accessibilityLabel={error ? label + '. Erreur : ' + error : label}
         accessibilityHint={error ?? hint}
         accessibilityLabelledBy={error ? [id + '-label', id + '-error'] : id + '-label'}
-        style={[styles.input, error ? styles.invalid : null]} />
+        style={[styles.input, style, error ? styles.invalid : null]} />
       {hint ? <AppText style={styles.hint}>{hint}</AppText> : null}
       {error ? <AppText nativeID={id + '-error'} accessibilityRole="alert"
         accessibilityLiveRegion="polite" style={styles.error}>{error}</AppText> : null}

@@ -1,5 +1,7 @@
 # Gestionnaire Socket.IO mobile
 
+Complément ultérieur : [écran de conversation et reprise fonctionnelle](reprise-messagerie-mobile.md). Le gestionnaire expose maintenant les événements et accusés de messages ainsi que la version et la cible du join. Il conserve le drapeau de transport historySynchronized=false ; la preuve de rattrapage appartient au contrôleur de conversation. Les délais de reconnexion sont désormais progressifs et aléatoires. Les limites sans historique/envoi décrites ci-dessous concernent la première étape du gestionnaire.
+
 Étape du 30 novembre 2026, limitée au mobile et à sa documentation. Elle ajoute le transport et le cycle des abonnements, sans historique, envoi ou reprise fonctionnelle.
 
 ## Serveur réellement publié

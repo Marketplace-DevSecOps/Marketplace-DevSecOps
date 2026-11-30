@@ -1,13 +1,13 @@
 import { useLocalSearchParams, usePathname } from 'expo-router';
 import { ActionLink } from '../../../src/components/ActionLink';
-import { PlaceholderScreen } from '../../../src/components/PlaceholderScreen';
+import { Conversation } from '../../../src/features/messages/Conversation';
 import { ErrorState } from '../../../src/components/AsyncState';
 import { Screen } from '../../../src/components/Screen';
 import { isRouteId } from '../../../src/navigation/routeId';
 import { safePath } from '../../../src/navigation/destinations';
 import { LogoutButton } from '../../../src/components/LogoutButton';
 import { ConversationBack } from '../../../src/navigation/ConversationBack';
-import { ConversationTransport } from '../../../src/features/realtime/ConversationTransport';
+
 
 export default function ConversationScreen() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
@@ -21,12 +21,5 @@ export default function ConversationScreen() {
       <LogoutButton />
     </Screen>
   );
-  return (
-    <PlaceholderScreen title="Conversation" description="L’historique et l’envoi de messages seront intégrés ici. Aucun message n’est chargé ou envoyé à cette étape.">
-      <ConversationTransport id={id} />
-      <ConversationBack />
-      <ActionLink href="/conversations" label="Revenir aux conversations" replace />
-      <LogoutButton />
-    </PlaceholderScreen>
-  );
+  return <Conversation id={id} />;
 }

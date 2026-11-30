@@ -1,5 +1,7 @@
 # Secure Marketplace — mobile
 
+Le [détail de conversation et la reprise fonctionnelle](../docs/anas/reprise-messagerie-mobile.md) sont reconstruits sous Windows : historique REST paginé, envoi socket/REST choisi une seule fois, brouillon mémoire, accusés/événements réconciliés, identifiant conservé pour les nouvelles tentatives et rattrapage après join autorisé depuis le dernier numéro contigu. Les messages restent du texte. Déconnexion/changement de compte effacent ces données. Les vérifications mobiles sont simulées ; aucune intégration PostgreSQL ou plateforme native n’est déclarée validée.
+
 Application Expo / React Native en TypeScript avec Expo Router. Le [client REST](../docs/anas/client-api-mobile.md), la [gestion de session](../docs/anas/session-mobile.md), les [formulaires d'inscription/connexion](../docs/anas/formulaires-auth-mobile.md), le [catalogue paginé](../docs/anas/catalogue-mobile.md), le [détail produit et le profil courant](../docs/anas/produit-profil-mobile.md) sont raccordés. Le [contact et la liste des conversations](../docs/anas/conversations-mobile.md) utilisent les services existants : POST limité à productId, navigation vers l'identifiant reçu, pagination, reprise et nettoyage par compte. Les services serveur sont désormais publiés à develop 840f861 ; les validations mobiles réalisées ici restent en simulation.
 
 Le DTO réel livré contient buyer/seller/lastMessage, comme le mock. L'identité courante et l'aperçu sont validés avant affichage ; le format provisoire role/counterpart est rejeté. Le verrou du bouton limite les appuis concurrents dans l'interface ; l'unicité transactionnelle reste une garantie serveur non validée par ces essais mobiles. Aucun POST n'est rejoué automatiquement et aucun message n'est envoyé par le contact.
@@ -52,6 +54,7 @@ Aucun test sur appareil, émulateur ni de révocation sur serveur réel n'est at
 | `src/features/catalogue/` | FlatList, cartes accessibles, filtres temporisés, catégories et contrôleur de pagination. |
 | `src/features/products/` | Détail public textuel, indisponibilité et action de contact. |
 | `src/features/conversations/` | Contact, liste paginée, adaptation des DTO et isolation par session. |
+| `src/features/messages/` | Écran, historique, envoi, fusion canonique, reprise contiguë et cache privé en mémoire. |
 | `src/features/realtime/` | Provider partagé, AppState, focus de conversation et états de connexion. |
 | `src/services/realtime/` | Socket.IO, contrôle de session, budgets, accusés et sérialisation join/leave. |
 | `src/features/profile/` | Profil courant, modification du nom public et nettoyage par session. |

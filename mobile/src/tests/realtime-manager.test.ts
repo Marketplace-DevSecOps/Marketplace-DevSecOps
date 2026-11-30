@@ -35,7 +35,7 @@ it('shares a connection across owners and cleans every listener on repeated fina
     expect(sockets.at(-1)!.listenerCount()).toBe(0); expect(sockets.at(-1)!.close).toHaveBeenCalledTimes(1);
     expect(jest.getTimerCount()).toBe(0);
     acquire(); await until(() => sockets.length === i + 2);
-    expect(sockets.at(-1)!.listenerCount()).toBe(3);
+    expect(sockets.at(-1)!.listenerCount()).toBe(4);
   }
   expect(manager.getSnapshot().historySynchronized).toBe(false);
 });
@@ -207,4 +207,16 @@ it('does not reset its automatic attempt budget after brief successful connectio
   }
   await jest.advanceTimersByTimeAsync(30000); expect(sockets).toHaveLength(3);
   expect(jest.getTimerCount()).toBe(0);
+});
+
+it('adds bounded jitter to progressive reconnect waits without bypassing a valid session', async () => {
+  jest.spyOn(Math, 'random').mockReturnValue(0);
+  const { sockets } = await setup(); sockets[0]!.fire('connect_error', new Error('offline'));
+  await jest.advanceTimersByTimeAsync(499); expect(sockets).toHaveLength(1);
+  await jest.advanceTimersByTimeAsync(1); expect(sockets).toHaveLength(2);
+  sockets[1]!.fire('connect_error', new Error('offline'));
+  await jest.advanceTimersByTimeAsync(999); expect(sockets).toHaveLength(2);
+  await jest.advanceTimersByTimeAsync(1); expect(sockets).toHaveLength(3);
+  sockets[2]!.fire('connect_error', new Error('offline'));
+  await jest.advanceTimersByTimeAsync(60000); expect(sockets).toHaveLength(3);
 });

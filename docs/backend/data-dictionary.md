@@ -30,14 +30,14 @@ A field's class can depend on the row state: the fields of a `Product` marked pu
 | `ProductDto` | implemented | `toProductDto` / `Product` | `id`, `title`, `description`, `price`, `currency`, `categoryId`, `seller` (PublicSellerDto), `createdAt`, `updatedAt` |
 | `OwnProductDto` | implemented | `toOwnProductDto` / `OwnProduct` | ProductDto fields + `status`, `version` |
 | `CurrentUserDto` | implemented | `toCurrentUserDto` / `CurrentUser` | `id`, `email`, `displayName`, `role`, `createdAt` |
+| `ConversationDto` | planned (Phase 5) | `Conversation` | `id`, `productId`, `role` (from the session user's participant row), `counterpart` (PublicSellerDto of the other participant), `lastMessageSeq`, `createdAt`, `updatedAt` |
+| `MessageDto` | planned (Phase 5) | `Message` | `id`, `conversationId`, `senderId`, `body`, `clientMessageId`, `seq`, `createdAt` |
 
 Listing exposure (API-05 to API-08):
 
 - `ProductDto` (public): `GET /products`, `GET /products/:id`. Only rows with `status = ACTIVE` whose category has `isActive = true`. The category is referenced by `categoryId` only (the label comes from `GET /categories`); this is the shape the mobile app validates strictly.
 - `OwnProductDto` (owner): `POST /products`, `PATCH /products/:id`, `GET /users/me/products`, always after a query filtered by `sellerId = session user`. Includes `REMOVED` listings and listings in inactive categories.
 - Neither DTO contains `sellerId` as a field (only `seller.id`), the seller's email, role or status, or any `Category` column other than its id.
-| `ConversationDto` | planned (Phase 5) | `Conversation` | `id`, `productId`, `role` (from the session user's participant row), `counterpart` (PublicSellerDto of the other participant), `lastMessageSeq`, `createdAt`, `updatedAt` |
-| `MessageDto` | planned (Phase 5) | `Message` | `id`, `conversationId`, `senderId`, `body`, `clientMessageId`, `seq`, `createdAt` |
 
 Token responses (`AccessToken`, `MobileTokens`, `WebSession`, `MobileSession`) carry the access token and, on mobile, the raw refresh token issued to the session owner. They never carry `Session.refreshTokenHash` or any other `Session` column.
 

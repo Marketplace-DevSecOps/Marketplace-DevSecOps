@@ -2,6 +2,8 @@ import type { Logger } from 'pino';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { createConversationsRepository } from '../modules/conversations/conversations.repository.js';
 import { createConversationsService, type ConversationsService } from '../modules/conversations/conversations.service.js';
+import { createMessagesRepository } from '../modules/messages/messages.repository.js';
+import { createMessagesService, type MessagesService } from '../modules/messages/messages.service.js';
 
 /**
  * Messaging services shared by REST and Socket.IO. Built once at bootstrap and
@@ -10,6 +12,7 @@ import { createConversationsService, type ConversationsService } from '../module
  */
 export interface Messaging {
   conversations: ConversationsService;
+  messages: MessagesService;
 }
 
 export interface MessagingOptions {
@@ -20,5 +23,6 @@ export interface MessagingOptions {
 export function createMessaging(prisma: PrismaClient, _options: MessagingOptions = {}): Messaging {
   return {
     conversations: createConversationsService(createConversationsRepository(prisma)),
+    messages: createMessagesService(createMessagesRepository(prisma)),
   };
 }

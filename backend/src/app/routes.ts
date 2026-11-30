@@ -9,6 +9,7 @@ import { createSessionsService } from '../modules/auth/sessions.service.js';
 import { createAccessTokenService } from '../modules/auth/tokens.js';
 import { createCategoriesRouter } from '../modules/categories/categories.routes.js';
 import { createHealthRouter } from '../modules/health/health.routes.js';
+import { createProductsRouter } from '../modules/products/products.routes.js';
 import { createUsersRouter } from '../modules/users/users.routes.js';
 
 export interface ApiDependencies {
@@ -29,5 +30,6 @@ export function createApiRouter({ prisma, config, sessionEvents }: ApiDependenci
   router.use(createAuthRouter({ prisma, config, sessions, tokens }));
   router.use(createUsersRouter(prisma, requireAuth));
   router.use(createCategoriesRouter(prisma));
+  router.use(createProductsRouter(prisma, requireAuth));
   return router;
 }

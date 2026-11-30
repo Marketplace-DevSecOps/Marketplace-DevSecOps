@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { serializePrice, toCategoryDto, toCurrentUserDto, toProductDto, toPublicSellerDto } from '../../src/contracts/dto.js';
+import {
+  serializePrice,
+  toCategoryDto,
+  toCurrentUserDto,
+  toOwnProductDto,
+  toProductDto,
+  toPublicSellerDto,
+} from '../../src/contracts/dto.js';
 import { Prisma } from '../../src/generated/prisma/client.js';
 
 const createdAt = new Date('2025-01-02T03:04:05.678Z');
@@ -65,6 +72,14 @@ describe('toProductDto', () => {
     for (const secret of ['passwordHash', 'argon2', 'email', 'internalNote', 'sellerId', 'version', 'status']) {
       expect(json).not.toContain(secret);
     }
+  });
+});
+
+describe('toOwnProductDto', () => {
+  it('adds only status and version to the public fields', () => {
+    const dto = toOwnProductDto(productRow());
+    expect(dto).toEqual({ ...toProductDto(productRow()), status: 'ACTIVE', version: 3 });
+    expect(JSON.stringify(dto)).not.toMatch(/passwordHash|argon2|email|sellerId/);
   });
 });
 

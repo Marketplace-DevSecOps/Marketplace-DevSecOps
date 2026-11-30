@@ -87,3 +87,19 @@ export function toProductDto(row: ProductRow): ProductDto {
     updatedAt: row.updatedAt.toISOString(),
   };
 }
+
+/**
+ * Seller's own view of a listing (owner routes only): the public fields plus
+ * `status` (a REMOVED listing stays visible to its seller) and `version`
+ * (needed to send a PATCH).
+ */
+export interface OwnProductDto extends ProductDto {
+  status: Product['status'];
+  version: number;
+}
+
+export type OwnProductRow = ProductRow & Pick<Product, 'status' | 'version'>;
+
+export function toOwnProductDto(row: OwnProductRow): OwnProductDto {
+  return { ...toProductDto(row), status: row.status, version: row.version };
+}

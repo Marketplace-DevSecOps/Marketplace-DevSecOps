@@ -101,7 +101,7 @@ Correctifs revue Phase 4 :
 - [ ] Tests :
   - [x] conversations : créations concurrentes, acheteur = vendeur, annonce retirée, liste d'un tiers, DTO mobile ;
   - [x] messages : tiers C, expéditeur usurpé, doublons et 409, envois concurrents, séquence sans trou, `afterSeq`/curseur, bornes du corps, 8 Kio, quota REST ;
-  - [ ] temps réel : jeton altéré/expiré/révoqué, join/envoi d'un tiers, diffusion, quota 429, déconnexion au logout et à la réutilisation ;
+  - [x] temps réel : jeton altéré/expiré/révoqué, join/envoi d'un tiers, diffusion, quota 429, déconnexion au logout et à la réutilisation ;
   - [ ] transverses : `lastMessage` non divulgué, journaux sans corps ni jeton.
 
 ## Phase 6 — Intégration de l'assistant IA (API-12) `[ ]`

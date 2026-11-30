@@ -96,7 +96,7 @@ Correctifs revue Phase 4 :
 - [x] Service de message partagé REST/Socket.IO : participant vérifié, normalisation du corps, `seq` alloué par incrément atomique, idempotence `clientMessageId` (même contenu → même message, sinon 409), accusé après commit.
 - [x] `GET /conversations/:id/messages` : participant seulement, `seq` croissant, `cursor` ou `afterSeq` (exclusifs), curseur invalide → 400.
 - [x] `POST /conversations/:id/messages` : voie REST de secours (201/200), corps strict, enveloppe 8 Kio, quota 30 msg/min/utilisateur partagé + budget par conversation (429 + `Retry-After`).
-- [ ] Module `realtime` monté (couche d'Anas branchée) : handshake JWT + session, rooms dérivées du serveur, participant au join et à l'envoi, `message:send` via le même service, 8 Kio, quota partagé, déconnexion des sockets à la révocation.
+- [x] Module `realtime` monté (couche d'Anas branchée) : handshake JWT + session, rooms dérivées du serveur, participant au join et à l'envoi, `message:send` via le même service, 8 Kio, quota partagé, déconnexion des sockets à la révocation.
 - [ ] Contrats : OpenAPI API-09..11 implémentés, `docs/backend/realtime-contract.md`, dictionnaire de données, conventions, `team-sync.md`.
 - [ ] Tests :
   - [x] conversations : créations concurrentes, acheteur = vendeur, annonce retirée, liste d'un tiers, DTO mobile ;

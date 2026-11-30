@@ -1,7 +1,12 @@
 import { existsSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createApp } from './app/createApp.js';
+import { createMessaging } from './app/messaging.js';
 import { ConfigError, parseConfig, type Config } from './infrastructure/config.js';
 import { createLogger } from './infrastructure/logger.js';
+import { getPrisma } from './infrastructure/prisma.js';
+import { createSessionEvents } from './modules/auth/session-events.js';
+import { createRealtime } from './modules/realtime/realtime.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -20,9 +25,16 @@ function loadConfigOrExit(): Config {
 
 const config = loadConfigOrExit();
 const logger = createLogger(config);
-const app = createApp({ config, logger });
+// One instance of each, shared by REST (createApp) and Socket.IO (createRealtime).
+const prisma = getPrisma(config);
+const sessionEvents = createSessionEvents({ logger });
+const messaging = createMessaging(prisma, { logger });
+const app = createApp({ config, logger, prisma, sessionEvents, messaging });
 
-const server = app.listen(config.PORT, () => {
+const server = createServer(app);
+const realtime = createRealtime(server, { config, prisma, sessionEvents, messaging });
+
+server.listen(config.PORT, () => {
   logger.info({ port: config.PORT, env: config.NODE_ENV }, 'server listening');
 });
 
@@ -45,14 +57,17 @@ function shutdown(signal: NodeJS.Signals): void {
   }, SHUTDOWN_TIMEOUT_MS);
   forceExit.unref();
 
-  server.close((err) => {
-    if (err) {
+  // Disconnects the sockets, then closes the HTTP server (Socket.IO closes the server it is attached to).
+  realtime.close().then(
+    () => {
+      logger.info('server closed');
+      process.exit(0);
+    },
+    (err: unknown) => {
       logger.error({ err }, 'error during shutdown');
       process.exit(1);
-    }
-    logger.info('server closed');
-    process.exit(0);
-  });
+    },
+  );
   server.closeIdleConnections();
 }
 

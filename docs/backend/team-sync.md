@@ -431,6 +431,17 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
   `Referrer-Policy: no-referrer` on every response. HSTS is sent only with `NODE_ENV=production` (the compose`
   `backend` service and CI run in development/test, so a missing HSTS there is expected). `CORS_ORIGINS` with `*`, a
   wildcard host, `null` or a path makes the API exit with code 1 at startup.
+- **Least-privilege DB role (H5), compose/CI changes NOT made:** `backend/.env.example` now sets `DATABASE_URL` to
+  `marketplace_app` and adds `DATABASE_URL_MIGRATE` (owner, `localhost`), read only by `prisma.config.ts` (Prisma CLI).
+  The compose `backend` service and CI keep working unchanged: compose `environment` overrides `DATABASE_URL` with
+  the owner on `db-dev`, and every test reset forces both URLs to `DATABASE_URL_TEST`. Two consequences inside the
+  compose `backend` container: the `DATABASE_URL_MIGRATE` copied from `.env.example` points at `localhost`, so a
+  `prisma migrate deploy` run there fails to connect until compose sets it; and the API there still runs as the owner.
+  To exercise the app role in compose/CI: add `DATABASE_URL_MIGRATE: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db-dev:5432/${POSTGRES_DB}"`
+  to the `backend` `environment`, run `npm run db:migrate:deploy`, then
+  `psql "$DATABASE_URL_MIGRATE" -v ON_ERROR_STOP=1 -v app_password="$APP_DB_PASSWORD" -f prisma/sql/app-role.sql`
+  (password from a CI secret), and switch `DATABASE_URL` to `marketplace_app` with that password. Steps and order:
+  `docs/backend/db-roles.md`. `tests/integration/app-role.test.ts` already runs in CI against `db-test` (no change needed).
 
 ### For Hanane
 

@@ -56,9 +56,18 @@ export function withDatabaseName(url: string, name: string): string {
 }
 
 /**
- * Runs a Prisma CLI command with DATABASE_URL pointed at a guarded test
- * database (prisma.config.ts reads DATABASE_URL; loadEnvFile does not
- * override it). Returns the exit status and combined output.
+ * Environment of a Prisma CLI run against the test database: both URLs that
+ * prisma.config.ts can read (DATABASE_URL_MIGRATE first, then DATABASE_URL)
+ * point at `url`, so a DATABASE_URL_MIGRATE from backend/.env (dev database)
+ * can never be followed by a test reset. loadEnvFile does not override them.
+ */
+export function prismaTestEnv(base: NodeJS.ProcessEnv, url: string): NodeJS.ProcessEnv {
+  return { ...base, DATABASE_URL: url, DATABASE_URL_MIGRATE: url };
+}
+
+/**
+ * Runs a Prisma CLI command against a guarded test database (see
+ * prismaTestEnv). Returns the exit status and combined output.
  */
 export function runPrismaAgainstTestDb(args: string[], url: string): { status: number | null; output: string } {
   assertSafeTestDatabaseUrl(url);
@@ -66,7 +75,7 @@ export function runPrismaAgainstTestDb(args: string[], url: string): { status: n
   const cli = createRequire(import.meta.url).resolve('prisma/build/index.js');
   const result = spawnSync(process.execPath, [cli, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, DATABASE_URL: url },
+    env: prismaTestEnv(process.env, url),
   });
   return { status: result.status, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
 }

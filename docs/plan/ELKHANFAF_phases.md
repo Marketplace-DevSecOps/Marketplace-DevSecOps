@@ -104,7 +104,11 @@ Correctifs revue Phase 4 :
   - [x] temps réel : jeton altéré/expiré/révoqué, join/envoi d'un tiers, diffusion, quota 429, déconnexion au logout et à la réutilisation ;
   - [x] transverses : `lastMessage` non divulgué, journaux sans corps ni jeton.
 
-## Phase 6 — Intégration de l'assistant IA (API-12) `[ ]`
+## Phase 6 — Intégration de l'assistant IA (API-12) `[~]`
+
+Synchronisation équipe :
+
+- [x] Changements backend d'Anas (`1dad6bc`, `ba2eeb1`, `05d64fb`) vérifiés : typecheck/lint/test/test:realtime/build, garanties phase 5 consignées dans `team-sync.md`.
 
 - [ ] Interface fournisseur + implémentation mock (point de branchement pour le module d'Abdelilah).
 - [ ] `POST /assistant/chat` : session requise, quota utilisateur+IP, validation entrée/sortie, timeout.

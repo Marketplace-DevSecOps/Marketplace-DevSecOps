@@ -332,9 +332,45 @@ Contracts: `backend/src/contracts/openapi.yaml` (the four messaging operations a
 
 ### Remaining teammate actions
 
-- **Anas:** optionally refuse U+0000 and lone UTF-16 surrogates in `sendMessageInput` (and in the socket
-  `sendInput`, which would also stop them from spending quota) so the error is caught before the request; use `realtime-contract.md` for the
+- **Anas:** optionally refuse U+0000 and lone UTF-16 surrogates in `sendMessageInput` so the error is caught before the request (the socket `sendInput` part is done in `ba2eeb1`, see below); use `realtime-contract.md` for the
   socket client (handshake `auth.accessToken` only, reconnect with a fresh access token after refresh, dedupe
   `message:created` by `id`, including the sender's own messages).
 - **Hanane:** validate the inbox order (`updatedAt DESC`) or ask for `createdAt DESC`.
 - **Abdelilah:** nothing new for Docker or CI. Socket.IO shares port 3000 with the API, so no new port.
+
+## Sync before Phase 6 (2026-12-01, `develop` at `05d64fb`)
+
+Commits reviewed (Anas): `1dad6bc` (mobile conversation resync, `mobile/` and `docs/anas/` only),
+`ba2eeb1` (`backend/src/modules/realtime/messaging.socket.ts` +8/-3, `backend/tests/realtime/messaging.socket.test.ts` +30,
+new `backend/tests/security/messaging-campaign.test.ts` and `backend/scripts/run-messaging-security.ts`),
+`05d64fb` (mobile resilience and accessibility, `mobile/` and `docs/anas/` only). None of his files was edited.
+
+### Change in `messaging.socket.ts`
+
+A `persistable()` check (no U+0000, no lone UTF-16 surrogate) is added to the socket `sendInput.body` refine and to
+the ack `messageSchema`; the ack schema also requires the committed body to equal its own normalization (CRLF/CR → LF, trim).
+`sendInput.parse(payload)` is the first statement of the `message:send` handler, so such a body is now refused with
+`VALIDATION_ERROR` **before** `consumeSendAttempt`: it no longer spends quota. This closes the socket half of the
+"U+0000 or a lone UTF-16 surrogate" asymmetry recorded in the Phase 5 section (REST and socket now both refuse it before
+any quota). The `u` flag on `/[\uD800-\uDFFF]/u` matches only unpaired surrogates, so emoji are still accepted.
+
+### Phase 5 guarantees
+
+| Guarantee | Result |
+|---|---|
+| Participant check on join, leave and send (`participant()` → `requireParticipant`) | Holds (unchanged) |
+| Sender from the socket session (`senderId: identity.userId`), not from the payload (`sendInput` is strict) | Holds |
+| Ack only after the service commit (`send` resolves, `committedDto` re-parses, then `publishCommitted`) | Holds; the ack check is stricter |
+| Disconnect on revocation (`sessionEvents.onRevoked` → `disconnect(true)`) and the 1 s periodic check | Holds (unchanged) |
+
+### Checks run on `05d64fb` (from `backend/`)
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | pass |
+| `npm run lint` | pass |
+| `npm test` | 55 files, 803 tests passed (includes `tests/security/messaging-campaign.test.ts`) |
+| `npm run test:realtime` | 1 file, 24 tests passed (18 before `ba2eeb1`) |
+| `npm run build` | pass |
+
+No issue found; no change requested from Anas for the backend.

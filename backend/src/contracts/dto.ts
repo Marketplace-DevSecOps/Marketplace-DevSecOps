@@ -104,6 +104,18 @@ export function toOwnProductDto(row: OwnProductRow): OwnProductDto {
   return { ...toProductDto(row), status: row.status, version: row.version };
 }
 
+/**
+ * API-12 response. `reply` is plain text (clients render it as text, never as
+ * HTML); `products` are public listings the searchProducts tool returned in
+ * this turn; `requestId` equals the X-Request-Id header.
+ */
+export interface AssistantChatDto {
+  reply: string;
+  products: ProductDto[];
+  requestId: string;
+  mode: 'mock' | 'provider';
+}
+
 /** A message of a conversation, shown to its two participants only. */
 export interface MessageDto {
   id: string;

@@ -47,3 +47,27 @@ export function assistantText(max: number) {
     .refine((value) => !/[^\P{Cc}\t\n\r]/u.test(value), { error: 'control characters are not allowed' })
     .refine(isWellFormedUtf16, { error: 'lone surrogate is not allowed' });
 }
+
+/** One previous turn. `system` (or any other role) and extra keys are refused. */
+export const chatTurn = z.strictObject({
+  role: z.enum(['user', 'assistant']),
+  content: assistantText(MESSAGE_MAX_LENGTH),
+});
+
+/**
+ * API-12 body. Only `message` and `history`: a client cannot choose the
+ * system prompt, the model, the tools or a provider URL (validate() makes the
+ * object strict, so `systemPrompt`, `role`, `model`, `tools`, `providerUrl`,
+ * `conversationId`... are 400 VALIDATION_ERROR).
+ */
+export const chatBody = z
+  .object({
+    message: assistantText(MESSAGE_MAX_LENGTH),
+    history: z.array(chatTurn).max(HISTORY_MAX_TURNS).optional(),
+  })
+  .refine(
+    ({ message, history = [] }) =>
+      codePoints(message) + history.reduce((sum, turn) => sum + codePoints(turn.content), 0) <= CONTEXT_MAX_LENGTH,
+    { error: 'context too long', path: ['history'] },
+  );
+export type ChatBody = z.output<typeof chatBody>;

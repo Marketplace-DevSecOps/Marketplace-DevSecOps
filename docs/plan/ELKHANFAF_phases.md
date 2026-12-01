@@ -111,9 +111,9 @@ Synchronisation équipe :
 - [x] Changements backend d'Anas (`1dad6bc`, `ba2eeb1`, `05d64fb`) vérifiés : typecheck/lint/test/test:realtime/build, garanties phase 5 consignées dans `team-sync.md`.
 
 - [x] Interface fournisseur + implémentation mock (point de branchement pour le module d'Abdelilah).
-- [ ] `POST /assistant/chat` : session requise, quota utilisateur+IP, validation entrée/sortie, timeout.
+- [x] `POST /assistant/chat` : session requise, quota utilisateur+IP, validation entrée/sortie, timeout.
 - [x] Outil unique autorisé : recherche dans le catalogue public via le service produits ; aucun SQL ni URL arbitraire.
-- [ ] Prompts non journalisés en entier.
+- [x] Prompts non journalisés en entier.
 - [ ] Tests : non connecté, quota 429, panne/lenteur fournisseur, sortie malformée, outil inconnu, référence à une donnée privée.
 
 ## Phase 7 — Durcissement transversal `[ ]`

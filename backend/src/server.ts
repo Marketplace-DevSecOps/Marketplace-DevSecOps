@@ -29,7 +29,20 @@ const logger = createLogger(config);
 const prisma = getPrisma(config);
 const sessionEvents = createSessionEvents({ logger });
 const messaging = createMessaging(prisma, { logger });
-const app = createApp({ config, logger, prisma, sessionEvents, messaging });
+const app = createAppOrExit();
+
+/** ASSISTANT_MODE=provider without a registered adapter is a configuration error, like an invalid env. */
+function createAppOrExit(): ReturnType<typeof createApp> {
+  try {
+    return createApp({ config, logger, prisma, sessionEvents, messaging });
+  } catch (err) {
+    if (err instanceof ConfigError) {
+      process.stderr.write(`${err.message}\n`);
+      process.exit(1);
+    }
+    throw err;
+  }
+}
 
 const server = createServer(app);
 const realtime = createRealtime(server, { config, prisma, sessionEvents, messaging });

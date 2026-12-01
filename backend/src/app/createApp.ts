@@ -8,6 +8,7 @@ import { getPrisma } from '../infrastructure/prisma.js';
 import { correlationId } from '../middlewares/correlationId.js';
 import { cors } from '../middlewares/cors.js';
 import { errorHandler, notFoundHandler } from '../middlewares/errors.js';
+import type { AssistantOptions } from '../modules/assistant/assistant.routes.js';
 import { createSessionEvents, type SessionEvents } from '../modules/auth/session-events.js';
 import { createMessaging, type Messaging } from './messaging.js';
 import { createApiRouter } from './routes.js';
@@ -23,6 +24,8 @@ export interface AppOptions {
   sessionEvents?: SessionEvents;
   /** Conversation and message services; the realtime layer receives the same instance. */
   messaging?: Messaging;
+  /** Assistant provider, deadline, quotas and catalogue search overrides (used by tests only). */
+  assistant?: AssistantOptions;
 }
 
 /** Builds the Express application without listening, so tests can drive it with Supertest. */
@@ -33,6 +36,7 @@ export function createApp({
   extendApiRouter,
   sessionEvents = createSessionEvents({ logger }),
   messaging = createMessaging(prisma, { logger }),
+  assistant,
 }: AppOptions): Express {
   const app = express();
 
@@ -67,7 +71,7 @@ export function createApp({
   // 7. Validation (Zod) and authorization: route-level middleware per endpoint.
 
   // 8. Versioned API router.
-  const apiRouter = createApiRouter({ prisma, config, sessionEvents, messaging });
+  const apiRouter = createApiRouter({ prisma, config, sessionEvents, messaging, ...(assistant ? { assistant } : {}) });
   extendApiRouter?.(apiRouter);
   app.use('/api/v1', apiRouter);
 

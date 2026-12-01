@@ -5,6 +5,7 @@ import type { Messaging } from '../../src/app/messaging.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { parseConfig } from '../../src/infrastructure/config.js';
 import { createLogger } from '../../src/infrastructure/logger.js';
+import type { AssistantOptions } from '../../src/modules/assistant/assistant.routes.js';
 import type { SessionEvents } from '../../src/modules/auth/session-events.js';
 
 export const ALLOWED_ORIGIN = 'http://localhost:5173';
@@ -30,6 +31,8 @@ export interface TestAppOptions {
   sessionEvents?: SessionEvents;
   /** Messaging services, to share them with a realtime server under test. */
   messaging?: Messaging;
+  /** Assistant overrides (provider, deadline, quotas, catalogue search). */
+  assistant?: AssistantOptions;
 }
 
 export function buildTestApp({
@@ -39,6 +42,7 @@ export function buildTestApp({
   captureLogs = false,
   sessionEvents,
   messaging,
+  assistant,
 }: TestAppOptions = {}) {
   const config = parseConfig({ ...TEST_ENV, ...(captureLogs ? { LOG_LEVEL: 'info' } : {}), ...env });
   const lines: string[] = [];
@@ -56,6 +60,7 @@ export function buildTestApp({
     ...(extendApiRouter ? { extendApiRouter } : {}),
     ...(sessionEvents ? { sessionEvents } : {}),
     ...(messaging ? { messaging } : {}),
+    ...(assistant ? { assistant } : {}),
   });
   return { app, logger, logs: () => lines.join('') };
 }

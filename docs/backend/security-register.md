@@ -47,6 +47,17 @@ Gitleaks findings stay in the re-scan because they live in git history; removing
 which is not justified for false positives. A CI gate can accept them through a `.gitleaksignore` with their
 fingerprints (see team-sync, "For Abdelilah").
 
+## Open residual risks (not from the scans)
+
+Items of spec section 7 that Phase 7 leaves open, in the section 8 format (STRIDE category, owner, mitigation in
+place, residual risk). Phase 8 closes or accepts each one.
+
+| ID | STRIDE | Item | Owner | Mitigation in place | Residual risk | Status |
+|---|---|---|---|---|---|---|
+| RISK-01 | Repudiation / DoS | No alert on repeated abuse (spec section 7 "alerte sur abus répétés") | Abdelilah (pipeline/ops), Mohamed (events) | The API logs `security.access.denied`, `security.quota.exceeded`, `auth.login.failed`, `auth.refresh.reuse_detected` and `auth.session.revoked` at warn, with codes and ids only (`api-conventions.md`, Logging). Quotas answer 429. | Repeated abuse is throttled and logged, but nobody is notified: an attack is seen only when someone reads the logs. | open, delegated to ops (team-sync) |
+| RISK-02 | Repudiation | Socket.IO refusals produce no log line (handshake with a bad token, refused `conversation:join` / `message:send`, socket 429) | Anas (`messaging.socket.ts`) | The refusals themselves are enforced and tested (`tests/realtime/*`, `messaging-campaign.test.ts`); REST refusals are logged. | Socket-side probing and quota abuse leave no `security.*` event, so RISK-01 alerting could not see them either. | open, change proposed to Anas (team-sync) |
+| RISK-03 | DoS | Per-IP quotas are shared by every client behind one address (NAT, CGNAT, campus, proxy with `TRUST_PROXY=false`), and the limits are not yet measured | Mohamed (limits), Abdelilah (proxy setting) | Per-user quotas on authenticated writes; `TRUST_PROXY` setting; values and the effect documented in `api-conventions.md` (Quotas). | One client on a shared address can exhaust registration (20/hour) or search (120/min) for all others on it. | open, values provisional until measured |
+
 ## Evidence secret check
 
 Before committing `docs/backend/evidence/`, every file was checked: all Gitleaks `Secret` values are `REDACTED` and

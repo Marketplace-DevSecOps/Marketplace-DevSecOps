@@ -117,7 +117,7 @@ Synchronisation équipe :
 - [x] Contrats : OpenAPI API-12 implémenté, `docs/backend/assistant-integration.md`, conventions, dictionnaire de données, `team-sync.md`.
 - [~] Tests :
   - [x] contrat HTTP et quotas : non connecté, corps strict, bornes d'entrée, 429 utilisateur/IP/concurrence, produits publics seulement ;
-  - [ ] sécurité : injection, outils, références, journaux ;
+  - [x] sécurité : injection, outils, références, journaux ;
   - [ ] résilience : délai, panne, sortie malformée, base indisponible.
 
 ## Phase 7 — Durcissement transversal `[ ]`

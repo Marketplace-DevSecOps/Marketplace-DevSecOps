@@ -1,7 +1,9 @@
 // OWASP API9 (improper inventory): every mounted route is documented in
 // openapi.yaml and every documented operation is mounted; the Socket.IO events
-// match the Events table of docs/backend/realtime-contract.md.
-import { readdirSync, readFileSync } from 'node:fs';
+// match tests/security/realtime-events.ts, which must equal the Events table of
+// docs/backend/realtime-contract.md. That last check needs the monorepo docs/
+// tree, which the CI container (built from ./backend) does not have.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { createApiRouter } from '../../src/app/routes.js';
@@ -13,10 +15,19 @@ import { connectSocket, startTestServer, type TestServer } from '../helpers/real
 import { listApiRoutes, nestedRouterLayers } from '../helpers/routes.js';
 import { buildTestApp, TEST_ENV } from '../helpers/testApp.js';
 import { createTestPrisma, truncateAll } from '../helpers/testDb.js';
+import { CLIENT_TO_SERVER_EVENTS, SERVER_TO_CLIENT_EVENTS } from './realtime-events.js';
 
 const SPEC_URL = new URL('../../src/contracts/openapi.yaml', import.meta.url);
 const REALTIME_CONTRACT_URL = new URL('../../../docs/backend/realtime-contract.md', import.meta.url);
 const REALTIME_DIR_URL = new URL('../../src/modules/realtime/', import.meta.url);
+// Keyed on the docs/backend/ directory, so a missing contract in a full checkout still fails.
+const HAS_DOCS = existsSync(new URL('../../../docs/backend/', import.meta.url));
+if (!HAS_DOCS) {
+  process.stderr.write(
+    '[route-inventory] docs/backend/ not found (no docs/ tree): ' +
+      'the realtime-events.ts vs realtime-contract.md check is SKIPPED; run it from a full checkout.\n',
+  );
+}
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
 
 type Spec = { paths: Record<string, Partial<Record<(typeof METHODS)[number], unknown>>> };
@@ -125,14 +136,21 @@ describe('Socket.IO events vs docs/backend/realtime-contract.md', () => {
       .map(String)
       .filter((name) => !reserved.has(name))
       .sort();
-    const documented = contractEvents('client → server');
-    expect(documented.length).toBeGreaterThan(0);
-    expect(handled).toEqual(documented);
+    expect(handled).toEqual([...CLIENT_TO_SERVER_EVENTS].sort());
   });
 
   it('server → client events equal the events emitted by src/modules/realtime', () => {
-    const documented = contractEvents('server → client');
-    expect(documented.length).toBeGreaterThan(0);
-    expect(emittedEvents()).toEqual(documented);
+    expect(emittedEvents()).toEqual([...SERVER_TO_CLIENT_EVENTS].sort());
+  });
+
+  it.skipIf(!HAS_DOCS)('realtime-events.ts equals the Events table of the contract', () => {
+    const clientToServer = contractEvents('client → server');
+    const serverToClient = contractEvents('server → client');
+    expect(clientToServer.length).toBeGreaterThan(0);
+    expect(serverToClient.length).toBeGreaterThan(0);
+    expect({ clientToServer, serverToClient }).toEqual({
+      clientToServer: [...CLIENT_TO_SERVER_EVENTS].sort(),
+      serverToClient: [...SERVER_TO_CLIENT_EVENTS].sort(),
+    });
   });
 });

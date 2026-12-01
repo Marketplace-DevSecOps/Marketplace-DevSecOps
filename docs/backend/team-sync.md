@@ -453,6 +453,13 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
   gates on Gitleaks, add a root `.gitleaksignore` with the 9 fingerprints from `docs/backend/evidence/gitleaks-after.json`
   (not added by me: CI configuration is yours). Semgrep only warns that it cannot fully parse `backend/dockerfile`
   (line 6 continuation), no rule result.
+- **CI "Run backend tests" and the `docs/` tree (P7-01):** the CI step runs `npm test` in the `backend` image, built
+  from `./backend` only, so `docs/backend/*.md` is absent there. From 0077b2a to 24a1a3f this made
+  `route-inventory.test.ts` and `security-matrix-doc.test.ts` fail with `ENOENT /docs/backend/...`. The runtime checks
+  now compare against `backend/tests/security/realtime-events.ts` and run in CI; only the two doc-sync checks
+  (realtime-events.ts vs `realtime-contract.md`, `security-matrix.md` freshness) skip with a warning when `docs/backend/`
+  is missing. Requested change in `ci.yml` (not made, your file): add `-v "$PWD/docs:/docs:ro"` to the
+  `docker compose run ... backend npm test` step so those two checks also run in CI.
 
 ### For Hanane
 

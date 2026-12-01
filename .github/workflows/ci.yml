@@ -52,11 +52,14 @@ jobs:
           mkdir -p backend/coverage
 
       - name: Test backend with coverage
-        run: >-
-          docker compose run --rm --no-deps
-          -v "${GITHUB_WORKSPACE}/backend/coverage:/tmp/backend-coverage"
-          -e NODE_ENV=test backend npm test --
-          --coverage --coverage.reportsDirectory=/tmp/backend-coverage
+        run: |
+          docker compose run --rm --no-deps \
+            -e NODE_ENV=test \
+            -v "${GITHUB_WORKSPACE}/backend/coverage:/app/coverage" \
+            backend sh -ceu '
+              npm test -- --coverage --coverage.reportsDirectory=/app/coverage/reports
+              cp /app/coverage/reports/lcov.info /app/coverage/lcov.info
+            '
 
       - name: Upload backend coverage
         if: always()

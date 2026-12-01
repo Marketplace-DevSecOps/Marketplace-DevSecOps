@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { Config } from '../infrastructure/config.js';
+import { createAbuseLimiters, type QuotaLimits } from '../middlewares/quotas.js';
 import { createRequireAuth } from '../middlewares/requireAuth.js';
 import { createAssistantLimiters, createInFlightGuard } from '../modules/assistant/assistant.quota.js';
 import { createAssistantRouter, type AssistantOptions } from '../modules/assistant/assistant.routes.js';
@@ -30,21 +31,25 @@ export interface ApiDependencies {
   messaging: Messaging;
   /** Assistant overrides (tests only). */
   assistant?: AssistantOptions;
+  /** Limits of the abuse quotas (tests only); defaults to DEFAULT_QUOTA_LIMITS. */
+  quotas?: Partial<QuotaLimits>;
 }
 
 /** Router mounted at /api/v1. Feature modules register their routes here. */
-export function createApiRouter({ prisma, config, sessionEvents, messaging, assistant = {} }: ApiDependencies): Router {
+export function createApiRouter({ prisma, config, sessionEvents, messaging, assistant = {}, quotas = {} }: ApiDependencies): Router {
   const sessions = createSessionsService(createSessionsRepository(prisma), { events: sessionEvents });
   const tokens = createAccessTokenService(config);
   // One instance shared by every protected route (Phase 4+ modules reuse it).
   const requireAuth = createRequireAuth({ tokens, sessions });
+  // One store per app: registration, listings, conversations and public search.
+  const abuse = createAbuseLimiters(quotas);
   const router = Router();
   router.use(createHealthRouter());
-  router.use(createAuthRouter({ prisma, config, sessions, tokens }));
+  router.use(createAuthRouter({ prisma, config, sessions, tokens, registerLimiter: abuse.register }));
   router.use(createUsersRouter(prisma, requireAuth));
   router.use(createCategoriesRouter(prisma));
-  router.use(createProductsRouter(prisma, requireAuth));
-  router.use(createConversationsRouter(messaging.conversations, requireAuth));
+  router.use(createProductsRouter(prisma, requireAuth, abuse));
+  router.use(createConversationsRouter(messaging.conversations, requireAuth, abuse.conversationOpen));
   router.use(createMessagesRouter(messaging, requireAuth));
   // API-12. Throws ConfigError when ASSISTANT_MODE=provider has no registered adapter.
   const assistantService = createAssistantService({

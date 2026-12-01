@@ -8,6 +8,7 @@ import { getPrisma } from '../infrastructure/prisma.js';
 import { correlationId } from '../middlewares/correlationId.js';
 import { cors } from '../middlewares/cors.js';
 import { errorHandler, notFoundHandler } from '../middlewares/errors.js';
+import type { QuotaLimits } from '../middlewares/quotas.js';
 import type { AssistantOptions } from '../modules/assistant/assistant.routes.js';
 import { createSessionEvents, type SessionEvents } from '../modules/auth/session-events.js';
 import { createMessaging, type Messaging } from './messaging.js';
@@ -26,6 +27,8 @@ export interface AppOptions {
   messaging?: Messaging;
   /** Assistant provider, deadline, quotas and catalogue search overrides (used by tests only). */
   assistant?: AssistantOptions;
+  /** Limits of the registration, listing, conversation and search quotas (used by tests only). */
+  quotas?: Partial<QuotaLimits>;
 }
 
 /** Builds the Express application without listening, so tests can drive it with Supertest. */
@@ -37,6 +40,7 @@ export function createApp({
   sessionEvents = createSessionEvents({ logger }),
   messaging = createMessaging(prisma, { logger }),
   assistant,
+  quotas,
 }: AppOptions): Express {
   const app = express();
 
@@ -66,12 +70,19 @@ export function createApp({
   // 4. Body size limit (JSON only).
   app.use(express.json({ limit: config.BODY_LIMIT, strict: true }));
 
-  // 5. Rate limiting: route-level (login quotas in the auth router); global quotas in a later phase.
+  // 5. Rate limiting: route-level (login, registration, listing, conversation, search, messaging and assistant quotas).
   // 6. Authentication: route-level middleware added with the auth module.
   // 7. Validation (Zod) and authorization: route-level middleware per endpoint.
 
   // 8. Versioned API router.
-  const apiRouter = createApiRouter({ prisma, config, sessionEvents, messaging, ...(assistant ? { assistant } : {}) });
+  const apiRouter = createApiRouter({
+    prisma,
+    config,
+    sessionEvents,
+    messaging,
+    ...(assistant ? { assistant } : {}),
+    ...(quotas ? { quotas } : {}),
+  });
   extendApiRouter?.(apiRouter);
   app.use('/api/v1', apiRouter);
 

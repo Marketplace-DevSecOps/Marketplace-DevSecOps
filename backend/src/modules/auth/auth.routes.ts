@@ -1,5 +1,5 @@
 import cookieParser from 'cookie-parser';
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { Config } from '../../infrastructure/config.js';
 import { createLoginLimiters } from '../../middlewares/rateLimit.js';
@@ -18,6 +18,8 @@ export interface AuthRouterDependencies {
   config: Pick<Config, 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET'>;
   sessions: SessionsService;
   tokens: AccessTokenService;
+  /** Registration quota per IP (src/middlewares/quotas.ts), before validation. */
+  registerLimiter: RequestHandler;
 }
 
 /**
@@ -26,7 +28,7 @@ export interface AuthRouterDependencies {
  * Mobile routes (/auth/mobile/*) never parse or set cookies: the refresh token
  * only travels in the JSON body.
  */
-export function createAuthRouter({ prisma, config, sessions, tokens }: AuthRouterDependencies): Router {
+export function createAuthRouter({ prisma, config, sessions, tokens, registerLimiter }: AuthRouterDependencies): Router {
   const service = createAuthService(createAuthRepository(prisma), createPasswordHasher(), { sessions, tokens });
   const controller = createAuthController(service, createCsrfTokens(config.JWT_ACCESS_SECRET));
   // One set of limiters per router: both login variants share the same counters.
@@ -36,7 +38,7 @@ export function createAuthRouter({ prisma, config, sessions, tokens }: AuthRoute
   const cookies = cookieParser();
   const router = Router();
 
-  router.post('/auth/register', validate(registerSchemas), controller.register);
+  router.post('/auth/register', registerLimiter, validate(registerSchemas), controller.register);
 
   router.post('/auth/login', allowedOrigin, limiters.perIp, limiters.perAccountIp, validate(loginSchemas), controller.webLogin);
   router.post('/auth/refresh', allowedOrigin, cookies, controller.webRefresh);

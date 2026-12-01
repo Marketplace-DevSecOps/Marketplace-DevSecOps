@@ -52,6 +52,10 @@ paths:
         `role` (or any other unknown) field in the body is a `400 VALIDATION_ERROR`.
         The password is hashed with Argon2id and never returned. Two concurrent
         registrations of one email give one `201` and one `409`.
+
+        Quota: 20 requests per hour per IP, every request counted (invalid bodies
+        included, checked before validation); beyond that `429 RATE_LIMITED` with
+        `Retry-After`.
       x-api-ref: API-01
       x-status: implemented
       security: []
@@ -349,6 +353,9 @@ paths:
         transaction); a search that exceeds it answers `503 SERVICE_UNAVAILABLE`.
         Responses carry `Cache-Control: no-cache`, so a removed listing is never
         served from a cache.
+
+        Quota: 120 requests per minute per IP, every request counted (checked before
+        validation); beyond that `429 RATE_LIMITED` with `Retry-After`.
       x-api-ref: API-05
       x-status: implemented
       security: []
@@ -423,6 +430,10 @@ paths:
         every control character, the description allows only tab, LF and CR. `price`
         must be the canonical string with exactly two decimals (`"10"`, `"1.005"` and
         JSON numbers are refused, never rounded).
+
+        Quota: 20 creations per hour per user, every authenticated request counted
+        (checked after the session, before validation); beyond that
+        `429 RATE_LIMITED` with `Retry-After`.
       x-api-ref: API-07
       x-status: implemented
       security:
@@ -517,6 +528,10 @@ paths:
         re-read it from `/users/me/products` and retry. Of two concurrent edits at
         the same version, exactly one succeeds. A new `categoryId` that is unknown or
         inactive is a `400 VALIDATION_ERROR` on `body.categoryId`.
+
+        Quota: 60 updates per hour per user, every authenticated request counted
+        (404 and 409 included; checked after the session, before validation); beyond
+        that `429 RATE_LIMITED` with `Retry-After`.
       x-api-ref: API-08
       x-status: implemented
       security:
@@ -543,6 +558,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
     delete:
       tags: [products]
@@ -631,6 +647,10 @@ paths:
         calls return the same conversation with `200`. Concurrent first calls give
         one `201`, the others `200`, and a single row. `Cache-Control: no-store`.
         A transaction timeout answers `503 SERVICE_UNAVAILABLE`.
+
+        Quota: 60 requests per hour per user, re-opens and refused opens included
+        (checked after the session, before validation); beyond that
+        `429 RATE_LIMITED` with `Retry-After`.
       x-api-ref: API-09
       x-status: implemented
       security:
@@ -679,6 +699,7 @@ paths:
               schema: { $ref: '#/components/schemas/ErrorBody' }
         '404': { $ref: '#/components/responses/NotFound' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
     get:

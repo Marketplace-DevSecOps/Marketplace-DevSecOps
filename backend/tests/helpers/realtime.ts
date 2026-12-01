@@ -14,11 +14,12 @@ import { createMessaging, type Messaging } from '../../src/app/messaging.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { parseConfig, type Config } from '../../src/infrastructure/config.js';
 import { createLogger } from '../../src/infrastructure/logger.js';
+import type { QuotaLimits } from '../../src/middlewares/quotas.js';
 import { createSessionEvents, type SessionEvents } from '../../src/modules/auth/session-events.js';
 import type { MessageQuotaOptions } from '../../src/modules/messages/messages.quota.js';
 import type { SocketAck } from '../../src/modules/realtime/messaging.socket.js';
 import { createRealtime } from '../../src/modules/realtime/realtime.js';
-import { TEST_ENV } from './testApp.js';
+import { RELAXED_QUOTAS, TEST_ENV } from './testApp.js';
 
 export interface TestServerOptions {
   prisma: PrismaClient;
@@ -26,6 +27,8 @@ export interface TestServerOptions {
   captureLogs?: boolean;
   /** Quota limits and clock of the shared Messaging. */
   quota?: MessageQuotaOptions;
+  /** Abuse quota limits of the REST app; defaults to RELAXED_QUOTAS, `{}` gives the production limits. */
+  quotas?: Partial<QuotaLimits>;
 }
 
 export interface TestServer {
@@ -43,7 +46,12 @@ export interface TestServer {
 
 const openClients = new Set<Socket>();
 
-export async function startTestServer({ prisma, captureLogs = false, quota }: TestServerOptions): Promise<TestServer> {
+export async function startTestServer({
+  prisma,
+  captureLogs = false,
+  quota,
+  quotas = RELAXED_QUOTAS,
+}: TestServerOptions): Promise<TestServer> {
   const config = parseConfig({ ...TEST_ENV, ...(captureLogs ? { LOG_LEVEL: 'info' } : {}) });
   const lines: string[] = [];
   const stream = new Writable({
@@ -55,7 +63,7 @@ export async function startTestServer({ prisma, captureLogs = false, quota }: Te
   const logger = createLogger(config, stream);
   const sessionEvents = createSessionEvents({ logger });
   const messaging = createMessaging(prisma, { logger, ...(quota ? { quota } : {}) });
-  const app = createApp({ config, logger, prisma, sessionEvents, messaging });
+  const app = createApp({ config, logger, prisma, sessionEvents, messaging, quotas });
   const httpServer = createServer(app);
   const realtime = createRealtime(httpServer, { config, prisma, sessionEvents, messaging });
   await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));

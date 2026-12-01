@@ -5,6 +5,7 @@ import type { Messaging } from '../../src/app/messaging.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { parseConfig } from '../../src/infrastructure/config.js';
 import { createLogger } from '../../src/infrastructure/logger.js';
+import type { QuotaLimits } from '../../src/middlewares/quotas.js';
 import type { AssistantOptions } from '../../src/modules/assistant/assistant.routes.js';
 import type { SessionEvents } from '../../src/modules/auth/session-events.js';
 
@@ -20,6 +21,18 @@ export const TEST_ENV = {
   JWT_ACCESS_SECRET: 'test-only-access-secret-0123456789abcdef',
 } as const;
 
+/**
+ * Default limits of the abuse quotas in tests: high enough that suites written
+ * before Phase 7 keep their behaviour. Pass `quotas: {}` for production limits.
+ */
+export const RELAXED_QUOTAS: Readonly<QuotaLimits> = Object.freeze({
+  registerPerIp: 10_000,
+  productCreatesPerUser: 10_000,
+  productUpdatesPerUser: 10_000,
+  conversationOpensPerUser: 10_000,
+  productSearchesPerIp: 10_000,
+});
+
 export interface TestAppOptions {
   env?: Record<string, string>;
   extendApiRouter?: (router: Router) => void;
@@ -33,6 +46,8 @@ export interface TestAppOptions {
   messaging?: Messaging;
   /** Assistant overrides (provider, deadline, quotas, catalogue search). */
   assistant?: AssistantOptions;
+  /** Abuse quota limits; defaults to RELAXED_QUOTAS, `{}` gives the production limits. */
+  quotas?: Partial<QuotaLimits>;
 }
 
 export function buildTestApp({
@@ -43,6 +58,7 @@ export function buildTestApp({
   sessionEvents,
   messaging,
   assistant,
+  quotas = RELAXED_QUOTAS,
 }: TestAppOptions = {}) {
   const config = parseConfig({ ...TEST_ENV, ...(captureLogs ? { LOG_LEVEL: 'info' } : {}), ...env });
   const lines: string[] = [];
@@ -61,6 +77,7 @@ export function buildTestApp({
     ...(sessionEvents ? { sessionEvents } : {}),
     ...(messaging ? { messaging } : {}),
     ...(assistant ? { assistant } : {}),
+    quotas,
   });
   return { app, logger, logs: () => lines.join('') };
 }

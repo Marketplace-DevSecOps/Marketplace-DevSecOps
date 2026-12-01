@@ -423,13 +423,21 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
 - **Honour `options.signal` (R2) is a blocking review item** for the remote adapter: pass it to `fetch`. The
   base holds the user's in-flight slot until your call settles (at most 30 s after the response), so an adapter
   that ignores the signal blocks that user's next turns.
+- **Quotas (H1) and DAST:** `POST /auth/register` allows 20 requests per hour per IP and `GET /products` 120 per
+  minute per IP (in process memory). A ZAP/DAST run from one address will get `429 RATE_LIMITED` once past them:
+  restart the API between runs (counters reset) and treat those 429s as expected. Table: `docs/backend/api-conventions.md` (Quotas).
 
 ### For Hanane
 
 - **Links in `reply` (R3):** the server replaces scheme URLs, `www.` hosts and `javascript:`/`data:`/`vbscript:`/`file:`
   URIs with `[lien retiré]`. Bare domains (`example.com`) are left as text, so still never auto-link `reply`:
   render it as plain text.
+- **New 429s (H1):** `POST /auth/register` (20/hour/IP), `GET /products` (120/min/IP), `POST /products`
+  (20/hour/user), `PATCH /products/:id` (60/hour/user) and `POST /conversations` (60/hour/user) can answer
+  `429 RATE_LIMITED`. Read `Retry-After` (exposed through CORS) and show a neutral "try again later" message.
 
 ### For Anas
 
-- Nothing so far.
+- **New 429s (H1):** same routes and limits as for Hanane. The mobile app should handle `429 RATE_LIMITED` on
+  register, search, listing create/edit and conversation open like the message send 429: read `Retry-After`, no
+  automatic retry loop.

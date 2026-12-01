@@ -112,6 +112,31 @@ A conversation and its messages are private to its two participants (the buyer a
 - `reply` is plain text; clients must render it as text, never as HTML or Markdown with links.
 - Every response, errors included, is `Cache-Control: no-store`.
 
+## Quotas
+
+Every quota answers `429 RATE_LIMITED` with the neutral error body and a `Retry-After` header (seconds). The express-rate-limit quotas (all but messaging and the in-flight guard) also send the draft-8 `RateLimit` and `RateLimit-Policy` headers. The CORS middleware lists `Retry-After` in `Access-Control-Expose-Headers`, so the web client can read it. Limits are constants in the code, not environment variables.
+
+| Flow | Key | Limit | Window | What counts | Position in the chain |
+|---|---|---|---|---|---|
+| `POST /auth/login` + `POST /auth/mobile/login` (shared) | IP | 20 | 1 min | failed attempts only (status ≥ 400) | after the Origin check (web), before validation |
+| same | normalized email (hashed) + IP | 5 | 1 min | failed attempts only | after the per-IP quota, before validation |
+| `POST /auth/register` | IP | 20 | 1 hour | every request, invalid bodies included | before validation |
+| `GET /products` (public search) | IP | 120 | 1 min | every request, invalid queries included | before validation |
+| `POST /products` | session user | 20 | 1 hour | every authenticated request | after the session (`401` first), before validation |
+| `PATCH /products/:id` | session user | 60 | 1 hour | every authenticated request (404 and 409 included) | after the session, before validation |
+| `POST /conversations` | session user | 60 | 1 hour | every authenticated request, re-opens and refused opens included | after the session, before validation |
+| message send (REST and Socket.IO, shared) | session user | 30 | 1 min | accepted sends, replays included (a refused send does not count) | after the participant check (a third party gets 404) |
+| same | conversation | 40 | 1 min | sends accepted by the per-user budget (a send refused here still counts for the user) | after the per-user budget |
+| `POST /assistant/chat` | IP | 30 | 1 min | every request | before the session |
+| same | session user | 10 | 1 min | every authenticated request | after the session, before validation |
+| same | session user | 1 turn in flight | n/a | concurrent turns (`Retry-After: 1`) | after validation |
+
+Not throttled: `GET /products/:id`, `GET /categories`, `GET /users/me/products`, `DELETE /products/:id`, refresh and logout routes, `/health`.
+
+Code: `backend/src/middlewares/rateLimit.ts` (login), `backend/src/middlewares/quotas.ts` (registration, listings, conversations, search), `backend/src/modules/messages/messages.quota.ts`, `backend/src/modules/assistant/assistant.quota.ts`.
+
+Counters live in process memory (express-rate-limit `MemoryStore`, and an in-memory store for messaging) and reset when the process restarts. A deployment with several API instances needs a shared store: pass one (e.g. `rate-limit-redis`) through express-rate-limit's `store` option, and back the messaging quotas with the same shared store, otherwise each instance grants the full budget.
+
 ## DTOs
 
 A database row never goes directly into a response. Each resource has a mapper in `contracts/dto.ts` (`toProductDto`, `toPublicSellerDto`, `toCategoryDto`, …):

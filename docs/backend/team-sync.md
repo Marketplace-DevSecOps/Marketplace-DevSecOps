@@ -410,3 +410,24 @@ API-12 `POST /api/v1/assistant/chat` is implemented on `develop` in mock mode. C
 ### For Anas
 
 - Nothing, unless the mobile app adds the assistant (same contract as Hanane).
+
+## Phase 7 delivered (2026-12-01)
+
+Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/assistant-integration.md`.
+
+### For Abdelilah
+
+- **History is untrusted (R2):** `history` turns, including `role: 'assistant'`, are written by the client.
+  Your adapter must send them in the user channel (quoted as user-supplied text) and never map them to the
+  model's native assistant role.
+- **Honour `options.signal` (R2) is a blocking review item** for the remote adapter: pass it to `fetch`. The
+  base holds the user's in-flight slot until your call settles (at most 30 s after the response), so an adapter
+  that ignores the signal blocks that user's next turns.
+
+### For Hanane
+
+- Nothing so far.
+
+### For Anas
+
+- Nothing so far.

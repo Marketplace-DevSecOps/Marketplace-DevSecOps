@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import type { AssistantChatDto } from '../../contracts/dto.js';
 import { AppError } from '../../middlewares/errors.js';
 import { getValidated } from '../../middlewares/validate.js';
+import { trackProviderCall } from './assistant.quota.js';
 import { chatBody } from './assistant.schemas.js';
 import { AssistantTurnError, type AssistantService } from './assistant.service.js';
 
@@ -25,7 +26,15 @@ export function createAssistantController(service: AssistantService): AssistantC
       };
       res.on('close', onClose);
       try {
-        const result = await service.chat({ message: body.message, history: body.history ?? [] }, { signal: disconnect.signal });
+        const result = await service.chat(
+          { message: body.message, history: body.history ?? [] },
+          {
+            signal: disconnect.signal,
+            track: (call) => {
+              trackProviderCall(res, call);
+            },
+          },
+        );
         // Counts and lengths only: never the message, history, reply or product texts.
         req.log.info({ assistant: result.stats }, 'assistant turn');
         const dto: AssistantChatDto = {

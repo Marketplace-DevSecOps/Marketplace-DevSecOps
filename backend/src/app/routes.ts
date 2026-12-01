@@ -58,7 +58,9 @@ export function createApiRouter({ prisma, config, sessionEvents, messaging, assi
       requireAuth,
       service: assistantService,
       limiters: createAssistantLimiters(assistant.quota),
-      inFlight: createInFlightGuard(),
+      inFlight: createInFlightGuard({
+        ...(assistant.quota?.inFlightCeilingMs !== undefined ? { ceilingMs: assistant.quota.inFlightCeilingMs } : {}),
+      }),
     }),
   );
   return router;

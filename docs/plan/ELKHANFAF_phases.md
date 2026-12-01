@@ -124,7 +124,7 @@ Synchronisation équipe :
 
 - Correctifs revue Phase 6
   - [x] R1 Fabrique du fournisseur distant : seuls `NODE_ENV`, `ASSISTANT_MODE`, `ASSISTANT_TIMEOUT_MS` transmis (objet figé).
-  - [ ] R2 Créneau en cours conservé jusqu'à la fin des appels fournisseur (plafond 30 s) ; historique non fiable documenté.
+  - [x] R2 Créneau en cours conservé jusqu'à la fin des appels fournisseur (plafond 30 s) ; historique non fiable documenté.
   - [ ] R3 Liens neutralisés côté serveur dans `reply` (`[lien retiré]`).
 - [ ] Quotas sur inscription, annonces, conversations, messages (429 + `Retry-After`).
 - [ ] Revue Helmet/CORS/cookies/proxy.

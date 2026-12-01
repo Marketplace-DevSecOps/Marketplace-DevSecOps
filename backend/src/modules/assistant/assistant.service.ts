@@ -72,7 +72,15 @@ export interface AssistantChatInput {
 }
 
 export interface AssistantService {
-  chat(input: AssistantChatInput, ctx: { signal: AbortSignal }): Promise<AssistantTurnResult>;
+  /**
+   * `track` receives every raw provider call, so the caller can hold resources
+   * (the in-flight slot) until it settles even after the deadline. Tool calls
+   * are not tracked: they are bounded by the 3 s statement timeout.
+   */
+  chat(
+    input: AssistantChatInput,
+    ctx: { signal: AbortSignal; track?: (call: Promise<unknown>) => void },
+  ): Promise<AssistantTurnResult>;
 }
 
 export interface AssistantServiceDependencies {
@@ -186,7 +194,11 @@ export function createAssistantService({ provider, products, timeoutMs }: Assist
         stats.providerCalls += 1;
         let raw: unknown;
         try {
-          raw = await raceAbort(() => provider.complete(input, { signal, timeoutMs }), signal);
+          raw = await raceAbort(() => {
+            const call = provider.complete(input, { signal, timeoutMs });
+            ctx.track?.(call);
+            return call;
+          }, signal);
         } catch (err) {
           throw failureOf(err, signal, 'provider_error');
         }

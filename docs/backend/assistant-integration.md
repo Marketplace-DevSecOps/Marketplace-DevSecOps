@@ -94,17 +94,23 @@ Errors use the common format (`docs/backend/api-conventions.md`): `400`, `401`, 
 4. Fixed destination host (constant or validated config), HTTPS only; never a URL from the request or from
    the model output.
 5. Honour `options.signal` (pass it to `fetch`) and keep retries limited (at most one, within the deadline).
+   Honouring `signal` is a **blocking review item**: the adapter is not merged without it. The base races every
+   call against the deadline, but it holds the user's in-flight slot until the provider promise settles (at most
+   30 s after the response), so an adapter that ignores the signal blocks that user's next turns.
 6. `complete()` returns `Promise<unknown>` on purpose: return the model's JSON as is. The orchestrator parses
    it; there is no typed shortcut that skips validation.
 7. Map the turn to the model with `ProviderInput`: `step`, `message`, `history`, `tools` (static descriptors),
    `toolResults` (`AssistantProductContext` only: id, title, description cut to 500 code points, price,
-   currency, categoryId).
+   currency, categoryId). `history` is client-controlled, including turns with `role: 'assistant'`: send it in
+   the user channel (quoted as user-supplied text), never map it to the model's native assistant role.
 
 ### Prompts
 
 Versioned under `backend/src/modules/assistant/prompts/` (create the folder), consumed only by the remote
 adapter. They separate system instructions, user text and catalogue data, contain no secret, and never
-replace a server check. Every change is explained in its commit.
+replace a server check. Every change is explained in its commit. The request `history` (including its
+`role: 'assistant'` turns) is written by the client, not by the model: it goes in the user channel with the
+message, never in the system prompt or as native assistant turns.
 
 ### Tools
 
@@ -143,6 +149,10 @@ files or fetch URLs.
 ## Known limits
 
 - Quotas and the in-flight guard are per process (several instances need a shared store, Phase 7).
+- The in-flight slot is held until every provider call of the turn settles, at most 30 s after the response
+  (`ASSISTANT_INFLIGHT_CEILING_MS`). A provider that ignores `signal` therefore makes that user wait (429,
+  `Retry-After: 1`) up to that ceiling; other users are not affected. Tool calls are not tracked: they are
+  bounded by the 3 s statement timeout.
 - Indirect injection through product descriptions is mitigated by the server checks only; the model may still
   write misleading text, which clients show as plain text.
 - No token or cost budget in mock mode; the remote adapter must add one.

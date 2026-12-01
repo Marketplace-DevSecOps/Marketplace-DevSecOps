@@ -65,6 +65,9 @@ async function failingTurn(options: AssistantOptions) {
   const res = await chat(app, member, { message: 'lampe' });
   const elapsed = performance.now() - started;
   failing = false;
+  // A provider that never settles holds the slot until the in-flight ceiling (chat-inflight.test.ts).
+  const ceilingMs = options.quota?.inFlightCeilingMs;
+  if (ceilingMs !== undefined) await new Promise((resolve) => setTimeout(resolve, ceilingMs + 100));
   const next = await chat(app, member, { message: 'lampe' });
   expect(next.status).toBe(200);
   return { res, elapsed, logs };
@@ -74,7 +77,11 @@ const fault = (name: MockFault) => createMockAssistantProvider({ fault: name });
 
 describe('provider timeout', () => {
   it('answers 503 within 2 s with a 200 ms deadline and a provider that never settles', async () => {
-    const { res, elapsed, logs } = await failingTurn({ provider: fault('timeout'), timeoutMs: 200 });
+    const { res, elapsed, logs } = await failingTurn({
+      provider: fault('timeout'),
+      timeoutMs: 200,
+      quota: { ...NO_QUOTA, inFlightCeilingMs: 200 },
+    });
     expectNeutral503(res);
     expect(elapsed).toBeLessThan(2000);
     expect(logs()).toContain('"outcome":"timeout"');

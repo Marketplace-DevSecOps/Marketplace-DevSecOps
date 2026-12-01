@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { RequestHandler, Response } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { AppError } from '../../middlewares/errors.js';
 import { getAuth } from '../../middlewares/requireAuth.js';
@@ -12,6 +12,8 @@ export interface AssistantQuotaOptions {
   perUser?: number;
   perIp?: number;
   windowMs?: number;
+  /** In-flight slot ceiling after the response (tests); defaults to ASSISTANT_INFLIGHT_CEILING_MS. */
+  inFlightCeilingMs?: number;
 }
 
 export interface AssistantLimiters {
@@ -58,11 +60,54 @@ export function createAssistantLimiters({
 }
 
 /**
- * One turn at a time per user: a second concurrent request is 429 with
- * `Retry-After: 1`. The slot is released when the response ends or the
- * connection closes, whatever the outcome.
+ * Longest time a user's in-flight slot stays held after the response, waiting
+ * for provider calls that ignore the abort signal to settle.
  */
-export function createInFlightGuard(): RequestHandler {
+export const ASSISTANT_INFLIGHT_CEILING_MS = 30_000;
+
+/** Provider calls started for each guarded request (see trackProviderCall). */
+const providerCalls = new WeakMap<Response, Promise<unknown>[]>();
+
+/**
+ * Records a provider call of the request's turn, so the in-flight slot is only
+ * released once it settles. No-op when the request is not behind the guard.
+ */
+export function trackProviderCall(res: Response, call: Promise<unknown>): void {
+  providerCalls.get(res)?.push(call);
+}
+
+/** Resolves when every tracked call has settled (calls added meanwhile included) or after `ceilingMs`. */
+function settledOrCeiling(calls: Promise<unknown>[], ceilingMs: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ceilingMs);
+    timer.unref();
+    const waitAll = async () => {
+      let seen = -1;
+      while (seen !== calls.length) {
+        seen = calls.length;
+        await Promise.allSettled(calls);
+      }
+    };
+    void waitAll().then(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
+export interface InFlightGuardOptions {
+  /** Defaults to ASSISTANT_INFLIGHT_CEILING_MS. */
+  ceilingMs?: number;
+}
+
+/**
+ * One turn at a time per user: a second concurrent request is 429 with
+ * `Retry-After: 1`. When the response ends or the connection closes, whatever
+ * the outcome, the slot is released once every tracked provider call has
+ * settled, or at most `ceilingMs` later: a provider that ignores the signal
+ * cannot let one user run several calls at once.
+ */
+export function createInFlightGuard({ ceilingMs = ASSISTANT_INFLIGHT_CEILING_MS }: InFlightGuardOptions = {}): RequestHandler {
   const running = new Set<string>();
   return (req, res, next) => {
     const { userId } = getAuth(req);
@@ -72,11 +117,16 @@ export function createInFlightGuard(): RequestHandler {
       return;
     }
     running.add(userId);
+    const calls: Promise<unknown>[] = [];
+    providerCalls.set(res, calls);
     let released = false;
     const release = () => {
       if (released) return;
       released = true;
-      running.delete(userId);
+      void settledOrCeiling(calls, ceilingMs).then(() => {
+        providerCalls.delete(res);
+        running.delete(userId);
+      });
     };
     res.once('finish', release);
     res.once('close', release);

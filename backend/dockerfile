@@ -12,7 +12,9 @@ RUN npm install --global --ignore-scripts npm@11.21.3 \
 # Copy dependencies and Prisma configuration
 COPY package.json package-lock.json ./
 COPY prisma.config.ts ./
-COPY prisma/ ./prisma/
+COPY prisma/schema.prisma ./prisma/schema.prisma
+COPY prisma/migrations/migration_lock.toml ./prisma/migrations/migration_lock.toml
+COPY prisma/migrations/20261124171536_init/migration.sql ./prisma/migrations/20261124171536_init/migration.sql
 
 # Install dependencies without executing lifecycle scripts
 RUN npm ci --ignore-scripts

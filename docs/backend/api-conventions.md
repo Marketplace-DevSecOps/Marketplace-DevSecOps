@@ -137,6 +137,37 @@ Code: `backend/src/middlewares/rateLimit.ts` (login), `backend/src/middlewares/q
 
 Counters live in process memory (express-rate-limit `MemoryStore`, and an in-memory store for messaging) and reset when the process restarts. A deployment with several API instances needs a shared store: pass one (e.g. `rate-limit-redis`) through express-rate-limit's `store` option, and back the messaging quotas with the same shared store, otherwise each instance grants the full budget.
 
+## HTTP security headers and proxy
+
+Code: `backend/src/app/createApp.ts` (Helmet), `backend/src/middlewares/cors.ts`, `backend/src/infrastructure/config.ts`. Tests: `backend/tests/security/{headers,startup-config,cookies,trust-proxy,cors}.test.ts`.
+
+Every response (success, 4xx and 5xx alike) carries:
+
+| Header | Value | Why |
+|---|---|---|
+| `Content-Security-Policy` | `default-src 'none';frame-ancestors 'none';base-uri 'none';form-action 'none'` | the API only returns JSON: nothing may load, frame it, change the base URL or submit a form |
+| `X-Frame-Options` | `DENY` | legacy anti-framing, same intent as `frame-ancestors 'none'` |
+| `X-Content-Type-Options` | `nosniff` | browsers keep the declared JSON type |
+| `Referrer-Policy` | `no-referrer` | no URL leaks to third parties |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | **only when `NODE_ENV=production`**, where the API is served behind TLS; never in development or test (it would pin `localhost` to HTTPS). No `preload`. |
+
+Other Helmet defaults are kept (`Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy: same-origin`, `X-DNS-Prefetch-Control`, …). CORP does not block the allowlisted web client: CORS responses are readable cross-origin. `X-Powered-By` is removed.
+
+CORS:
+
+- `CORS_ORIGINS` is a comma-separated list of exact `http(s)` origins. `*`, wildcard hosts (`https://*.example.com`), `null` and entries with a path (`https://app.example.com/`) are refused at startup in every environment: the server prints `CORS_ORIGINS …` on stderr, without the value, and exits with code 1.
+- A request without `Origin` (native app, curl) gets no CORS headers. An allowlisted `Origin` is echoed with `Access-Control-Allow-Credentials: true`; any other `Origin`, `null` included, is `403 CORS_FORBIDDEN`.
+- Exposed headers: `X-Request-Id`, `Retry-After`. `Vary: Origin` on every response.
+
+Cookies (web session only, `backend/src/modules/auth/cookies.ts`): `mp_refresh` is `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`; `mp_csrf` is `Secure; SameSite=Strict; Path=/` and not `HttpOnly` (the SPA echoes it in `X-CSRF-Token`). The attributes are the same in every environment, clearing uses the same attributes, and no other route (register, mobile routes, errors) sets a cookie.
+
+Trust proxy (`TRUST_PROXY`, passed to Express `trust proxy`):
+
+- `false` (default, direct exposure): `req.ip` is the socket address and `X-Forwarded-For` is ignored, so a client cannot pick its per-IP quota key.
+- A hop count `n`: `req.ip` is the `n`-th address from the right of `X-Forwarded-For`, i.e. the one added by the trusted proxy; entries a client writes before it are ignored. Use the number of proxies you run (usually `1`).
+- A list of addresses/subnets: only those peers are trusted.
+- In production `true`, more than 3 hops and subnets broader than `/8` (IPv4) or `/16` (IPv6) are refused at startup.
+
 ## DTOs
 
 A database row never goes directly into a response. Each resource has a mapper in `contracts/dto.ts` (`toProductDto`, `toPublicSellerDto`, `toCategoryDto`, …):

@@ -426,6 +426,11 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
 - **Quotas (H1) and DAST:** `POST /auth/register` allows 20 requests per hour per IP and `GET /products` 120 per
   minute per IP (in process memory). A ZAP/DAST run from one address will get `429 RATE_LIMITED` once past them:
   restart the API between runs (counters reset) and treat those 429s as expected. Table: `docs/backend/api-conventions.md` (Quotas).
+- **Headers (H3):** a ZAP baseline should now see the JSON-API CSP`
+  `default-src 'none';frame-ancestors 'none';base-uri 'none';form-action 'none'`, `X-Frame-Options: DENY` and`
+  `Referrer-Policy: no-referrer` on every response. HSTS is sent only with `NODE_ENV=production` (the compose`
+  `backend` service and CI run in development/test, so a missing HSTS there is expected). `CORS_ORIGINS` with `*`, a
+  wildcard host, `null` or a path makes the API exit with code 1 at startup.
 
 ### For Hanane
 

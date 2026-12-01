@@ -63,8 +63,25 @@ export function createApp({
     }),
   );
 
-  // 3. Security headers and CORS allowlist.
-  app.use(helmet());
+  // 3. Security headers and CORS allowlist. JSON API: the CSP allows nothing to
+  // load, frame or submit; HSTS only in production (served behind TLS there).
+  // Other Helmet defaults are kept (nosniff, CORP same-origin, …).
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          defaultSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          baseUri: ["'none'"],
+          formAction: ["'none'"],
+        },
+      },
+      xFrameOptions: { action: 'deny' },
+      strictTransportSecurity: config.NODE_ENV === 'production' ? { maxAge: 31_536_000, includeSubDomains: true } : false,
+      referrerPolicy: { policy: 'no-referrer' },
+    }),
+  );
   app.use(cors(config.CORS_ORIGINS));
 
   // 4. Body size limit (JSON only).

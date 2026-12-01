@@ -127,7 +127,7 @@ Synchronisation équipe :
   - [x] R2 Créneau en cours conservé jusqu'à la fin des appels fournisseur (plafond 30 s) ; historique non fiable documenté.
   - [x] R3 Liens neutralisés côté serveur dans `reply` (`[lien retiré]`).
 - [x] Quotas sur inscription, annonces, conversations, messages (429 + `Retry-After`).
-- [ ] Revue Helmet/CORS/cookies/proxy.
+- [x] Revue Helmet/CORS/cookies/proxy.
 - [x] Inventaire des routes exposées vs OpenAPI et événements Socket.IO (test automatique).
 - [ ] Tests de résilience : DB indisponible, erreur en cours de transaction (rollback), arrêt propre.
 - [ ] Test d'expurgation des logs (aucun mot de passe, token, cookie, corps de message).

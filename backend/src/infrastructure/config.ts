@@ -23,6 +23,8 @@ function parseOrigin(value: string): string | null {
   try {
     const url = new URL(value);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    // WHATWG URL accepts `*` in a host (`https://*.example.com`); a wildcard is never an origin.
+    if (url.host.includes('*')) return null;
     // An origin has no path, query or fragment: the serialized origin must match exactly.
     return url.origin === value ? url.origin : null;
   } catch {

@@ -47,7 +47,19 @@ jobs:
         run: docker compose run --rm --no-deps -e NODE_ENV=test backend npm run typecheck
 
       - name: Run backend tests
-        run: docker compose run --rm --no-deps -e NODE_ENV=test backend npm test
+        run: >-
+          docker compose run --rm --no-deps
+          -v "${GITHUB_WORKSPACE}/backend/coverage:/app/coverage"
+          -e NODE_ENV=test backend npm test -- --coverage
+
+      - name: Upload backend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Trivy backend image scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -117,7 +129,16 @@ jobs:
         run: npm run typecheck
 
       - name: Run mobile tests
-        run: npm test -- --watch=false
+        run: npm test -- --watch=false --coverage
+
+      - name: Upload mobile coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-coverage
+          path: mobile/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Build mobile Web bundle
         run: npm run export:web
@@ -165,6 +186,20 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Download coverage reports
+        if: steps.sonar.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage
+
+      - name: Download mobile coverage
+        if: steps.sonar.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: mobile-coverage
+          path: mobile/coverage
 
       - name: SonarQube analysis and quality gate
         if: steps.sonar.outputs.enabled == 'true'

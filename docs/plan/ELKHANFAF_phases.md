@@ -120,13 +120,19 @@ Synchronisation équipe :
   - [x] sécurité : injection, outils, références, journaux ;
   - [x] résilience : délai, panne, sortie malformée, base indisponible.
 
-## Phase 7 — Durcissement transversal `[ ]`
+## Phase 7 — Durcissement transversal `[~]`
 
+- Correctifs revue Phase 6
+  - [x] R1 Fabrique du fournisseur distant : seuls `NODE_ENV`, `ASSISTANT_MODE`, `ASSISTANT_TIMEOUT_MS` transmis (objet figé).
+  - [ ] R2 Créneau en cours conservé jusqu'à la fin des appels fournisseur (plafond 30 s) ; historique non fiable documenté.
+  - [ ] R3 Liens neutralisés côté serveur dans `reply` (`[lien retiré]`).
 - [ ] Quotas sur inscription, annonces, conversations, messages (429 + `Retry-After`).
-- [ ] Revue Helmet/CORS/cookies/proxy ; inventaire des routes exposées vs OpenAPI (test automatique).
+- [ ] Revue Helmet/CORS/cookies/proxy.
+- [ ] Inventaire des routes exposées vs OpenAPI et événements Socket.IO (test automatique).
 - [ ] Tests de résilience : DB indisponible, erreur en cours de transaction (rollback), arrêt propre.
 - [ ] Test d'expurgation des logs (aucun mot de passe, token, cookie, corps de message).
 - [ ] Matrice sécurité visiteur/A/B/C/admin sur toutes les routes à identifiant.
+- [ ] Rôle PostgreSQL applicatif à moindre privilège branché et testé ; URL de migration séparée.
 - [ ] Exécuter `npm audit`, Semgrep, Gitleaks localement ; corriger, ajouter tests, consigner dans un registre.
 
 ## Phase 8 — Documentation et preuves de clôture `[ ]`

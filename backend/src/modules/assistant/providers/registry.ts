@@ -2,8 +2,24 @@ import { ConfigError, type Config } from '../../../infrastructure/config.js';
 import { createMockAssistantProvider } from './mock-provider.js';
 import type { AssistantProvider } from './provider.js';
 
-/** Builds the remote provider adapter from the configuration (reads its own env, e.g. an API key). */
-export type RemoteProviderFactory = (config: Config) => AssistantProvider;
+/** The only configuration keys a remote provider adapter receives. */
+export type AssistantProviderConfig = Readonly<Pick<Config, 'NODE_ENV' | 'ASSISTANT_MODE' | 'ASSISTANT_TIMEOUT_MS'>>;
+
+/**
+ * Copies the assistant settings into a new frozen object, so the adapter never
+ * sees secrets such as JWT_ACCESS_SECRET or DATABASE_URL (a type-level Pick
+ * alone would not strip them at runtime).
+ */
+export function assistantProviderConfig(config: Config): AssistantProviderConfig {
+  return Object.freeze({
+    NODE_ENV: config.NODE_ENV,
+    ASSISTANT_MODE: config.ASSISTANT_MODE,
+    ASSISTANT_TIMEOUT_MS: config.ASSISTANT_TIMEOUT_MS,
+  });
+}
+
+/** Builds the remote provider adapter from the assistant settings (reads its own API key from process.env). */
+export type RemoteProviderFactory = (config: AssistantProviderConfig) => AssistantProvider;
 
 /**
  * Abdelilah registers his remote adapter here (see docs/backend/assistant-integration.md).
@@ -31,7 +47,7 @@ export function resolveAssistantProvider(
   if (remoteFactory === null) {
     throw new ConfigError(['ASSISTANT_MODE=provider requires a registered remote provider adapter (none in this build); use mock']);
   }
-  const provider = remoteFactory(config);
+  const provider = remoteFactory(assistantProviderConfig(config));
   if (provider.mode !== 'provider') {
     throw new ConfigError(['ASSISTANT_MODE=provider requires an adapter whose mode is provider']);
   }

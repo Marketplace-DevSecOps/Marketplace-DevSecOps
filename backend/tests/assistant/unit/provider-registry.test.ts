@@ -23,6 +23,25 @@ describe('resolveAssistantProvider', () => {
     expect(resolveAssistantProvider(config, undefined, () => remote)).toBe(remote);
   });
 
+  it('passes the remote factory only a frozen copy of the assistant settings', () => {
+    const config = parseConfig({ ...TEST_ENV, ASSISTANT_MODE: 'provider' });
+    let received: unknown;
+    resolveAssistantProvider(config, undefined, (arg) => {
+      received = arg;
+      return remote;
+    });
+    expect(Object.keys(received as object).sort()).toEqual(['ASSISTANT_MODE', 'ASSISTANT_TIMEOUT_MS', 'NODE_ENV']);
+    expect(received).toEqual({
+      NODE_ENV: config.NODE_ENV,
+      ASSISTANT_MODE: 'provider',
+      ASSISTANT_TIMEOUT_MS: config.ASSISTANT_TIMEOUT_MS,
+    });
+    const serialized = JSON.stringify(received);
+    expect(serialized).not.toContain(config.JWT_ACCESS_SECRET);
+    expect(serialized).not.toContain(config.DATABASE_URL);
+    expect(Object.isFrozen(received)).toBe(true);
+  });
+
   it('refuses a remote adapter that claims to be the mock', () => {
     const config = parseConfig({ ...TEST_ENV, ASSISTANT_MODE: 'provider' });
     expect(() => resolveAssistantProvider(config, undefined, () => createMockAssistantProvider())).toThrow(ConfigError);

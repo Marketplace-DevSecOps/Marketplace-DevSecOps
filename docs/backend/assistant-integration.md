@@ -37,7 +37,7 @@ There is no open loop: at most two provider calls and two tool executions per tu
 | `assistant.quota.ts` | Per-IP and per-user limiters (express-rate-limit, like login), in-flight guard |
 | `providers/provider.ts` | `AssistantProvider` interface, `ProviderInput`, `providerProposalSchema` |
 | `providers/mock-provider.ts` | Deterministic mock and its fault modes (tests only) |
-| `providers/registry.ts` | `resolveAssistantProvider`, `REMOTE_PROVIDER_FACTORY` (Abdelilah's registration point) |
+| `providers/registry.ts` | `resolveAssistantProvider`, `assistantProviderConfig`, `REMOTE_PROVIDER_FACTORY` (Abdelilah's registration point) |
 | `tools/catalogue.ts` | `searchProducts` descriptor, strict argument schema, refusal policy, product context |
 | `backend/tests/assistant/{unit,integration,security}/` | Tests |
 
@@ -83,10 +83,12 @@ Errors use the common format (`docs/backend/api-conventions.md`): `400`, `401`, 
 ### Registering a remote provider adapter
 
 1. Create `backend/src/modules/assistant/providers/<name>-provider.ts` exporting a factory
-   `(config: Config) => AssistantProvider` whose `mode` is `'provider'`.
+   `(config: AssistantProviderConfig) => AssistantProvider` whose `mode` is `'provider'`. The factory
+   receives a new frozen object holding only `NODE_ENV`, `ASSISTANT_MODE` and `ASSISTANT_TIMEOUT_MS`
+   (`assistantProviderConfig(config)`); secrets such as `JWT_ACCESS_SECRET` or `DATABASE_URL` never reach it.
 2. In `providers/registry.ts`, set `REMOTE_PROVIDER_FACTORY` to that factory. Until then
    `ASSISTANT_MODE=provider` is refused at startup (`ConfigError`, exit 1).
-3. The adapter reads its API key from the environment inside the factory only (add the variable to the
+3. The adapter reads its API key from `process.env` inside the factory only (add the variable to the
    config schema without a default, never to `.env.example` with a real value, never in logs). The key never
    reaches the client, the Web app or CI logs.
 4. Fixed destination host (constant or validated config), HTTPS only; never a URL from the request or from

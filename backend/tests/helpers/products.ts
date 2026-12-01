@@ -9,7 +9,9 @@ export const UNKNOWN_ID = '7d0f2b4e-0c5a-4f7e-9b1d-2a3c4d5e6f70';
 /** Exact keys of the public ProductDto. */
 export const PRODUCT_DTO_KEYS = ['categoryId', 'createdAt', 'currency', 'description', 'id', 'price', 'seller', 'title', 'updatedAt'];
 /** Exact keys of the owner OwnProductDto. */
-export const OWN_PRODUCT_DTO_KEYS = [...PRODUCT_DTO_KEYS, 'status', 'version'].sort();
+export const OWN_PRODUCT_DTO_KEYS = [...PRODUCT_DTO_KEYS, 'status', 'version'].sort((left, right) =>
+  left.localeCompare(right, 'en'),
+);
 
 export interface Member {
   user: RegisteredUser & { password: string };

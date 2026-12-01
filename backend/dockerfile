@@ -17,8 +17,12 @@ COPY prisma/ ./prisma/
 # Install dependencies without executing lifecycle scripts
 RUN npm ci --ignore-scripts
 
-# Copy application source code
-COPY . .
+# Copy only the files needed to build and run the backend. Keep the Docker
+# build context from implicitly adding unrelated or sensitive files.
+COPY src ./src
+COPY tests ./tests
+COPY scripts ./scripts
+COPY tsconfig.json tsconfig.build.json vitest.config.ts vitest.realtime.config.ts eslint.config.js ./
 
 # Generate Prisma client
 RUN npm run prisma:generate

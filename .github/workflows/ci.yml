@@ -50,7 +50,7 @@ jobs:
         run: docker compose run --rm --no-deps -e NODE_ENV=test backend npm test
 
       - name: Trivy backend image scan
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: marketplace-backend:latest
           format: table
@@ -168,7 +168,7 @@ jobs:
 
       - name: SonarQube analysis and quality gate
         if: steps.sonar.outputs.enabled == 'true'
-        uses: SonarSource/sonarqube-scan-action@v8.3.0
+        uses: SonarSource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9 # v8.3.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}

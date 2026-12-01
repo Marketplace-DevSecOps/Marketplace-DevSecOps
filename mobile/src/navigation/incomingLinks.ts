@@ -8,20 +8,28 @@ export function resolveIncomingLink(input: unknown, options: { metroBase?: strin
     if (typeof input !== 'string' || input.length > 2048 || /[\\\s\u0000-\u001f\u007f#]/.test(input)) return INVALID_LINK;
     let internal = input;
     if (!input.startsWith('/')) {
-      const raw = input.match(/^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)([^?#]*)(\?[^#]*)?$/);
-      if (!raw) return INVALID_LINK;
+      const schemeEnd = input.indexOf('://');
+      if (schemeEnd < 1) return INVALID_LINK;
+      const scheme = input.slice(0, schemeEnd);
+      if (!/^[a-z][a-z0-9+.-]*$/.test(scheme)) return INVALID_LINK;
+      // Split the raw URL without backtracking or URL pathname normalization.
+      const remainder = input.slice(schemeEnd + 3);
+      const queryStart = remainder.indexOf('?');
+      const query = queryStart < 0 ? '' : remainder.slice(queryStart);
+      const target = queryStart < 0 ? remainder : remainder.slice(0, queryStart);
+      const pathStart = target.indexOf('/');
+      const authority = pathStart < 0 ? target : target.slice(0, pathStart);
+      const path = pathStart < 0 ? '' : target.slice(pathStart);
       const url = new URL(input);
       if (url.username || url.password) return INVALID_LINK;
-      const query = raw[4] ?? '';
-      if (raw[1] === APP_SCHEME) {
+      if (scheme === APP_SCHEME) {
         if (url.port) return INVALID_LINK;
-        internal = (raw[2] ? '/' + raw[2] : '') + raw[3] + query;
+        internal = (authority ? '/' + authority : '') + path + query;
         if (!internal || internal.startsWith('?')) internal = '/' + internal;
       } else {
         if (!options.metroBase) return INVALID_LINK;
         const metro = new URL(options.metroBase);
         if (!['exp:', 'exps:'].includes(url.protocol) || url.protocol !== metro.protocol || url.host !== metro.host) return INVALID_LINK;
-        const path = raw[3] ?? '';
         if (path === '' || path === '/') internal = '/' + query;
         else if (path.startsWith('/--/')) internal = path.slice(3) + query;
         else return INVALID_LINK;

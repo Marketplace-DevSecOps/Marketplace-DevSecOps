@@ -55,10 +55,10 @@ jobs:
         run: |
           docker compose run --rm --no-deps \
             -e NODE_ENV=test \
-            -v "${GITHUB_WORKSPACE}/backend/coverage:/app/coverage" \
+            -v "${GITHUB_WORKSPACE}/backend/coverage:/app/coverage-export" \
             backend sh -ceu '
-              npm test -- --coverage --coverage.reportsDirectory=/app/coverage/reports
-              cp /app/coverage/reports/lcov.info /app/coverage/lcov.info
+              npm test -- --coverage --coverage.reporter=lcov --coverage.reportsDirectory=/app/coverage
+              cp /app/coverage/lcov.info /app/coverage-export/lcov.info
             '
 
       - name: Upload backend coverage

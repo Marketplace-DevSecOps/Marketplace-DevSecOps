@@ -117,7 +117,7 @@ On (re)connection, the client joins its rooms; the join ack returns `lastMessage
 
 ## Shutdown
 
-On `SIGTERM` or `SIGINT`, `server.ts` calls `realtime.close()`: the periodic check stops, the message-event and revocation subscriptions are removed, every socket is disconnected and the HTTP server is closed. Idle HTTP connections are closed at once; after 10 seconds the remaining connections are closed and the process exits with code 1.
+On `SIGTERM` or `SIGINT`, the handlers installed by `backend/src/app/lifecycle.ts` (used by `server.ts`) call `realtime.close()`: the periodic check stops, the message-event and revocation subscriptions are removed, every socket is disconnected and the HTTP server is closed, so new connections are refused while in-flight requests finish. Idle HTTP connections are closed at once. Prisma is disconnected last, once the HTTP server is closed, and the process exits with code 0. A second signal is ignored. After 10 seconds the remaining connections are closed and the process exits with code 1. Proved by `backend/tests/integration/shutdown.test.ts`.
 
 ## Logging
 

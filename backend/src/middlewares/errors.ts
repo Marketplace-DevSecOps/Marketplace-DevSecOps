@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { ERROR_CATALOGUE, type ErrorBody, type ErrorCode, type FieldIssue } from '../contracts/errors.js';
+import { databaseErrorCode, isDatabaseUnavailable } from '../infrastructure/prismaErrors.js';
 
 export type { ErrorBody, ErrorCode, FieldIssue } from '../contracts/errors.js';
 
@@ -79,9 +80,13 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   }
 
   const known = toAppError(err);
-  const appError = known ?? new AppError('INTERNAL_ERROR');
+  const unavailable = known === null && isDatabaseUnavailable(err);
+  const appError = known ?? new AppError(unavailable ? 'SERVICE_UNAVAILABLE' : 'INTERNAL_ERROR');
 
-  if (known === null) {
+  if (unavailable) {
+    // Only the code: driver messages carry host names and ports.
+    req.log.error({ dependency: 'database', code: databaseErrorCode(err) }, 'dependency.unavailable');
+  } else if (known === null) {
     req.log.error({ err }, 'unhandled error');
   }
 

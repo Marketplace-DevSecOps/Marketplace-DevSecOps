@@ -41,10 +41,19 @@ Code raises errors with `new AppError(code, { message?, details? })`. The HTTP s
 | `NOT_FOUND` | 404 | Unknown route; resource that does not exist, is removed, or is private to another user. |
 | `CONFLICT` | 409 | Duplicate (e.g. email), stale `version` on update, `clientMessageId` reused with different content. |
 | `PAYLOAD_TOO_LARGE` | 413 | Body above the 64 KiB limit. |
-| `UNSUPPORTED_MEDIA_TYPE` | 415 | Unsupported body encoding or charset. |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | A body sent without `Content-Type: application/json` (`text/plain`, form data, none), or an unsupported body encoding or charset. |
 | `RATE_LIMITED` | 429 | Quota exceeded; the response includes `Retry-After`. |
 | `INTERNAL_ERROR` | 500 | Unexpected failure. |
 | `SERVICE_UNAVAILABLE` | 503 | A dependency (database, assistant provider) is down or timed out; also malformed assistant provider output (API-12). |
+
+### Database outage and request bodies
+
+Code: `backend/src/infrastructure/prismaErrors.ts` (`isDatabaseUnavailable`), `backend/src/middlewares/{errors,requireJsonBody}.ts`. Tests: `backend/tests/integration/{db-unavailable,transaction-rollback,shutdown}.test.ts`, `backend/tests/security/write-routes-bodies.test.ts`.
+
+- **Database unreachable or connection lost** → `503 SERVICE_UNAVAILABLE` on every data route, with the neutral body only (no host, port, driver message or stack). Recognised: Prisma initialization errors, Prisma codes `P1001`, `P1002`, `P1008`, `P1017`, `P2024`, network errno codes (`ECONNREFUSED`, `ECONNRESET`, `ETIMEDOUT`, `ENOTFOUND`, `EAI_AGAIN`) and SQLSTATE class `08`, `57P01`, `57P03`. The server logs `dependency.unavailable` with `{ dependency: 'database', code }` only, never the error itself. Opening a pool connection times out after 5 s (`connectionTimeoutMillis`), so a black-holed database fails instead of hanging. `GET /health` is a liveness probe: it does not query the database and keeps answering `200 { "status": "ok" }`.
+- **Failure inside a transaction** (message send, conversation open) → `500 INTERNAL_ERROR`; the whole transaction is rolled back: no partial row, `lastMessageSeq` unchanged, the next message gets the next `seq` without a gap.
+- **JSON-only bodies**: a request that carries a body (`Content-Length` > 0 or `Transfer-Encoding`) must declare `Content-Type: application/json` (a `charset` parameter is fine), otherwise `415 UNSUPPORTED_MEDIA_TYPE` before the body is read. This also refuses the `text/plain` and form bodies a cross-site form can send without a CORS preflight. Broken JSON is `400 MALFORMED_JSON`. Bodyless requests (Web refresh/logout, `GET`, `DELETE` without body) are not affected.
+- **Shutdown** (`SIGTERM`/`SIGINT`, `backend/src/app/lifecycle.ts`): new connections are refused, Socket.IO clients are disconnected, in-flight requests finish, then Prisma is disconnected and the process exits with code 0 (1 after the 10 s timeout or on error).
 
 ## Private resources: 404, not 403
 

@@ -129,7 +129,7 @@ Synchronisation équipe :
 - [x] Quotas sur inscription, annonces, conversations, messages (429 + `Retry-After`).
 - [x] Revue Helmet/CORS/cookies/proxy.
 - [x] Inventaire des routes exposées vs OpenAPI et événements Socket.IO (test automatique).
-- [ ] Tests de résilience : DB indisponible, erreur en cours de transaction (rollback), arrêt propre.
+- [x] Tests de résilience : DB indisponible, erreur en cours de transaction (rollback), arrêt propre.
 - [ ] Test d'expurgation des logs (aucun mot de passe, token, cookie, corps de message).
 - [ ] Matrice sécurité visiteur/A/B/C/admin sur toutes les routes à identifiant.
 - [ ] Rôle PostgreSQL applicatif à moindre privilège branché et testé ; URL de migration séparée.

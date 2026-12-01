@@ -76,9 +76,11 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '409': { $ref: '#/components/responses/Conflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/login:
     post:
       tags: [auth]
@@ -113,9 +115,11 @@ paths:
         '401': { $ref: '#/components/responses/InvalidCredentials' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/mobile/login:
     post:
       tags: [auth]
@@ -146,9 +150,11 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/InvalidCredentials' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/refresh:
     post:
       tags: [auth]
@@ -177,12 +183,15 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AccessToken' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/RefreshConflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/logout:
     post:
       tags: [auth]
@@ -207,10 +216,13 @@ paths:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
             Set-Cookie: { $ref: '#/components/headers/Set-Session-Cookies' }
             Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/mobile/refresh:
     post:
       tags: [auth]
@@ -241,9 +253,11 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { $ref: '#/components/responses/RefreshConflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/mobile/logout:
     post:
       tags: [auth]
@@ -268,9 +282,11 @@ paths:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
             Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /users/me:
     get:
       tags: [users]
@@ -294,6 +310,7 @@ paths:
               schema: { $ref: '#/components/schemas/CurrentUser' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     patch:
       tags: [users]
       operationId: updateCurrentUser
@@ -323,8 +340,10 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /products:
     get:
       tags: [products]
@@ -478,9 +497,11 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /products/{id}:
     parameters:
       - { $ref: '#/components/parameters/IdPath' }
@@ -510,6 +531,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     patch:
       tags: [products]
       operationId: updateProduct
@@ -558,8 +580,10 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     delete:
       tags: [products]
       operationId: removeProduct
@@ -588,8 +612,10 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /users/me/products:
     get:
       tags: [products]
@@ -624,6 +650,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /conversations:
     post:
       tags: [conversations]
@@ -699,6 +726,7 @@ paths:
               schema: { $ref: '#/components/schemas/ErrorBody' }
         '404': { $ref: '#/components/responses/NotFound' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
@@ -737,6 +765,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /conversations/{id}/messages:
     parameters:
       - { $ref: '#/components/parameters/IdPath' }
@@ -785,6 +814,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     post:
       tags: [conversations]
       operationId: sendMessage
@@ -858,6 +888,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorBody' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429':
           description: '`RATE_LIMITED`: 30 sends per minute per user or 40 per minute per conversation, shared with Socket.IO.'
           headers:
@@ -923,6 +954,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
@@ -1094,6 +1126,13 @@ components:
           schema: { $ref: '#/components/schemas/ErrorBody' }
     PayloadTooLarge:
       description: '`PAYLOAD_TOO_LARGE`: body above 64 KiB.'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    UnsupportedMediaType:
+      description: '`UNSUPPORTED_MEDIA_TYPE`: a body was sent without `Content-Type: application/json` (e.g. `text/plain`, form data), or with an unsupported encoding or charset.'
       headers:
         X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
       content:

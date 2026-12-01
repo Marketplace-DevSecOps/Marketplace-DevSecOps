@@ -9,6 +9,7 @@ import { correlationId } from '../middlewares/correlationId.js';
 import { cors } from '../middlewares/cors.js';
 import { errorHandler, notFoundHandler } from '../middlewares/errors.js';
 import type { QuotaLimits } from '../middlewares/quotas.js';
+import { requireJsonBody } from '../middlewares/requireJsonBody.js';
 import type { AssistantOptions } from '../modules/assistant/assistant.routes.js';
 import { createSessionEvents, type SessionEvents } from '../modules/auth/session-events.js';
 import { createMessaging, type Messaging } from './messaging.js';
@@ -84,7 +85,8 @@ export function createApp({
   );
   app.use(cors(config.CORS_ORIGINS));
 
-  // 4. Body size limit (JSON only).
+  // 4. JSON-only bodies (415 otherwise), then the body size limit.
+  app.use(requireJsonBody());
   app.use(express.json({ limit: config.BODY_LIMIT, strict: true }));
 
   // 5. Rate limiting: route-level (login, registration, listing, conversation, search, messaging and assistant quotas).

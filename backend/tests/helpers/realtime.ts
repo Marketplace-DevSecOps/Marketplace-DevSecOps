@@ -18,7 +18,7 @@ import type { QuotaLimits } from '../../src/middlewares/quotas.js';
 import { createSessionEvents, type SessionEvents } from '../../src/modules/auth/session-events.js';
 import type { MessageQuotaOptions } from '../../src/modules/messages/messages.quota.js';
 import type { SocketAck } from '../../src/modules/realtime/messaging.socket.js';
-import { createRealtime } from '../../src/modules/realtime/realtime.js';
+import { createRealtime, type Realtime } from '../../src/modules/realtime/realtime.js';
 import { RELAXED_QUOTAS, TEST_ENV } from './testApp.js';
 
 export interface TestServerOptions {
@@ -36,6 +36,8 @@ export interface TestServer {
   url: string;
   /** The Express app behind the server, for Supertest REST calls on the same services. */
   app: Express;
+  /** The Socket.IO server, to inspect server-side sockets. */
+  io: Realtime['io'];
   config: Config;
   messaging: Messaging;
   sessionEvents: SessionEvents;
@@ -72,6 +74,7 @@ export async function startTestServer({
   return {
     url: `http://127.0.0.1:${String(port)}`,
     app,
+    io: realtime.io,
     config,
     messaging,
     sessionEvents,

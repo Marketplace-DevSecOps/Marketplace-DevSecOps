@@ -112,7 +112,7 @@ Synchronisation équipe :
 
 - [x] Interface fournisseur + implémentation mock (point de branchement pour le module d'Abdelilah).
 - [ ] `POST /assistant/chat` : session requise, quota utilisateur+IP, validation entrée/sortie, timeout.
-- [ ] Outil unique autorisé : recherche dans le catalogue public via le service produits ; aucun SQL ni URL arbitraire.
+- [x] Outil unique autorisé : recherche dans le catalogue public via le service produits ; aucun SQL ni URL arbitraire.
 - [ ] Prompts non journalisés en entier.
 - [ ] Tests : non connecté, quota 429, panne/lenteur fournisseur, sortie malformée, outil inconnu, référence à une donnée privée.
 

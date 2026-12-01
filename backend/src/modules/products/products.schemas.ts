@@ -87,18 +87,20 @@ export const updateProductBody = z
   );
 export type UpdateProductInput = z.output<typeof updateProductBody>;
 
+/** Catalogue search text, shared by API-05 and the assistant's searchProducts tool. */
+export const searchText = z
+  .string()
+  .max(SEARCH_TEXT_MAX_LENGTH * 4)
+  .trim()
+  .min(1)
+  .refine((value) => codePoints(value) <= SEARCH_TEXT_MAX_LENGTH, { error: 'too long' })
+  // PostgreSQL text cannot hold NUL (the query would fail with a 500); single line like a title.
+  .refine((value) => !/\p{Cc}/u.test(value), { error: 'control characters are not allowed' });
+
 /** API-05 query. Price bounds must satisfy minPrice <= maxPrice. */
 export const searchProductsQuery = z
   .object({
-    q: z
-      .string()
-      .max(SEARCH_TEXT_MAX_LENGTH * 4)
-      .trim()
-      .min(1)
-      .refine((value) => codePoints(value) <= SEARCH_TEXT_MAX_LENGTH, { error: 'too long' })
-      // PostgreSQL text cannot hold NUL (the query would fail with a 500); single line like a title.
-      .refine((value) => !/\p{Cc}/u.test(value), { error: 'control characters are not allowed' })
-      .optional(),
+    q: searchText.optional(),
     categoryId: id.optional(),
     minPrice: price.optional(),
     maxPrice: price.optional(),

@@ -15,6 +15,7 @@ COPY prisma.config.ts ./
 COPY prisma/schema.prisma ./prisma/schema.prisma
 COPY prisma/seed.ts ./prisma/seed.ts
 COPY prisma/seed-guard.ts ./prisma/seed-guard.ts
+COPY prisma/sql/app-role.sql ./prisma/sql/app-role.sql
 COPY prisma/migrations/migration_lock.toml ./prisma/migrations/migration_lock.toml
 COPY prisma/migrations/20261124171536_init/migration.sql ./prisma/migrations/20261124171536_init/migration.sql
 

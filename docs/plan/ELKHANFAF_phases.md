@@ -135,7 +135,10 @@ Synchronisation équipe :
 - [x] Rôle PostgreSQL applicatif à moindre privilège branché et testé ; URL de migration séparée.
 - [x] Exécuter `npm audit`, Semgrep, Gitleaks localement ; corriger, ajouter tests, consigner dans un registre.
 
-## Phase 8 — Documentation et preuves de clôture `[ ]`
+## Phase 8 — Documentation et preuves de clôture `[~]`
+
+- Correctifs revue Phase 7
+  - [x] R1 (P7-05) Variantes de liens à barres obliques/inverses (`///hôte`, `/\hôte`, `\\hôte`, `http:/hôte`, `http:\\hôte`) neutralisées dans `reply` + tests.
 
 - [ ] OpenAPI finalisé avec exemples anonymisés.
 - [ ] `docs/backend/` : politique de session, matrice rôles/permissions/tests, STRIDE (flux, actifs, propriétaire, mitigation, test, risque résiduel), correspondances OWASP API 2023 / Web 2025.

@@ -468,7 +468,7 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
 
 ### For Hanane
 
-- **Links in `reply` (R3):** the server replaces scheme URLs, `www.` hosts, protocol-relative links (`//host/path`)
+- **Links in `reply` (R3):** the server replaces scheme URLs, `www.` hosts, protocol-relative links (two or more `/` or `\`: `//host`, `///host`, `/\host`, `\\host`), `scheme:/host` and `scheme:\\host` forms
   and `javascript:`/`data:`/`vbscript:`/`file:` URIs with `[lien retiré]`. Bare domains (`example.com`) are left as text, so still never auto-link `reply`:
   render it as plain text.
 - **New 429s (H1):** `POST /auth/register` (20/hour/IP), `GET /products` (120/min/IP), `POST /products`

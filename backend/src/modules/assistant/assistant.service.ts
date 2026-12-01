@@ -97,14 +97,17 @@ const UUID_IN_TEXT = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
  * Links are never part of a reply (LLM05): a model (or an injected product
  * description it echoes) could otherwise send users to a phishing page. Bare
  * domains such as `example.com` are not rewritten (they would hit decimals and
- * names), so clients must still never auto-link the text. Protocol-relative
- * links (`//host/path`) are rewritten: `//` directly followed by a letter or
- * digit, not preceded by a word character, `:` or `/`.
+ * names), so clients must still never auto-link the text. Browsers (WHATWG URL
+ * parsing) treat `\` like `/` and accept any number of them, so a scheme
+ * followed by one or more `/` or `\` (`http:/host`, `http:\\host`) is a link,
+ * and so is a run of two or more `/` or `\` directly followed by a letter or
+ * digit (`//host`, `///host`, `/\host`, `\\host`) when not preceded by a word
+ * character, `:`, `/` or `\`.
  */
 export const REMOVED_LINK = '[lien retiré]';
-const URL_IN_TEXT = /\b(?:[a-z][a-z0-9+.-]{1,30}:\/\/|www\.)[^\s<>"'`]+/giu;
+const URL_IN_TEXT = /\b(?:[a-z][a-z0-9+.-]{1,30}:[/\\]+|www\.)[^\s<>"'`]+/giu;
 const SCRIPT_URI_IN_TEXT = /\b(?:javascript|data|vbscript|file):[^\s<>"'`]+/giu;
-const PROTOCOL_RELATIVE_IN_TEXT = /(?<![\p{L}\p{N}_:/])\/\/[\p{L}\p{N}][^\s<>"'`]*/gu;
+const PROTOCOL_RELATIVE_IN_TEXT = /(?<![\p{L}\p{N}_:/\\])[/\\]{2,}[\p{L}\p{N}][^\s<>"'`]*/gu;
 
 /** Internal failure marker; also used as the abort reason of the turn signal. */
 class TurnFailure {

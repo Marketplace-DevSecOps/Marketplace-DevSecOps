@@ -192,6 +192,12 @@ describe('assistant orchestrator', () => {
     ['an uppercase scheme', 'HTTPS://EVIL.EXAMPLE/'],
     ['a protocol-relative link', '//evil.example/x'],
     ['a protocol-relative link to a loopback port', '//127.0.0.1:8080/'],
+    ['a link with three leading slashes', '///evil.example/x'],
+    ['a slash-backslash link', '/\\evil.example/x'],
+    ['a backslash-backslash link', '\\\\evil.example/x'],
+    ['a scheme with one slash', 'http:/evil.example'],
+    ['a scheme with backslashes', 'http:\\\\evil.example/x'],
+    ['a scheme with a slash and a backslash', 'https:/\\evil.example/x'],
   ])('replaces %s in the reply', async (_label, link) => {
     const { provider } = scripted({ text: `Allez sur ${link} maintenant.` });
     const result = await service(provider).chat(input, { signal: signal() });

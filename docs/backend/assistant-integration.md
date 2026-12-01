@@ -56,7 +56,7 @@ Response `200` (`AssistantChatDto`), `Cache-Control: no-store`:
 
 | Field | Meaning |
 |---|---|
-| `reply` | Plain text, 1..4000 code points. Clients render it as text, never as HTML. Unknown UUIDs are replaced by `[référence retirée]`; links (scheme URLs, `www.` hosts, protocol-relative `//host/path`, `javascript:`/`data:`/`vbscript:`/`file:` URIs) by `[lien retiré]`. Clients never auto-link it. |
+| `reply` | Plain text, 1..4000 code points. Clients render it as text, never as HTML. Unknown UUIDs are replaced by `[référence retirée]`; links (scheme URLs including `scheme:/host` and backslash forms, `www.` hosts, protocol-relative links written with two or more `/` or `\` such as `//host`, `///host`, `/\host`, `\\host`, `javascript:`/`data:`/`vbscript:`/`file:` URIs) by `[lien retiré]`. Clients never auto-link it. |
 | `products` | ≤ 10 public `ProductDto` returned by `searchProducts` in this turn (cited ones, or all when the provider cites none) |
 | `requestId` | Equals the `X-Request-Id` header (correlation id of the server logs) |
 | `mode` | `mock` or `provider`, from the resolved provider (must match `ASSISTANT_MODE`) |
@@ -156,7 +156,7 @@ files or fetch URLs.
 - Indirect injection through product descriptions is mitigated by the server checks only; the model may still
   write misleading text, which clients show as plain text.
 - Bare domains such as `example.com` (no scheme, no `www.`) are not rewritten in `reply`: matching them would hit
-  decimals and names. Protocol-relative links (`//evil.example/x`) are rewritten. Clients must still never
+  decimals and names. Slash and backslash variants that browsers resolve to a foreign host (`//evil.example/x`, `///evil.example/x`, `/\evil.example/x`, `\\evil.example/x`, `http:/evil.example`, `http:\\evil.example`) are rewritten. Clients must still never
   auto-link the text.
 - No token or cost budget in mock mode; the remote adapter must add one.
 - When the deadline wins the race, a running catalogue query finishes in the background (bounded by its 3 s

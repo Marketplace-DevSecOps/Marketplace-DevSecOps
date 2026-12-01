@@ -99,6 +99,7 @@ export function createApp({
     config,
     sessionEvents,
     messaging,
+    logger,
     ...(assistant ? { assistant } : {}),
     ...(quotas ? { quotas } : {}),
   });

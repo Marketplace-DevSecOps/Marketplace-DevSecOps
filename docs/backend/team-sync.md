@@ -442,6 +442,10 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
   `psql "$DATABASE_URL_MIGRATE" -v ON_ERROR_STOP=1 -v app_password="$APP_DB_PASSWORD" -f prisma/sql/app-role.sql`
   (password from a CI secret), and switch `DATABASE_URL` to `marketplace_app` with that password. Steps and order:
   `docs/backend/db-roles.md`. `tests/integration/app-role.test.ts` already runs in CI against `db-test` (no change needed).
+- **Security events (H6):** the API now logs `security.access.denied` (every 401/403), `security.quota.exceeded`
+  (every HTTP 429), `auth.refresh.reuse_detected` and `auth.session.revoked` next to the existing `auth.login.failed`
+  (warn level, ids and codes only). Alerting on repeated `security.*` events (thresholds, notifications) is left to the
+  pipeline/ops side and not implemented in the API. Table: `docs/backend/api-conventions.md` (Logging).
 
 ### For Hanane
 
@@ -457,3 +461,8 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
 - **New 429s (H1):** same routes and limits as for Hanane. The mobile app should handle `429 RATE_LIMITED` on
   register, search, listing create/edit and conversation open like the message send 429: read `Retry-After`, no
   automatic retry loop.
+- **Socket.IO refusals are not logged (H6):** `messaging.socket.ts` answers a refused `conversation:join` or
+  `message:send` (and the handshake middleware refuses a bad token) without a log line, so these refusals never reach
+  `security.access.denied` / `security.quota.exceeded` like the REST ones. Optional change in your file (not made):
+  `logger.warn({ code }, 'security.access.denied')` for `UNAUTHORIZED`/`FORBIDDEN` and
+  `logger.warn({ code }, 'security.quota.exceeded')` for `RATE_LIMITED`, with the code only (never the payload or body).

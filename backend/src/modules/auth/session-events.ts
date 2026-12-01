@@ -28,14 +28,25 @@ export interface SessionEvents {
  * One instance per app. Listeners run synchronously in subscription order; a
  * listener that throws (or rejects) is logged and never affects the request
  * that revoked the session or the other listeners.
+ *
+ * Every revocation is logged as `auth.session.revoked` (ids and counts only):
+ * warn for a detected reuse, info for a logout.
  */
-export function createSessionEvents({ logger }: { logger?: Pick<Logger, 'error'> } = {}): SessionEvents {
+export function createSessionEvents({ logger }: { logger?: Pick<Logger, 'error' | 'warn' | 'info'> } = {}): SessionEvents {
   const listeners = new Set<SessionRevokedListener>();
   const report = (err: unknown) => {
     logger?.error({ err }, 'session.revoked listener failed');
   };
   return {
     emitRevoked(event) {
+      const fields = {
+        userId: event.userId,
+        familyId: event.familyId,
+        sessionCount: event.sessionIds.length,
+        reason: event.reason,
+      };
+      if (event.reason === 'reuse') logger?.warn(fields, 'auth.session.revoked');
+      else logger?.info(fields, 'auth.session.revoked');
       for (const listener of [...listeners]) {
         try {
           const result = listener(event);

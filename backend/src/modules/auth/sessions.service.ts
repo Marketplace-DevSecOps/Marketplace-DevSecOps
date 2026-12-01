@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Logger } from 'pino';
 import type { Role } from '../../generated/prisma/client.js';
 import { AppError } from '../../middlewares/errors.js';
 import { createSessionEvents, type RevocationReason, type SessionEvents } from './session-events.js';
@@ -43,11 +44,13 @@ export interface SessionsServiceOptions {
   now?: () => Date;
   /** Revocation hook for realtime (Phase 5); a private instance when omitted. */
   events?: SessionEvents;
+  /** Receives `auth.refresh.reuse_detected` (family id only); silent when omitted. */
+  logger?: Pick<Logger, 'warn'>;
 }
 
 export function createSessionsService(
   repository: SessionsRepository,
-  { now = () => new Date(), events = createSessionEvents() }: SessionsServiceOptions = {},
+  { now = () => new Date(), events = createSessionEvents(), logger }: SessionsServiceOptions = {},
 ): SessionsService {
   /** Revokes, then emits once the write has committed (only for rows newly revoked). */
   async function revoke(familyId: string, at: Date, reason: RevocationReason): Promise<string[]> {
@@ -82,9 +85,11 @@ export function createSessionsService(
           if (at.getTime() - outcome.usedAt.getTime() <= REFRESH_REUSE_GRACE_MS) {
             throw new AppError('CONFLICT');
           }
+          logger?.warn({ familyId: outcome.familyId }, 'auth.refresh.reuse_detected');
           await revoke(outcome.familyId, at, 'reuse');
           throw new AppError('UNAUTHORIZED');
         case 'revoked':
+          logger?.warn({ familyId: outcome.familyId }, 'auth.refresh.reuse_detected');
           await revoke(outcome.familyId, at, 'reuse');
           throw new AppError('UNAUTHORIZED');
         default:

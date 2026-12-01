@@ -30,7 +30,7 @@ describe('session revocation events', () => {
   });
 
   it('isolates a throwing or rejecting listener and logs it', async () => {
-    const logger = { error: vi.fn() };
+    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
     const events = createSessionEvents({ logger });
     const after = vi.fn();
     events.onRevoked(() => {
@@ -46,6 +46,24 @@ describe('session revocation events', () => {
     expect(after).toHaveBeenCalledWith(EVENT);
     await new Promise((resolve) => setImmediate(resolve));
     expect(logger.error).toHaveBeenCalledTimes(2);
+  });
+
+  it('logs auth.session.revoked with ids and counts only: info for a logout, warn for a reuse', () => {
+    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
+    const events = createSessionEvents({ logger });
+    events.emitRevoked(EVENT);
+    events.emitRevoked({ ...EVENT, sessionIds: [...EVENT.sessionIds, '44444444-4444-4444-8444-444444444444'], reason: 'reuse' });
+    expect(logger.info).toHaveBeenCalledTimes(1);
+    expect(logger.info).toHaveBeenCalledWith(
+      { userId: EVENT.userId, familyId: EVENT.familyId, sessionCount: 1, reason: 'logout' },
+      'auth.session.revoked',
+    );
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(logger.warn).toHaveBeenCalledWith(
+      { userId: EVENT.userId, familyId: EVENT.familyId, sessionCount: 2, reason: 'reuse' },
+      'auth.session.revoked',
+    );
+    expect(logger.error).not.toHaveBeenCalled();
   });
 
   it('keeps instances independent', () => {

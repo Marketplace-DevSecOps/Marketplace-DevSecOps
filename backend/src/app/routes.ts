@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { Logger } from 'pino';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { Config } from '../infrastructure/config.js';
 import { createAbuseLimiters, type QuotaLimits } from '../middlewares/quotas.js';
@@ -33,11 +34,24 @@ export interface ApiDependencies {
   assistant?: AssistantOptions;
   /** Limits of the abuse quotas (tests only); defaults to DEFAULT_QUOTA_LIMITS. */
   quotas?: Partial<QuotaLimits>;
+  /** App logger, for security events raised outside a request logger (refresh-token reuse). */
+  logger?: Logger;
 }
 
 /** Router mounted at /api/v1. Feature modules register their routes here. */
-export function createApiRouter({ prisma, config, sessionEvents, messaging, assistant = {}, quotas = {} }: ApiDependencies): Router {
-  const sessions = createSessionsService(createSessionsRepository(prisma), { events: sessionEvents });
+export function createApiRouter({
+  prisma,
+  config,
+  sessionEvents,
+  messaging,
+  assistant = {},
+  quotas = {},
+  logger,
+}: ApiDependencies): Router {
+  const sessions = createSessionsService(createSessionsRepository(prisma), {
+    events: sessionEvents,
+    ...(logger ? { logger } : {}),
+  });
   const tokens = createAccessTokenService(config);
   // One instance shared by every protected route (Phase 4+ modules reuse it).
   const requireAuth = createRequireAuth({ tokens, sessions });

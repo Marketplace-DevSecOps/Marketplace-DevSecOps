@@ -177,6 +177,28 @@ Trust proxy (`TRUST_PROXY`, passed to Express `trust proxy`):
 - A list of addresses/subnets: only those peers are trusted.
 - In production `true`, more than 3 hops and subnets broader than `/8` (IPv4) or `/16` (IPv6) are refused at startup.
 
+## Logging
+
+JSON lines from pino (`backend/src/infrastructure/logger.ts`). pino-http writes one `request completed` line per HTTP request (`req.id` = the correlation id, equal to the response's `X-Request-Id`); events logged through the request logger carry the same `req.id`. Request bodies are never logged; `authorization`, `cookie`, `x-csrf-token` and `set-cookie` headers are redacted, and so is any field whose name contains `password`, `token`, `secret`, `cookie`, `authorization`, `csrf`, `jwt` or `apikey`, at any depth.
+
+Security events (fields besides `level`, `time`, `msg` and pino-http's `req`):
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `auth.login.succeeded` | info | `userId`, `sessionId`, `transport` | Web or mobile login accepted |
+| `auth.login.failed` | warn | `transport` | `401 INVALID_CREDENTIALS` (unknown email, wrong password, disabled account) |
+| `auth.csrf.rejected` | warn | `familyId` | Web refresh/logout with a missing or wrong CSRF token (followed by `security.access.denied`) |
+| `auth.refresh.succeeded` | info | `userId`, `sessionId`, `transport` | refresh token rotated |
+| `auth.refresh.reuse_detected` | warn | `familyId` | a rotated token presented after the 10 s grace window, or a revoked token presented (app logger: no `req`) |
+| `auth.session.revoked` | warn (reuse) / info (logout) | `userId`, `familyId`, `sessionCount`, `reason` | a session family is revoked (app logger: no `req`) |
+| `auth.logout` | info | `familyId` (web), `transport` | logout accepted |
+| `security.access.denied` | warn | `code` (`UNAUTHORIZED`, `FORBIDDEN`, `CORS_FORBIDDEN`) | every 401 and 403 answered by the error handler. A 404 for a private resource is not logged as a refusal (it must look like any 404) |
+| `security.quota.exceeded` | warn | `code` (`RATE_LIMITED`) | every HTTP 429 (login, registration, listings, conversations, search, REST message send, assistant) |
+| `dependency.unavailable` | error | `dependency`, `code` | database unreachable (`503 SERVICE_UNAVAILABLE`); driver code only, never the message |
+| `assistant turn` / `assistant turn failed` | info / warn | `assistant` (counters and outcome only) | `POST /assistant/chat` |
+
+Not logged: emails, passwords, tokens, cookie and CSRF values, message bodies, assistant prompts, history and replies. Socket.IO refusals (handshake, `conversation:join`, `message:send`) are answered in the acknowledgement and not logged by the transport. Alerting on repeated `security.*` events is left to the log pipeline. Test: `backend/tests/security/log-hygiene.test.ts` (every client flow and refusal on one live server, with unique markers).
+
 ## DTOs
 
 A database row never goes directly into a response. Each resource has a mapper in `contracts/dto.ts` (`toProductDto`, `toPublicSellerDto`, `toCategoryDto`, …):

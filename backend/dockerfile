@@ -5,22 +5,29 @@ WORKDIR /app
 RUN apk upgrade --no-cache \
     && apk add --no-cache openssl ca-certificates
 
-# Update npm's bundled dependencies (brace-expansion and undici).
-RUN npm install --global npm@11.21.3 \
+# Update npm securely
+RUN npm install --global --ignore-scripts npm@11.21.3 \
     && npm cache clean --force
 
+# Copy dependencies and Prisma configuration
 COPY package.json package-lock.json ./
 COPY prisma.config.ts ./
 COPY prisma/ ./prisma/
 
-RUN npm ci
+# Install dependencies without executing lifecycle scripts
+RUN npm ci --ignore-scripts
 
+# Copy application source code
 COPY . .
 
+# Generate Prisma client
 RUN npm run prisma:generate
 
+# Build the application
 RUN npm run build
 
+# Expose backend port
 EXPOSE 3000
 
+# Start the application
 CMD ["node", "dist/server.js"]

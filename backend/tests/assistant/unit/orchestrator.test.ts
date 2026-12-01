@@ -190,6 +190,8 @@ describe('assistant orchestrator', () => {
     ['a vbscript: URI', 'vbscript:msgbox(1)'],
     ['a file: URI', 'file:///etc/passwd'],
     ['an uppercase scheme', 'HTTPS://EVIL.EXAMPLE/'],
+    ['a protocol-relative link', '//evil.example/x'],
+    ['a protocol-relative link to a loopback port', '//127.0.0.1:8080/'],
   ])('replaces %s in the reply', async (_label, link) => {
     const { provider } = scripted({ text: `Allez sur ${link} maintenant.` });
     const result = await service(provider).chat(input, { signal: signal() });
@@ -197,7 +199,8 @@ describe('assistant orchestrator', () => {
   });
 
   it('keeps plain text, prices and email addresses unchanged', async () => {
-    const text = 'La lampe coûte 12.50 MAD, écrivez à vendeur@example.test : 3.5 étoiles, réponse rapide.';
+    const text =
+      'La lampe coûte 12.50 MAD, écrivez à vendeur@example.test : 3.5 étoiles, réponse rapide, livraison 1/2 // retrait.';
     const { provider } = scripted({ text });
     const result = await service(provider).chat(input, { signal: signal() });
     expect(result.reply).toBe(text);

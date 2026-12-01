@@ -131,7 +131,7 @@ Synchronisation équipe :
 - [x] Inventaire des routes exposées vs OpenAPI et événements Socket.IO (test automatique).
 - [x] Tests de résilience : DB indisponible, erreur en cours de transaction (rollback), arrêt propre.
 - [x] Test d'expurgation des logs (aucun mot de passe, token, cookie, corps de message).
-- [ ] Matrice sécurité visiteur/A/B/C/admin sur toutes les routes à identifiant.
+- [x] Matrice sécurité visiteur/A/B/C/admin sur toutes les routes à identifiant.
 - [x] Rôle PostgreSQL applicatif à moindre privilège branché et testé ; URL de migration séparée.
 - [ ] Exécuter `npm audit`, Semgrep, Gitleaks localement ; corriger, ajouter tests, consigner dans un registre.
 

@@ -46,11 +46,17 @@ jobs:
       - name: Check backend types
         run: docker compose run --rm --no-deps -e NODE_ENV=test backend npm run typecheck
 
-      - name: Run backend tests
+      - name: Prepare backend coverage directory
+        run: |
+          rm -rf backend/coverage
+          mkdir -p backend/coverage
+
+      - name: Test backend with coverage
         run: >-
           docker compose run --rm --no-deps
-          -v "${GITHUB_WORKSPACE}/backend/coverage:/app/coverage"
-          -e NODE_ENV=test backend npm test -- --coverage
+          -v "${GITHUB_WORKSPACE}/backend/coverage:/tmp/backend-coverage"
+          -e NODE_ENV=test backend npm test --
+          --coverage --coverage.reportsDirectory=/tmp/backend-coverage
 
       - name: Upload backend coverage
         if: always()

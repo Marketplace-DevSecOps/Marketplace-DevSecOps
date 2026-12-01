@@ -5,4 +5,8 @@ coverage/
 .env.*
 !.env.example
 *.log
+*.tsbuildinfo
 .agents/
+Hanane/
+tasks_Hanane.md
+.Hanane/

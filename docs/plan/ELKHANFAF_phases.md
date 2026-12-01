@@ -120,7 +120,7 @@ Synchronisation équipe :
   - [x] sécurité : injection, outils, références, journaux ;
   - [x] résilience : délai, panne, sortie malformée, base indisponible.
 
-## Phase 7 — Durcissement transversal `[~]`
+## Phase 7 — Durcissement transversal `[x]`
 
 - Correctifs revue Phase 6
   - [x] R1 Fabrique du fournisseur distant : seuls `NODE_ENV`, `ASSISTANT_MODE`, `ASSISTANT_TIMEOUT_MS` transmis (objet figé).
@@ -133,7 +133,7 @@ Synchronisation équipe :
 - [x] Test d'expurgation des logs (aucun mot de passe, token, cookie, corps de message).
 - [x] Matrice sécurité visiteur/A/B/C/admin sur toutes les routes à identifiant.
 - [x] Rôle PostgreSQL applicatif à moindre privilège branché et testé ; URL de migration séparée.
-- [ ] Exécuter `npm audit`, Semgrep, Gitleaks localement ; corriger, ajouter tests, consigner dans un registre.
+- [x] Exécuter `npm audit`, Semgrep, Gitleaks localement ; corriger, ajouter tests, consigner dans un registre.
 
 ## Phase 8 — Documentation et preuves de clôture `[ ]`
 

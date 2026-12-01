@@ -446,6 +446,13 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
   (every HTTP 429), `auth.refresh.reuse_detected` and `auth.session.revoked` next to the existing `auth.login.failed`
   (warn level, ids and codes only). Alerting on repeated `security.*` events (thresholds, notifications) is left to the
   pipeline/ops side and not implemented in the API. Table: `docs/backend/api-conventions.md` (Logging).
+- **Local scans (H8):** `npm audit`, Semgrep and Gitleaks results and their triage are in
+  `docs/backend/security-register.md` (raw redacted outputs in `docs/backend/evidence/`). Two dependency advisories
+  were fixed in the lockfile (engine.io 6.6.13, cross-spawn 7.1.2); `npm audit --audit-level=high` is now clean.
+  Gitleaks still reports 9 false positives from git history (test fixtures, Anas's hash list, a prose line). If CI
+  gates on Gitleaks, add a root `.gitleaksignore` with the 9 fingerprints from `docs/backend/evidence/gitleaks-after.json`
+  (not added by me: CI configuration is yours). Semgrep only warns that it cannot fully parse `backend/dockerfile`
+  (line 6 continuation), no rule result.
 
 ### For Hanane
 
@@ -466,3 +473,13 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
   `security.access.denied` / `security.quota.exceeded` like the REST ones. Optional change in your file (not made):
   `logger.warn({ code }, 'security.access.denied')` for `UNAUTHORIZED`/`FORBIDDEN` and
   `logger.warn({ code }, 'security.quota.exceeded')` for `RATE_LIMITED`, with the code only (never the payload or body).
+- **Gitleaks false positives in your files (H8):** `docs/anas/preuves/resilience-mobile.json` lines 386, 387, 412-414
+  (SHA-256 hashes keyed by file name) and `docs/responsibilities/Anas_HALLOUMI.md` line 256 match `generic-api-key`.
+  They are not secrets (register SEC-07, SEC-08); nothing to change unless you prefer to avoid `"<name>.ts": "<hash>"`
+  keys in future evidence files.
+
+### Summary of Phase 7 (backend)
+Phase 7 is complete on `develop`: assistant review fixes (R1-R3), quotas, route inventory, Helmet/CORS/cookie/proxy
+policy, DB-outage 503 and graceful shutdown, least-privilege DB role, security events and log hygiene, the
+visitor/A/B/C/admin security matrix (`docs/backend/security-matrix.md`) and the local scan register
+(`docs/backend/security-register.md`).

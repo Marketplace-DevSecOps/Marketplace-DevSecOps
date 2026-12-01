@@ -23,69 +23,122 @@ Statuts : `[ ]` à faire, `[~]` en cours, `[x]` terminé.
 - [x] `GET /api/v1/health` minimal (API-13).
 - [x] Tests : health, 404, JSON malformé, corps trop grand, origine CORS refusée, absence de stack trace, en-têtes Helmet.
 
-## Phase 2 — Modèle de données, contrats et catégories (API-14) `[~]`
+## Phase 2 — Modèle de données, contrats et catégories (API-14) `[x]`
 
 Correctifs revue Phase 1 :
 
 - [x] `TRUST_PROXY=true` refusé quand `NODE_ENV=production` (false, nombre de sauts ou liste d'adresses/sous-réseaux) + tests.
+- [x] `BODY_LIMIT` plafonné à 64 Kio (valeur supérieure refusée au démarrage) + tests.
+- [x] Expurgation des logs indépendante de la profondeur (password, passwordHash, token, accessToken, refreshToken, cookie, authorization) + test à 3+ niveaux.
 
-- [ ] Schéma Prisma : User, Session, Category, Product, Conversation, ConversationParticipant, Message (contraintes, index, uniques, Decimal prix).
-- [ ] Migration initiale + seed fictif (catégories, utilisateurs A/B/C/admin).
-- [ ] Rôle PostgreSQL applicatif à privilèges limités séparé du rôle de migration (script SQL documenté).
-- [ ] Middleware de validation Zod (params/query/body, `.strict()` refusant les champs inconnus).
-- [ ] Conventions DTO et catalogue des codes d'erreur.
-- [ ] Squelette OpenAPI couvrant API-01 à API-14.
-- [ ] `docs/backend/data-dictionary.md` (classification public/privé/secret).
-- [ ] `GET /api/v1/categories` (API-14) + tests (catégorie inactive exclue).
-- [ ] Tests d'intégration : migrations sur base vierge, contraintes d'unicité.
+- [x] Schéma Prisma : User, Session, Category, Product, Conversation, ConversationParticipant, Message (contraintes, index, uniques, Decimal prix).
+- [x] Migration initiale + seed fictif (catégories, utilisateurs A/B/C/admin).
+- [x] Rôle PostgreSQL applicatif à privilèges limités séparé du rôle de migration (script SQL documenté).
+- [x] Middleware de validation Zod (params/query/body, `.strict()` refusant les champs inconnus).
+- [x] Conventions DTO et catalogue des codes d'erreur.
+- [x] Squelette OpenAPI couvrant API-01 à API-14.
+- [x] `docs/backend/data-dictionary.md` (classification public/privé/secret).
+- [x] `GET /api/v1/categories` (API-14) + tests (catégorie inactive exclue).
+- [x] Tests d'intégration : migrations sur base vierge, contraintes d'unicité.
 
-## Phase 3 — Authentification, sessions et profil (API-01 à API-04) `[ ]`
+## Phase 3 — Authentification, sessions et profil (API-01 à API-04) `[x]`
 
-- [ ] Hachage Argon2id (paramètres justifiés et mesurés).
-- [ ] `POST /auth/register` : rôle USER forcé, rôle injecté rejeté, doublon concurrent → 409.
-- [ ] `POST /auth/login` + `/auth/mobile/login` : erreur générique, quota 5 échecs/min compte+IP partagé entre variantes.
-- [ ] Jeton d'accès JWT 10 min (alg, iss, aud, exp stricts) ; refresh opaque 7 j, empreinte en base, rotation atomique, détection de réutilisation → révocation de la famille.
-- [ ] Web : cookie `HttpOnly; Secure; SameSite; Path` limité + contrôle Origin + CSRF. Mobile : refresh dans le corps, `Cache-Control: no-store`, aucun cookie accepté.
-- [ ] `POST /auth/refresh|logout` et variantes mobiles.
-- [ ] Middleware d'authentification vérifiant la session active en base.
-- [ ] `GET/PATCH /users/me` (liste blanche de champs).
-- [ ] Tests : mauvais mot de passe, compte désactivé, token altéré/expiré/mauvaise audience, refresh rejoué, renouvellements concurrents, mauvais transport, accès après révocation, absence de hash/token en réponse et en logs.
+Synchronisation équipe :
 
-## Phase 4 — Catalogue et annonces (API-05 à API-08) `[ ]`
+- [x] `docs/backend/team-sync.md` : Compose/Dockerfile et CI d'Abdelilah, contrats mobile d'Anas, recommandations.
+- [x] Corriger `effect` (HIGH Trivy/npm audit) via `overrides` npm.
+- [x] OpenAPI messagerie alignée sur le protocole d'Anas (`afterSeq`, `clientMessageId` UUID, normalisation du corps).
+- [x] `.env.example` : origine Expo Web de développement dans `CORS_ORIGINS`.
+- [x] Vérification typecheck/lint/test/build consignée dans `team-sync.md`.
 
-- [ ] `GET /products` : texte, catégorie, prix min/max, tri en liste blanche, pagination curseur (20 par défaut, 100 max).
-- [ ] `GET /products/:id` : annonce active uniquement, vendeur minimal.
-- [ ] `GET /users/me/products`, `POST /products` (vendeur issu de la session).
-- [ ] `PATCH /products/:id` avec version (409 en conflit), `DELETE` = retrait logique.
-- [ ] Politique 404 pour ressources d'autrui, documentée.
-- [ ] Tests : BOLA A/B, propriétaire forgé, champs supplémentaires, bornes de prix, injection SQL, pagination, édition concurrente, double retrait, annonce retirée invisible.
+Correctifs revue Phase 2 :
 
-## Phase 5 — Conversations, messages et temps réel (API-09 à API-11) `[ ]`
+- [x] Expurgation des logs par fragment de clé (password, token, secret, cookie, authorization, csrf, jwt, apikey ; casse, `-` et `_` ignorés) + tests.
+- [x] `TRUST_PROXY` en production : sous-réseaux trop larges (`/0`, préfixe IPv4 < 8, IPv6 < 16) et plus de 3 sauts refusés + tests.
+- [x] `Vary: Origin` toujours envoyé (réponse catégories en cache) + tests.
+- [x] Seed limité aux bases locales de dev/test (hôte, nom de base, `NODE_ENV`) + test du refus.
 
-- [ ] Services partagés REST/Socket.IO : création/récupération de conversation (transactionnelle, unique), vendeur dérivé du produit, acheteur ≠ vendeur.
-- [ ] `POST/GET /conversations`, `GET /conversations/:id/messages` (curseur par numéro de séquence).
-- [ ] `POST /conversations/:id/messages` : séquence par conversation, idempotence `clientMessageId` (même contenu → même message, sinon 409), accusé après commit.
-- [ ] Module `realtime` : authentification Socket.IO, rooms dérivées du serveur, contrôle participant à l'entrée et à l'envoi, `message:send` utilisant le même service, enveloppe 8 Kio, quota 30 msg/min, déconnexion des sockets à la révocation.
-- [ ] Tests : créations concurrentes, doublons, expéditeur usurpé, tiers C (REST et socket), ordre, reprise d'historique, révocation pendant socket ouvert.
+- [x] Hachage Argon2id (paramètres justifiés et mesurés).
+- [x] `POST /auth/register` : rôle USER forcé, rôle injecté rejeté, doublon concurrent → 409.
+- [x] `POST /auth/login` + `/auth/mobile/login` : erreur générique, quota 5 échecs/min compte+IP partagé entre variantes.
+- [x] Jeton d'accès JWT 10 min (alg, iss, aud, exp stricts) ; refresh opaque 7 j, empreinte en base, rotation atomique, détection de réutilisation → révocation de la famille.
+- [x] Web : cookie `HttpOnly; Secure; SameSite; Path` limité + contrôle Origin + CSRF. Mobile : refresh dans le corps, `Cache-Control: no-store`, aucun cookie accepté.
+- [x] `POST /auth/refresh|logout` et variantes mobiles.
+- [x] Middleware d'authentification vérifiant la session active en base.
+- [x] `GET/PATCH /users/me` (liste blanche de champs).
+- [x] Crochet de révocation de session (Socket.IO, phase 5) : événement `revoked` émis à la déconnexion et à la détection de réutilisation.
+- [x] OpenAPI API-01..04 (implémentés) et politique de session (`docs/backend/session-policy.md`).
+- [x] Tests : mauvais mot de passe, compte désactivé, token altéré/expiré/mauvaise audience, refresh rejoué, renouvellements concurrents, mauvais transport, accès après révocation, absence de hash/token en réponse et en logs.
 
-## Phase 6 — Intégration de l'assistant IA (API-12) `[ ]`
+## Phase 4 — Catalogue et annonces (API-05 à API-08) `[x]`
 
-- [ ] Interface fournisseur + implémentation mock (point de branchement pour le module d'Abdelilah).
-- [ ] `POST /assistant/chat` : session requise, quota utilisateur+IP, validation entrée/sortie, timeout.
-- [ ] Outil unique autorisé : recherche dans le catalogue public via le service produits ; aucun SQL ni URL arbitraire.
-- [ ] Prompts non journalisés en entier.
-- [ ] Tests : non connecté, quota 429, panne/lenteur fournisseur, sortie malformée, outil inconnu, référence à une donnée privée.
+Synchronisation équipe :
 
-## Phase 7 — Durcissement transversal `[ ]`
+- [x] Changements backend d'Anas (`40f10ef`, Socket.IO) vérifiés : typecheck/lint/test/build, attentes mobile catalogue/produit et session consignées dans `team-sync.md`.
 
-- [ ] Quotas sur inscription, annonces, conversations, messages (429 + `Retry-After`).
-- [ ] Revue Helmet/CORS/cookies/proxy ; inventaire des routes exposées vs OpenAPI (test automatique).
-- [ ] Tests de résilience : DB indisponible, erreur en cours de transaction (rollback), arrêt propre.
-- [ ] Test d'expurgation des logs (aucun mot de passe, token, cookie, corps de message).
-- [ ] Matrice sécurité visiteur/A/B/C/admin sur toutes les routes à identifiant.
-- [ ] Exécuter `npm audit`, Semgrep, Gitleaks localement ; corriger, ajouter tests, consigner dans un registre.
+- [x] Module `products` (routes, contrôleur, service, dépôt, schémas Zod stricts) ; DTO public `ProductDto` et DTO propriétaire `OwnProductDto` (+ `status`, `version`) ; prix chaîne canonique à deux décimales sans arrondi.
+- [x] `GET /products` : texte, catégorie, prix min/max, tri en liste blanche, pagination curseur (20 par défaut, 100 max).
+- [x] `GET /products/:id` : annonce active uniquement, vendeur minimal.
+- [x] `GET /users/me/products`, `POST /products` (vendeur issu de la session).
+- [x] `PATCH /products/:id` avec version (409 en conflit), `DELETE` = retrait logique.
+- [x] Politique 404 pour ressources d'autrui, documentée (`api-conventions.md`), OpenAPI API-05..08 implémentés, exposition des DTO (`data-dictionary.md`).
+- [x] Tests : BOLA A/B, propriétaire forgé, champs supplémentaires, bornes de prix, injection SQL, pagination, édition concurrente, double retrait, annonce retirée invisible.
 
-## Phase 8 — Documentation et preuves de clôture `[ ]`
+## Phase 5 — Conversations, messages et temps réel (API-09 à API-11) `[x]`
+
+Correctifs revue Phase 4 :
+
+- [x] Test d'intégration du délai de recherche : `statement_timeout` forcé → `503 SERVICE_UNAVAILABLE` (pas 500).
+- [x] `data-dictionary.md` : tableau des DTO réparé (paragraphe « Listing exposure » déplacé sous le tableau).
+
+- [x] Service de conversation partagé : création/récupération transactionnelle et unique, vendeur dérivé du produit, acheteur ≠ vendeur (403), annonce publique exigée, deux participants créés atomiquement, course P2002 relue.
+- [x] `POST /conversations` (201 créée, 200 existante) et `GET /conversations` (conversations du participant, keyset `updatedAt`/`id`), DTO Conversation d'Anas (`buyer`, `seller`, `lastMessage`).
+- [x] Service de message partagé REST/Socket.IO : participant vérifié, normalisation du corps, `seq` alloué par incrément atomique, idempotence `clientMessageId` (même contenu → même message, sinon 409), accusé après commit.
+- [x] `GET /conversations/:id/messages` : participant seulement, `seq` croissant, `cursor` ou `afterSeq` (exclusifs), curseur invalide → 400.
+- [x] `POST /conversations/:id/messages` : voie REST de secours (201/200), corps strict, enveloppe 8 Kio, quota 30 msg/min/utilisateur partagé + budget par conversation (429 + `Retry-After`).
+- [x] Module `realtime` monté (couche d'Anas branchée) : handshake JWT + session, rooms dérivées du serveur, participant au join et à l'envoi, `message:send` via le même service, 8 Kio, quota partagé, déconnexion des sockets à la révocation.
+- [x] Contrats : OpenAPI API-09..11 implémentés, `docs/backend/realtime-contract.md`, dictionnaire de données, conventions, `team-sync.md`.
+- [x] Tests :
+  - [x] conversations : créations concurrentes, acheteur = vendeur, annonce retirée, liste d'un tiers, DTO mobile ;
+  - [x] messages : tiers C, expéditeur usurpé, doublons et 409, envois concurrents, séquence sans trou, `afterSeq`/curseur, bornes du corps, 8 Kio, quota REST ;
+  - [x] temps réel : jeton altéré/expiré/révoqué, join/envoi d'un tiers, diffusion, quota 429, déconnexion au logout et à la réutilisation ;
+  - [x] transverses : `lastMessage` non divulgué, journaux sans corps ni jeton.
+
+## Phase 6 — Intégration de l'assistant IA (API-12) `[x]`
+
+Synchronisation équipe :
+
+- [x] Changements backend d'Anas (`1dad6bc`, `ba2eeb1`, `05d64fb`) vérifiés : typecheck/lint/test/test:realtime/build, garanties phase 5 consignées dans `team-sync.md`.
+
+- [x] Interface fournisseur + implémentation mock (point de branchement pour le module d'Abdelilah).
+- [x] `POST /assistant/chat` : session requise, quota utilisateur+IP, validation entrée/sortie, timeout.
+- [x] Outil unique autorisé : recherche dans le catalogue public via le service produits ; aucun SQL ni URL arbitraire.
+- [x] Prompts non journalisés en entier.
+- [x] Contrats : OpenAPI API-12 implémenté, `docs/backend/assistant-integration.md`, conventions, dictionnaire de données, `team-sync.md`.
+- [x] Tests :
+  - [x] contrat HTTP et quotas : non connecté, corps strict, bornes d'entrée, 429 utilisateur/IP/concurrence, produits publics seulement ;
+  - [x] sécurité : injection, outils, références, journaux ;
+  - [x] résilience : délai, panne, sortie malformée, base indisponible.
+
+## Phase 7 — Durcissement transversal `[x]`
+
+- Correctifs revue Phase 6
+  - [x] R1 Fabrique du fournisseur distant : seuls `NODE_ENV`, `ASSISTANT_MODE`, `ASSISTANT_TIMEOUT_MS` transmis (objet figé).
+  - [x] R2 Créneau en cours conservé jusqu'à la fin des appels fournisseur (plafond 30 s) ; historique non fiable documenté.
+  - [x] R3 Liens neutralisés côté serveur dans `reply` (`[lien retiré]`).
+- [x] Quotas sur inscription, annonces, conversations, messages (429 + `Retry-After`).
+- [x] Revue Helmet/CORS/cookies/proxy.
+- [x] Inventaire des routes exposées vs OpenAPI et événements Socket.IO (test automatique).
+- [x] Tests de résilience : DB indisponible, erreur en cours de transaction (rollback), arrêt propre.
+- [x] Test d'expurgation des logs (aucun mot de passe, token, cookie, corps de message).
+- [x] Matrice sécurité visiteur/A/B/C/admin sur toutes les routes à identifiant.
+- [x] Rôle PostgreSQL applicatif à moindre privilège branché et testé ; URL de migration séparée.
+- [x] Exécuter `npm audit`, Semgrep, Gitleaks localement ; corriger, ajouter tests, consigner dans un registre.
+
+## Phase 8 — Documentation et preuves de clôture `[~]`
+
+- Correctifs revue Phase 7
+  - [x] R1 (P7-05) Variantes de liens à barres obliques/inverses (`///hôte`, `/\hôte`, `\\hôte`, `http:/hôte`, `http:\\hôte`) neutralisées dans `reply` + tests.
 
 - [ ] OpenAPI finalisé avec exemples anonymisés.
 - [ ] `docs/backend/` : politique de session, matrice rôles/permissions/tests, STRIDE (flux, actifs, propriétaire, mitigation, test, risque résiduel), correspondances OWASP API 2023 / Web 2025.

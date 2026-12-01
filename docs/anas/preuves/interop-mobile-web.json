@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-01T11:23:34.513Z",
+  "status": "contract_and_real_protocol_checks_passed_web_ui_missing",
+  "realWebMobileInteropValidated": false,
+  "nativeExpoClientExecuted": false,
+  "browserUiExecuted": false,
+  "environment": {
+    "platform": "win32",
+    "node": "v24.18.0",
+    "npm": "11.16.0"
+  },
+  "webInspection": {
+    "inspectedAt": "2026-12-01",
+    "repository": "Marketplace-DevSecOps/Marketplace-DevSecOps",
+    "recursiveTreesTruncated": false,
+    "webApplicationFound": false,
+    "branches": [
+      {
+        "name": "develop",
+        "sha": "24a1a3f730ad46fc396a7e5d54da95096ba04225"
+      },
+      {
+        "name": "feat/ci_cd",
+        "sha": "c0e250e48b910f5bba87ed6b707ed99720538eb6"
+      },
+      {
+        "name": "production",
+        "sha": "774d52a1f5e04d737cc2657f5ca467107ac445d1"
+      },
+      {
+        "name": "staging",
+        "sha": "774d52a1f5e04d737cc2657f5ca467107ac445d1"
+      }
+    ],
+    "scopeLimitation": "No conclusion about unpublished work or another repository"
+  },
+  "checks": {
+    "backendInstall": {
+      "command": "npm ci",
+      "exitCode": 0,
+      "newDependenciesAdded": false,
+      "lockfileChanged": false
+    },
+    "backendTypes": {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    "mobileTypes": {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    "targetedLint": {
+      "command": "eslint tests/helpers/interopClient.ts tests/realtime/interop-client.test.ts tests/integration/messaging-interop.test.ts scripts/run-messaging-interop.ts",
+      "exitCode": 0
+    },
+    "backendComponents": {
+      "command": "npm run test:realtime -- --reporter=json --outputFile=../mobile/.expo/interop-component.raw.json",
+      "exitCode": 0,
+      "total": 34,
+      "passed": 34,
+      "failed": 0,
+      "suites": 3,
+      "usesServiceDoubles": true,
+      "newProbeTests": 10,
+      "existingTransportTests": 24,
+      "results": [
+        {
+          "file": "backend/tests/realtime/interop-client.test.ts",
+          "status": "passed",
+          "passed": 10,
+          "failed": 0
+        },
+        {
+          "file": "backend/tests/realtime/messaging.socket.test.ts",
+          "status": "passed",
+          "passed": 24,
+          "failed": 0
+        }
+      ]
+    },
+    "mobileContract": {
+      "command": "npm test -- --runTestsByPath src/tests/interop-contract.test.ts",
+      "exitCode": 0,
+      "total": 20,
+      "passed": 20,
+      "failed": 0,
+      "suites": 1,
+      "runnerDurationSeconds": 23.952,
+      "source": "Fictitious shared JSON vectors; no server calls"
+    },
+    "whitespace": {
+      "command": "git -c core.safecrlf=false diff --check",
+      "exitCode": 0
+    }
+  },
+  "realServerCampaign": {
+    "command": "node backend/scripts/run-messaging-interop.ts",
+    "report": "docs/anas/preuves/interoperabilite-serveur.json",
+    "expectedCaseIds": [
+      "INT-MSG-01",
+      "INT-MSG-02",
+      "INT-MSG-03",
+      "INT-MSG-04",
+      "INT-MSG-05",
+      "INT-MSG-06",
+      "INT-MSG-07",
+      "INT-MSG-08"
+    ],
+    "resultIsSeparate": true,
+    "note": "Read that report for PostgreSQL execution status; never infer success from the controlled component tests",
+    "firstExecution": {
+      "report": "docs/anas/preuves/interoperabilite-serveur-premiere-execution.json",
+      "status": "passed",
+      "counts": {
+        "passed": 8,
+        "failed": 0,
+        "pending": 0
+      },
+      "postgresVersion": "16.16",
+      "checkedSourceFiles": 13,
+      "currentFilesMatching": 12,
+      "testedClientSnapshot": "docs/anas/preuves/sources/interopClient-premiere-execution.ts.txt",
+      "testedClientSha256": "c8ffa089f0592a9350949bb76a8f7e65ba18283cab2c7af35643f756a8e561ac",
+      "allTestedSourcesVerifiedWithSnapshot": true,
+      "currentFinalClientCovered": false,
+      "reason": "A late-join cleanup correction was added while the external Docker run was in progress; current helper has a separate passing unit regression."
+    },
+    "finalExecution": {
+      "report": "docs/anas/preuves/interoperabilite-serveur.json",
+      "status": "passed",
+      "startedAt": "2026-12-01T11:14:46.839Z",
+      "finishedAt": "2026-12-01T11:15:46.636Z",
+      "counts": {
+        "passed": 8,
+        "failed": 0,
+        "pending": 0
+      },
+      "postgresVersion": "16.16",
+      "sourceHashesVerified": 13,
+      "currentFinalClientCovered": true,
+      "typesPassed": true,
+      "lintPassed": true,
+      "cleanupSucceeded": true,
+      "realWebUiValidated": false,
+      "nativeMobileValidated": false
+    }
+  },
+  "comparison": {
+    "canonicalFields": [
+      "id",
+      "conversationId",
+      "senderId",
+      "clientMessageId",
+      "seq",
+      "body",
+      "createdAt"
+    ],
+    "realSuiteAssertion": "Both protocol probe histories equal authorized REST history; id/seq/body/senderId/clientMessageId also equal PostgreSQL rows",
+    "interfaceComparisonExecuted": false
+  },
+  "exclusions": [
+    "Hanane React Web UI missing",
+    "Native Expo UI not executed",
+    "Browser CORS, cookie behavior and rendered text not exercised",
+    "No multiple-server deployment validation",
+    "No production HTTPS endpoint or certificate verification"
+  ],
+  "sourceDigest": {
+    "algorithm": "SHA-256",
+    "encoding": "UTF-8 with CRLF normalized to LF",
+    "files": {
+      "backend/package-lock.json": "05d8d0bedace18f75ed88b57bc8dd4aadefb44017fbee184b7635bc2f3f11426",
+      "backend/src/modules/realtime/messaging.socket.ts": "7ce57d4dc262c07e10b12c16176f864449d53bdfc1ee0c4ea60078b4fdd5e3fe",
+      "backend/src/modules/realtime/realtime.ts": "14a9bfff291023a1a7721ffa71e403bb9d84d6605615449beb59568e49235adc",
+      "backend/src/modules/messages/messages.schemas.ts": "61551c65b5b6762248a36ba63559aa913d26836580c72a6541f6909208ff1fd3",
+      "backend/src/modules/messages/messages.service.ts": "2e65f51466ea3c8f519c0ecc2d10ee62abb6b1552af32e7ef8884b6fc349230f",
+      "backend/src/modules/messages/messages.quota.ts": "f58bba7acaa9c43f4fe2ed8a6c417821b35e2f74136ef7b69b51d50d0be6fba1",
+      "backend/src/modules/auth/auth.routes.ts": "07c9b4dc38a45c5c7238323478f0e11f7d875012bd9f3330c8b518ef6bd6683a",
+      "backend/tests/fixtures/messaging-wire.json": "529eb0654c4c5c4329102f2dbbc4150890a1e8f38698fe695e1056be5c259f68",
+      "backend/tests/helpers/messaging.ts": "b5aa66fc3e433e2f348da4c7515d3a1d1f5dd31260e5fba90c3bf83dec8bb471",
+      "backend/tests/helpers/interopClient.ts": "28975eaef77cd5c5c84bf3156af8c1433562ad57047c42cc6def66760b326896",
+      "backend/tests/integration/messaging-interop.test.ts": "a09e0e7f654896285c0e9f687dddd72573f9e347b32b0aa0821bd26b5df39704",
+      "backend/tests/realtime/interop-client.test.ts": "6de9b1485dda1a5966e796cdfe62ad1f84051449aed232a5c2edd4b0780ed951",
+      "backend/scripts/run-messaging-interop.ts": "8450d4c32ea87cdf32494b4d2d3e4027974ad0c70bc858a44d316efa38de672b",
+      "mobile/src/schemas/api.ts": "848e90e47d740bf287abd5d528579d9dd991c5fbf8aa96ad159d183e5649b7e5",
+      "mobile/src/services/realtime/protocol.ts": "bab269b6d2b21d078313cb8594e7a6430be42a24190330bd3cca6867b5f9127f",
+      "mobile/src/services/realtime/realtimeManager.ts": "4c0534273c87f8464824f18af19a95097b318aa95763f9daa63c62ac4939c3b0",
+      "mobile/src/services/realtime/socketTransport.ts": "5dd54088d79e0df3b5a176964a386019cfe6355ab80381c1dff95c96fc4b66f2",
+      "mobile/src/features/messages/conversationController.ts": "0a6b6d9b448d1e46dcd2e2c1a9d268c38d1b68fc58dbde5cc1c1a829741ad857",
+      "mobile/src/tests/interop-contract.test.ts": "756de7fa4d5d125c75fc5de296b9de78a74e1e49be7319831d4de3e39f81f3f9"
+    }
+  },
+  "redaction": "No tokens, cookies, passwords, message bodies, account data or raw assertions retained. Contract vectors are explicitly fictitious."
+}

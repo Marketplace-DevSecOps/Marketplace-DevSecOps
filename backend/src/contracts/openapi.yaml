@@ -1,0 +1,1539 @@
+openapi: 3.1.0
+info:
+  title: Secure Marketplace API
+  version: 0.1.0
+  summary: REST contract for API-01 to API-14 (docs/responsibilities/Khanfaf_ELKHANFAF.md, section 4).
+  description: |
+    Skeleton contract. Every operation carries:
+
+    - `x-api-ref`: the spec reference (API-01 … API-14).
+    - `x-status`: `implemented` when the route is served by the backend today,
+      `not-implemented` when only the contract exists (the server answers 404 until
+      the phase listed in `x-planned-phase` of docs/plan/ELKHANFAF_phases.md ships it).
+
+    Conventions (docs/backend/api-conventions.md):
+
+    - Every response carries `X-Request-Id`; error bodies repeat it as `correlationId`.
+    - Errors use the stable codes of `ErrorCode`; clients branch on `code`, never on `message`.
+    - A resource that exists but is private to another user answers `404 NOT_FOUND`,
+      identical to an unknown id (anti-enumeration, OWASP API1:2023).
+    - Request bodies are strict: unknown fields are a `400 VALIDATION_ERROR`.
+    - Prices are decimal strings with two digits plus an ISO 4217 currency; dates are ISO 8601 UTC.
+    - JSON bodies are limited to 64 KiB (`413 PAYLOAD_TOO_LARGE`).
+
+    Sessions (API-01 to API-04): docs/backend/session-policy.md. Web clients use the
+    `mp_refresh` cookie with `Origin` + `X-CSRF-Token`; mobile clients use the
+    `/auth/mobile/*` variants with the refresh token in the body. Every `/auth/*` and
+    `/users/me` response is `Cache-Control: no-store`.
+
+    Messaging (API-09 to API-11): conversations and messages are private to their
+    two participants (third parties get the unknown-id `404`). The Socket.IO
+    transport on `/socket.io` (events `conversation:join`, `conversation:leave`,
+    `message:send`, `message:created`) uses the same services, quotas and error
+    codes; it is described in docs/backend/realtime-contract.md, not here.
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+  - name: users
+  - name: products
+  - name: conversations
+  - name: assistant
+  - name: system
+
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Create a USER account.
+      description: |
+        Implemented. Email is trimmed and lowercased; the role is always USER and a
+        `role` (or any other unknown) field in the body is a `400 VALIDATION_ERROR`.
+        The password is hashed with Argon2id and never returned. Two concurrent
+        registrations of one email give one `201` and one `409`.
+
+        Quota: 20 requests per hour per IP, every request counted (invalid bodies
+        included, checked before validation); beyond that `429 RATE_LIMITED` with
+        `Retry-After`.
+      x-api-ref: API-01
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Account created. No session is opened.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentUser' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: loginWeb
+      summary: Web login; refresh token set as an HttpOnly cookie.
+      description: |
+        Implemented. `Origin` must be present and in the allowlist (`403 FORBIDDEN`
+        otherwise). Unknown email, wrong password and disabled account all return the
+        same `401 INVALID_CREDENTIALS`. Failed attempts count against a quota of 5 per
+        minute per (email, IP) shared with `/auth/mobile/login`, plus 20 per minute per IP
+        (`429 RATE_LIMITED` with `Retry-After`). Sets `mp_refresh` (HttpOnly) and
+        `mp_csrf` (readable, to echo in `X-CSRF-Token`).
+      x-api-ref: API-02
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Session opened. The access token is kept in memory by the client.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Set-Cookie: { $ref: '#/components/headers/Set-Session-Cookies' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/InvalidCredentials' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/mobile/login:
+    post:
+      tags: [auth]
+      operationId: loginMobile
+      summary: Mobile login; refresh token returned in the body.
+      description: |
+        Implemented. No cookie is set or read and no `Origin` is required. Same
+        `401 INVALID_CREDENTIALS` and the same failed-attempt quotas as `/auth/login`.
+        The app keeps the access token in memory and the refresh token in
+        expo-secure-store.
+      x-api-ref: API-02
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Session opened.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MobileSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/InvalidCredentials' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshWeb
+      summary: Rotate the Web refresh cookie and issue a new access token.
+      description: |
+        Implemented. The refresh token is read from the `mp_refresh` cookie only (a
+        body is ignored). Requires an allowed `Origin` and `X-CSRF-Token` equal to the
+        `mp_csrf` cookie and valid for the session (`403 FORBIDDEN` otherwise, nothing
+        rotated). Rotation is atomic. The same token presented again within 10 s gets
+        `409 CONFLICT` (no token issued, session kept; retry with the new cookie);
+        after 10 s it is a reuse: the whole session family is revoked and the answer
+        is `401`.
+      x-api-ref: API-03
+      x-status: implemented
+      security:
+        - refreshCookie: []
+          csrfHeader: []
+      responses:
+        '200':
+          description: New access token; `mp_refresh` is replaced and `mp_csrf` re-set with the same value.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Set-Cookie: { $ref: '#/components/headers/Set-Session-Cookies' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessToken' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/RefreshConflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logoutWeb
+      summary: Revoke the Web session and clear the session cookies.
+      description: |
+        Implemented. Requires an allowed `Origin`; when the `mp_refresh` cookie is a
+        known session, `X-CSRF-Token` must also be valid (`403`, nothing changed).
+        Revokes every session of the family (all access tokens of that login stop
+        working immediately). Without a known cookie there is nothing to revoke:
+        the cookies are cleared and the answer is still `204`, so repeating the call
+        is harmless.
+      x-api-ref: API-03
+      x-status: implemented
+      security:
+        - refreshCookie: []
+          csrfHeader: []
+      responses:
+        '204':
+          description: Session revoked; `mp_refresh` and `mp_csrf` cleared with their original attributes.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Set-Cookie: { $ref: '#/components/headers/Set-Session-Cookies' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/mobile/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshMobile
+      summary: Rotate the mobile refresh token sent in the body.
+      description: |
+        Implemented. The token is read from the JSON body only; cookies are never read
+        (a cookie alone is a `400 VALIDATION_ERROR` for the missing field). Same
+        rotation, 10 s duplicate window (`409`) and reuse detection (`401`, family
+        revoked) as `/auth/refresh`.
+      x-api-ref: API-03
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshTokenRequest' }
+      responses:
+        '200':
+          description: New access and refresh tokens. The previous refresh token is no longer usable.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MobileTokens' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/RefreshConflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/mobile/logout:
+    post:
+      tags: [auth]
+      operationId: logoutMobile
+      summary: Revoke the mobile session identified by its refresh token.
+      description: |
+        Implemented. Token in the JSON body only; cookies are never read. Revokes the
+        whole family when the token is known. Unknown or already revoked tokens and
+        repeated calls also return `204`.
+      x-api-ref: API-03
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshTokenRequest' }
+      responses:
+        '204':
+          description: Session revoked (or nothing to revoke).
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /users/me:
+    get:
+      tags: [users]
+      operationId: getCurrentUser
+      summary: Read the current account.
+      description: |
+        Implemented. Requires a valid access token whose session is still active in
+        the database and whose user is ACTIVE. The role is read from the database.
+      x-api-ref: API-04
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current account.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      tags: [users]
+      operationId: updateCurrentUser
+      summary: Update the public fields of the current account.
+      description: |
+        Implemented. Only `displayName` is accepted; `role`, `email`, `password`,
+        `status`, `id` or any other field is a `400 VALIDATION_ERROR` and nothing is
+        changed. The account is always the session user's.
+      x-api-ref: API-04
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCurrentUserRequest' }
+      responses:
+        '200':
+          description: Updated account.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentUser' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /products:
+    get:
+      tags: [products]
+      operationId: searchProducts
+      summary: Search active listings.
+      description: |
+        Implemented. Public, no session. Only listings with status ACTIVE **in an
+        active category** are returned; a removed listing, or one whose category was
+        deactivated, is not public. An unknown or inactive `categoryId` gives an empty
+        page (`200`), not an error.
+
+        Filters combine with AND. `q` is trimmed, then matched as a literal,
+        case-insensitive substring of the title or the description (`%`, `_` and `\`
+        have no special meaning; the query is parameterized). `minPrice` must not
+        exceed `maxPrice` (`400 VALIDATION_ERROR`); both bounds are inclusive.
+
+        Orders (each with `id` as the tie-breaker, so pages never overlap or skip):
+        `newest` = createdAt DESC, id DESC; `price_asc` = price ASC, id ASC;
+        `price_desc` = price DESC, id DESC.
+
+        `nextCursor` is bound to the sort and the normalized filters: sending it with
+        another `sort`, `q`, `categoryId`, `minPrice` or `maxPrice` is a
+        `400 VALIDATION_ERROR` on `cursor`. Only `limit` may change between pages.
+
+        Query time is bounded (PostgreSQL `statement_timeout` 3 s inside a 5 s
+        transaction); a search that exceeds it answers `503 SERVICE_UNAVAILABLE`.
+        Responses carry `Cache-Control: no-cache`, so a removed listing is never
+        served from a cache.
+
+        Quota: 120 requests per minute per IP, every request counted (checked before
+        validation); beyond that `429 RATE_LIMITED` with `Retry-After`.
+      x-api-ref: API-05
+      x-status: implemented
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: Free text matched against title and description; 1 to 100 Unicode code points after trimming, no control characters.
+          schema: { type: string, minLength: 1, maxLength: 100 }
+          example: vélo
+        - name: categoryId
+          in: query
+          schema: { $ref: '#/components/schemas/Id' }
+        - name: minPrice
+          in: query
+          description: Inclusive lower bound.
+          schema: { $ref: '#/components/schemas/Price' }
+        - name: maxPrice
+          in: query
+          description: Inclusive upper bound; must be greater than or equal to `minPrice`.
+          schema: { $ref: '#/components/schemas/Price' }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, price_asc, price_desc]
+            default: newest
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: One page of listings.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Cache' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductPage' }
+              examples:
+                page:
+                  value:
+                    items:
+                      - id: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+                        title: Vélo de ville
+                        description: Bon état, freins révisés.
+                        price: '1250.00'
+                        currency: MAD
+                        categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
+                        seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                        createdAt: '2026-11-30T10:15:00.000Z'
+                        updatedAt: '2026-11-30T10:15:00.000Z'
+                    nextCursor: eyJzIjoibmV3ZXN0IiwiZiI6Ii4uLiJ9
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      tags: [products]
+      operationId: createProduct
+      summary: Publish a listing; the seller is the session user.
+      description: |
+        Implemented. Requires a session of an ACTIVE user. The seller is always the
+        session user: `sellerId`, `status`, `version`, `id` or any other unknown field
+        in the body is a `400 VALIDATION_ERROR` and nothing is created. The listing
+        starts ACTIVE at version 1.
+
+        The category must exist and be active; otherwise the answer is
+        `400 VALIDATION_ERROR` with the detail `{ location: body, path: categoryId }`
+        (same detail for unknown and inactive). The check and the insert run in one
+        transaction.
+
+        `title` and `description` are trimmed and must not be blank; the title refuses
+        every control character, the description allows only tab, LF and CR. `price`
+        must be the canonical string with exactly two decimals (`"10"`, `"1.005"` and
+        JSON numbers are refused, never rounded).
+
+        Quota: 20 creations per hour per user, every authenticated request counted
+        (checked after the session, before validation); beyond that
+        `429 RATE_LIMITED` with `Retry-After`.
+      x-api-ref: API-07
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProductRequest' }
+            examples:
+              listing:
+                value:
+                  title: Vélo de ville
+                  description: Bon état, freins révisés.
+                  price: '1250.00'
+                  currency: MAD
+                  categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
+      responses:
+        '201':
+          description: Listing created (owner view).
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Location: { $ref: '#/components/headers/Location' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnProduct' }
+              examples:
+                created:
+                  value:
+                    id: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+                    title: Vélo de ville
+                    description: Bon état, freins révisés.
+                    price: '1250.00'
+                    currency: MAD
+                    categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
+                    seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                    createdAt: '2026-11-30T10:15:00.000Z'
+                    updatedAt: '2026-11-30T10:15:00.000Z'
+                    status: ACTIVE
+                    version: 1
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /products/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/IdPath' }
+    get:
+      tags: [products]
+      operationId: getProduct
+      summary: Public detail of an active listing.
+      description: |
+        Implemented. Public, no session. A malformed id is a `400 VALIDATION_ERROR`
+        (an uppercase UUID is accepted and the id is returned in lowercase). An
+        unknown id, a REMOVED listing and a listing in an inactive category all get
+        the same `404 NOT_FOUND`, including for the seller (who uses
+        `/users/me/products`). The seller view is `{ id, displayName }` only: no
+        email, role or session data. `Cache-Control: no-cache`.
+      x-api-ref: API-06
+      x-status: implemented
+      security: []
+      responses:
+        '200':
+          description: Listing with a minimal seller view.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Cache' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      tags: [products]
+      operationId: updateProduct
+      summary: Edit an own listing with optimistic concurrency.
+      description: |
+        Implemented. Owner only. The body must carry the current `version` and at
+        least one of `title`, `description`, `price`, `categoryId` (same rules as
+        creation); `sellerId`, `status`, `currency` or any other field is a
+        `400 VALIDATION_ERROR`.
+
+        The update is one conditional statement on `id`, seller = session user,
+        status ACTIVE and `version`; on success the version is incremented. An
+        unknown id, another user's listing and a REMOVED listing get the same
+        `404 NOT_FOUND` (the `ADMIN` role gives no access to other users' listings).
+        The caller's own active listing at another version gets `409 CONFLICT`:
+        re-read it from `/users/me/products` and retry. Of two concurrent edits at
+        the same version, exactly one succeeds. A new `categoryId` that is unknown or
+        inactive is a `400 VALIDATION_ERROR` on `body.categoryId`.
+
+        Quota: 60 updates per hour per user, every authenticated request counted
+        (404 and 409 included; checked after the session, before validation); beyond
+        that `429 RATE_LIMITED` with `Retry-After`.
+      x-api-ref: API-08
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateProductRequest' }
+            examples:
+              price:
+                value: { version: 1, price: '1100.00' }
+      responses:
+        '200':
+          description: Updated listing (owner view, new version).
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnProduct' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    delete:
+      tags: [products]
+      operationId: removeProduct
+      summary: Remove an own listing (logical removal).
+      description: |
+        Implemented. Owner only. Sets the status to REMOVED and increments the
+        version, in one conditional statement on `id`, seller = session user and
+        status ACTIVE. The row is kept: existing conversations still reference it
+        (no cascade), it leaves the public catalogue and detail at once, and it stays
+        visible to its seller in `/users/me/products?status=REMOVED`.
+
+        Another user's listing (also for an `ADMIN`), an unknown id and an already
+        removed listing all get the same `404 NOT_FOUND`: a second removal is a 404,
+        not a silent 204, so the client learns its first request already succeeded
+        without the API confirming anything about other users' listings.
+      x-api-ref: API-08
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Listing removed from the public catalogue.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /users/me/products:
+    get:
+      tags: [products]
+      operationId: listOwnProducts
+      summary: List the session user's listings, active and removed.
+      description: |
+        Implemented. Only the session user's listings, whatever their status or the
+        state of their category, newest first (createdAt DESC, id DESC). `status`
+        narrows the list. The cursor is bound to the user and the `status` filter
+        (reused with another `status` it is a `400 VALIDATION_ERROR`).
+        `Cache-Control: no-store`.
+      x-api-ref: API-07
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [ACTIVE, REMOVED] }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: One page of own listings.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnProductPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /conversations:
+    post:
+      tags: [conversations]
+      operationId: openConversation
+      summary: Create or retrieve the conversation between the session user and a listing's seller.
+      description: |
+        Implemented. The buyer is always the session user; the seller is read from
+        the product row, never from the request (`sellerId`, `buyerId` or any other
+        unknown field is a `400 VALIDATION_ERROR`).
+
+        The listing must be public (status ACTIVE in an active category). An unknown
+        id, a REMOVED listing and a listing in an inactive category get the same
+        `404 NOT_FOUND`. This check runs first on every call, so a removed listing
+        answers 404 even when a conversation about it already exists; that
+        conversation stays listed, readable and writable by its two participants.
+        The seller of the listing gets `403 FORBIDDEN` (a user cannot open a
+        conversation with themselves; the listing is public, so this reveals nothing).
+
+        One conversation per (product, buyer): the first call creates it with its
+        two participants (BUYER, SELLER) in one transaction and answers `201`; later
+        calls return the same conversation with `200`. Concurrent first calls give
+        one `201`, the others `200`, and a single row. `Cache-Control: no-store`.
+        A transaction timeout answers `503 SERVICE_UNAVAILABLE`.
+
+        Quota: 60 requests per hour per user, re-opens and refused opens included
+        (checked after the session, before validation); beyond that
+        `429 RATE_LIMITED` with `Retry-After`.
+      x-api-ref: API-09
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OpenConversationRequest' }
+      responses:
+        '200':
+          description: Existing conversation returned (same DTO as on creation).
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversation' }
+        '201':
+          description: Conversation created with its two participants.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversation' }
+              examples:
+                created:
+                  value:
+                    id: 6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d
+                    productId: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+                    buyer: { id: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e, displayName: Acheteur B }
+                    seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                    lastMessageSeq: 0
+                    lastMessage: null
+                    createdAt: '2026-11-30T10:20:00.000Z'
+                    updatedAt: '2026-11-30T10:20:00.000Z'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`FORBIDDEN`: the session user is the seller of the listing.'
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    get:
+      tags: [conversations]
+      operationId: listConversations
+      summary: List the conversations the session user takes part in.
+      description: |
+        Implemented. Only conversations where the session user is a participant
+        (buyer or seller); the `ADMIN` role sees no other conversation. Each item
+        carries the last message (`lastMessage`), visible here to participants only.
+        Conversations about a listing removed later stay listed.
+
+        Order: most recently updated first (`updatedAt` DESC, `id` DESC). Sending a
+        message moves its conversation to the top. The cursor is bound to the
+        session user: a cursor replayed by another user is a `400 VALIDATION_ERROR`.
+        A conversation updated while the client pages moves above the cursor and is
+        not repeated; refresh from the first page to see it. `Cache-Control: no-store`.
+      x-api-ref: API-09
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: One page of conversations.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /conversations/{id}/messages:
+    parameters:
+      - { $ref: '#/components/parameters/IdPath' }
+    get:
+      tags: [conversations]
+      operationId: listMessages
+      summary: Message history ordered by server sequence number.
+      description: |
+        Implemented. Participants only, checked on every page: a third party (also
+        an `ADMIN`) gets the same `404 NOT_FOUND` as an unknown id. A malformed id is
+        a `400 VALIDATION_ERROR`.
+
+        Pages are always in ascending `seq` order (oldest first; there is no
+        descending mode). Without `cursor` and `afterSeq` the listing starts at the
+        first message. `nextCursor` continues after the last returned `seq` and is
+        bound to the conversation (a cursor of another conversation is a `400`).
+        Resync (docs/anas/messagerie-temps-reel.md): `afterSeq` returns the messages
+        with `seq > afterSeq`; it is exclusive with `cursor` (both together are a
+        `400 VALIDATION_ERROR` on `afterSeq`). A value at or above the last `seq`
+        returns an empty page. Follow `nextCursor` until it is null.
+        `Cache-Control: no-store`. Realtime delivery: docs/backend/realtime-contract.md.
+      x-api-ref: API-10
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+        - name: afterSeq
+          in: query
+          description: |
+            Last contiguous `seq` the client already holds. Canonical decimal digits
+            only, at most 2147483647 (`''`, `-1`, `+1`, `1.0`, `01` and repeated
+            parameters are refused). Exclusive with `cursor`.
+          schema: { type: string, pattern: '^(0|[1-9][0-9]{0,9})$', maxLength: 10, default: '0' }
+      responses:
+        '200':
+          description: One page of messages in ascending `seq` order.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessagePage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      tags: [conversations]
+      operationId: sendMessage
+      summary: REST fallback for `message:send`; acknowledged after persistence.
+      description: |
+        Implemented. Same message service as the Socket.IO `message:send` event
+        (docs/backend/realtime-contract.md). The sender is always the session user;
+        `senderId`, `seq`, `id`, `conversationId` or any other unknown field is a
+        `400 VALIDATION_ERROR`.
+
+        Order of checks: session → serialized body size (`JSON.stringify` of the
+        parsed body above 8192 UTF-8 bytes → `413 PAYLOAD_TOO_LARGE`, nothing
+        stored) → schema → participant (a third party, also an `ADMIN`, gets the
+        unknown-id `404` and consumes no quota) → quotas → transactional insert.
+
+        Quotas, shared with Socket.IO and counted in process memory: 30 sends per
+        minute per user (replays included) and 40 per minute per conversation (both
+        participants together), sliding one-minute window. Beyond that:
+        `429 RATE_LIMITED` with an integer `Retry-After` in seconds.
+
+        `seq` is the next number of the conversation, allocated in the same
+        transaction as the insert, so concurrent sends get consecutive numbers with
+        no gap. The answer is sent after commit: `201` for a new message (then
+        broadcast as `message:created` to the participants' joined sockets). A
+        replay of the same `clientMessageId` by the same sender, in the same
+        conversation, with the same normalized body returns the stored message with
+        `200` (same `id`, `seq`, `createdAt`) and is not broadcast again. The same
+        key with another body or in another conversation is a `409 CONFLICT` whose
+        body carries no message content. Keys are per sender: two users may use the
+        same key. A conversation that reached `seq` 2147483647 answers `409`.
+        `Cache-Control: no-store`. A transaction timeout answers `503`.
+      x-api-ref: API-11
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendMessageRequest' }
+            examples:
+              message:
+                value:
+                  clientMessageId: 0f8e7d6c-5b4a-4c3d-9e2f-1a0b9c8d7e6f
+                  body: Bonjour, le vélo est-il toujours disponible ?
+      responses:
+        '200':
+          description: Idempotent replay; the message stored by the first call.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '201':
+          description: Message persisted (after commit).
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413':
+          description: '`PAYLOAD_TOO_LARGE`: serialized body above 8192 UTF-8 bytes (or above the 64 KiB transport limit).'
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429':
+          description: '`RATE_LIMITED`: 30 sends per minute per user or 40 per minute per conversation, shared with Socket.IO.'
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Retry-After: { $ref: '#/components/headers/Retry-After' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /assistant/chat:
+    post:
+      tags: [assistant]
+      operationId: assistantChat
+      summary: Ask the shopping assistant.
+      description: |
+        Implemented (docs/backend/assistant-integration.md). Order of checks: IP quota →
+        session → user quota → strict body → one turn in flight per user → turn.
+
+        The body has only `message` and an optional `history`; `systemPrompt`, `role`,
+        `model`, `tools`, `providerUrl`, `conversationId` or any other field is a
+        `400 VALIDATION_ERROR`, as is a history turn with `role: system`. Limits:
+        `message` and each `history[].content` 1..2000 code points (tab, LF, CR are the
+        only control characters allowed), at most 10 history turns, at most 8000 code
+        points in total.
+
+        The model gets no permission of its own. Its only tool is `searchProducts`, the
+        public catalogue search of `GET /products` (active listings in active
+        categories); at most two tool calls per turn, unknown tools and invalid
+        arguments are refused and not executed. `products` contains only listings that
+        tool returned in this turn; any other UUID in `reply` is replaced with
+        `[référence retirée]`. `reply` is plain text: render it as text, never as HTML.
+        Nothing is stored (no conversation history on the server).
+
+        Quotas (per process): 30 requests per minute per IP (unauthenticated requests
+        included), 10 per minute per user (invalid bodies included), one turn in flight
+        per user. Beyond that: `429 RATE_LIMITED` with `Retry-After` in seconds (`1` for
+        a concurrent turn).
+
+        The whole turn has a deadline (`ASSISTANT_TIMEOUT_MS`, default 8 s). Provider
+        timeout, provider failure, malformed provider output and a catalogue failure
+        all answer the same `503 SERVICE_UNAVAILABLE`, with no partial reply.
+        `Cache-Control: no-store` on every answer.
+      x-api-ref: API-12
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssistantChatRequest' }
+      responses:
+        '200':
+          description: Assistant reply.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantChatResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Liveness probe.
+      description: Implemented. Public and minimal; exposes no version, environment, host or dependency detail.
+      x-api-ref: API-13
+      x-status: implemented
+      security: []
+      responses:
+        '200':
+          description: The process is serving requests.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /categories:
+    get:
+      tags: [products]
+      operationId: listCategories
+      summary: Active categories for filters and listing forms.
+      description: |
+        Public; inactive categories are excluded. Items carry only `id` and `label`,
+        are ordered by label and capped at 100.
+      x-api-ref: API-14
+      x-status: implemented
+      security: []
+      responses:
+        '200':
+          description: Active categories (bounded reference list).
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control:
+              description: Short shared caching of the public list.
+              schema: { type: string, const: 'public, max-age=60' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryList' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token valid 10 minutes, bound to an active session checked in the database.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: mp_refresh
+      description: |
+        Opaque refresh token (single use, rotated), family lifetime 7 days from login.
+        HttpOnly, Secure, SameSite=Strict, Path=/api/v1/auth. (`__Host-` is not used
+        because that prefix requires Path=/.)
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: |
+        Signed double-submit token: must equal the readable `mp_csrf` cookie set at login,
+        whose HMAC binds it to the session family. Required with the refresh cookie,
+        together with an `Origin` in the allowlist.
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from a previous page's `nextCursor`.
+      schema: { type: string, minLength: 1, maxLength: 512 }
+    Limit:
+      name: limit
+      in: query
+      description: Page size; out-of-range values are rejected, not clamped.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  headers:
+    X-Request-Id:
+      description: Correlation id, also present as `correlationId` in error bodies.
+      schema: { type: string }
+    Retry-After:
+      description: Seconds to wait before retrying.
+      schema: { type: integer, minimum: 1 }
+    Cache-Control-No-Store:
+      description: Always `no-store`.
+      schema: { type: string, const: no-store }
+    Cache-Control-No-Cache:
+      description: Always `no-cache` (public catalogue reads; caches must revalidate, so removals show at once).
+      schema: { type: string, const: no-cache }
+    Location:
+      description: Path of the created resource, e.g. `/api/v1/products/{id}`.
+      schema: { type: string }
+    Set-Session-Cookies:
+      description: |
+        Sets, replaces or clears the two Web session cookies:
+        `mp_refresh=<token>; Max-Age=604800; Path=/api/v1/auth; HttpOnly; Secure; SameSite=Strict`
+        and `mp_csrf=<nonce>.<hmac>; Max-Age=604800; Path=/; Secure; SameSite=Strict` (readable
+        by the SPA). On refresh, Max-Age is the time left until the session family expires.
+        Clearing uses the same attributes with `Expires=Thu, 01 Jan 1970 00:00:00 GMT`.
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: '`VALIDATION_ERROR`, `MALFORMED_JSON` or `BAD_REQUEST`.'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    Unauthorized:
+      description: '`UNAUTHORIZED`: missing, expired, tampered or revoked credentials, or a reused refresh token. Same body in every case.'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    InvalidCredentials:
+      description: '`INVALID_CREDENTIALS`: unknown email, wrong password or disabled account (identical body and comparable timing).'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    RefreshConflict:
+      description: |
+        `CONFLICT`: this refresh token was rotated less than 10 seconds ago (concurrent
+        tabs or a retried request). No token is issued and the session is kept; the
+        client uses the token stored by the winning request.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    Forbidden:
+      description: '`FORBIDDEN` (Origin/CSRF check) or `CORS_FORBIDDEN`.'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    NotFound:
+      description: '`NOT_FOUND`: unknown, removed, or private to another user (same body in all cases).'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    Conflict:
+      description: '`CONFLICT`: duplicate, stale version, or idempotency key reused with other content.'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    PayloadTooLarge:
+      description: '`PAYLOAD_TOO_LARGE`: body above 64 KiB.'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    UnsupportedMediaType:
+      description: '`UNSUPPORTED_MEDIA_TYPE`: a body was sent without `Content-Type: application/json` (e.g. `text/plain`, form data), or with an unsupported encoding or charset.'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    RateLimited:
+      description: '`RATE_LIMITED`: quota exceeded.'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        Retry-After: { $ref: '#/components/headers/Retry-After' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    InternalError:
+      description: '`INTERNAL_ERROR`: unexpected failure; details are logged server-side only.'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    ServiceUnavailable:
+      description: '`SERVICE_UNAVAILABLE`: database or assistant provider unavailable or timed out.'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+
+  schemas:
+    Id:
+      type: string
+      format: uuid
+      description: Opaque identifier. Never a permission.
+    Price:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,6})\.[0-9]{2}$'
+      description: Decimal amount with exactly two digits, 0.01 to 1000000.00.
+      examples: ['1250.00']
+    Currency:
+      type: string
+      enum: [MAD]
+      description: ISO 4217 code (allowlist).
+    Timestamp:
+      type: string
+      format: date-time
+      description: ISO 8601, UTC.
+
+    ErrorCode:
+      type: string
+      description: Stable error code (src/contracts/errors.ts).
+      enum:
+        - BAD_REQUEST
+        - VALIDATION_ERROR
+        - MALFORMED_JSON
+        - UNAUTHORIZED
+        - INVALID_CREDENTIALS
+        - FORBIDDEN
+        - CORS_FORBIDDEN
+        - NOT_FOUND
+        - CONFLICT
+        - PAYLOAD_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - RATE_LIMITED
+        - INTERNAL_ERROR
+        - SERVICE_UNAVAILABLE
+    FieldIssue:
+      type: object
+      additionalProperties: false
+      required: [location, path, code, message]
+      description: Neutral field-level validation detail; never contains submitted values.
+      properties:
+        location: { type: string, enum: [params, query, body] }
+        path: { type: string }
+        code: { type: string }
+        message: { type: string }
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, correlationId]
+          properties:
+            code: { $ref: '#/components/schemas/ErrorCode' }
+            message: { type: string }
+            correlationId: { type: string }
+            details:
+              type: array
+              description: Present only for VALIDATION_ERROR.
+              items: { $ref: '#/components/schemas/FieldIssue' }
+
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { type: string, const: ok }
+
+    Category:
+      type: object
+      additionalProperties: false
+      required: [id, label]
+      description: CategoryDto (toCategoryDto).
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        label: { type: string, maxLength: 60 }
+    CategoryList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/Category' }
+
+    PublicSeller:
+      type: object
+      additionalProperties: false
+      required: [id, displayName]
+      description: PublicSellerDto (toPublicSellerDto). No email, role or status.
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        displayName: { type: string, maxLength: 50 }
+    Product:
+      type: object
+      additionalProperties: false
+      required: [id, title, description, price, currency, categoryId, seller, createdAt, updatedAt]
+      description: ProductDto (toProductDto). Public view of an active listing.
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        title: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 5000 }
+        price: { $ref: '#/components/schemas/Price' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        categoryId: { $ref: '#/components/schemas/Id' }
+        seller: { $ref: '#/components/schemas/PublicSeller' }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+        updatedAt: { $ref: '#/components/schemas/Timestamp' }
+    OwnProduct:
+      description: |
+        OwnProductDto (toOwnProductDto). Owner view of a listing, returned only by
+        owner routes (POST/PATCH /products, GET /users/me/products): the public
+        fields plus `status` and `version`.
+      type: object
+      additionalProperties: false
+      required: [id, title, description, price, currency, categoryId, seller, createdAt, updatedAt, status, version]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        title: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 5000 }
+        price: { $ref: '#/components/schemas/Price' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        categoryId: { $ref: '#/components/schemas/Id' }
+        seller: { $ref: '#/components/schemas/PublicSeller' }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+        updatedAt: { $ref: '#/components/schemas/Timestamp' }
+        status: { type: string, enum: [ACTIVE, REMOVED] }
+        version: { type: integer, minimum: 1 }
+    ProductPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Product' }
+        nextCursor: { type: [string, 'null'] }
+    OwnProductPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/OwnProduct' }
+        nextCursor: { type: [string, 'null'] }
+    CreateProductRequest:
+      type: object
+      additionalProperties: false
+      required: [title, description, price, currency, categoryId]
+      description: |
+        Lengths are Unicode code points after trimming; blank values are refused.
+        `categoryId` must be an existing, active category.
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120, description: Single line, no control characters. }
+        description: { type: string, minLength: 1, maxLength: 5000, description: 'Tab, LF and CR allowed; no other control characters.' }
+        price: { $ref: '#/components/schemas/Price' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        categoryId: { $ref: '#/components/schemas/Id' }
+    UpdateProductRequest:
+      type: object
+      additionalProperties: false
+      required: [version]
+      minProperties: 2
+      description: Same field rules as CreateProductRequest. `currency` cannot be changed (MAD only).
+      properties:
+        version: { type: integer, minimum: 1, maximum: 2147483647, description: Current version of the listing. }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, minLength: 1, maxLength: 5000 }
+        price: { $ref: '#/components/schemas/Price' }
+        categoryId: { $ref: '#/components/schemas/Id' }
+
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, displayName, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        displayName: { type: string, minLength: 1, maxLength: 50 }
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+          description: 12 to 128 Unicode code points, hashed exactly as typed (no trimming).
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+    RefreshTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string, minLength: 1, maxLength: 256, pattern: '^[A-Za-z0-9_-]+$', writeOnly: true }
+    CurrentUser:
+      type: object
+      additionalProperties: false
+      required: [id, email, displayName, role, createdAt]
+      description: Private view of the session user (mapper `toCurrentUserDto`). Never includes the password hash or status.
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        email: { type: string, format: email }
+        displayName: { type: string, maxLength: 50 }
+        role: { type: string, enum: [USER, ADMIN] }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+    UpdateCurrentUserRequest:
+      type: object
+      additionalProperties: false
+      required: [displayName]
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 50 }
+    AccessToken:
+      type: object
+      additionalProperties: false
+      required: [accessToken, expiresIn]
+      description: Web refresh response; the new refresh token is only in the `mp_refresh` cookie.
+      properties:
+        accessToken: { type: string }
+        expiresIn: { type: integer, const: 600, description: Access token lifetime in seconds. }
+    MobileTokens:
+      type: object
+      additionalProperties: false
+      required: [accessToken, expiresIn, refreshToken]
+      description: Mobile refresh response. Save `refreshToken` in expo-secure-store before using `accessToken`.
+      properties:
+        accessToken: { type: string, description: 'HS256 JWT, sent as `Authorization: Bearer`.' }
+        expiresIn: { type: integer, const: 600, description: Access token lifetime in seconds. }
+        refreshToken: { type: string, pattern: '^[A-Za-z0-9_-]{43}$', description: 'Opaque, single use; the family expires 7 days after login.' }
+    WebSession:
+      type: object
+      additionalProperties: false
+      required: [accessToken, expiresIn, user]
+      description: Web login response; the refresh token is only in the `mp_refresh` cookie.
+      properties:
+        accessToken: { type: string, description: 'HS256 JWT, kept in memory by the SPA.' }
+        expiresIn: { type: integer, const: 600, description: Access token lifetime in seconds. }
+        user: { $ref: '#/components/schemas/CurrentUser' }
+    MobileSession:
+      type: object
+      additionalProperties: false
+      required: [accessToken, expiresIn, refreshToken, user]
+      description: Mobile login response (Cache-Control no-store, no cookie).
+      properties:
+        accessToken: { type: string, description: 'HS256 JWT, kept in memory by the app.' }
+        expiresIn: { type: integer, const: 600, description: Access token lifetime in seconds. }
+        refreshToken: { type: string, pattern: '^[A-Za-z0-9_-]{43}$', description: 'Opaque, single use; store in expo-secure-store.' }
+        user: { $ref: '#/components/schemas/CurrentUser' }
+
+    OpenConversationRequest:
+      type: object
+      additionalProperties: false
+      required: [productId]
+      properties:
+        productId: { $ref: '#/components/schemas/Id' }
+    Conversation:
+      type: object
+      additionalProperties: false
+      required: [id, productId, buyer, seller, lastMessageSeq, lastMessage, createdAt, updatedAt]
+      description: |
+        ConversationDto (toConversationDto), the shape of Anas's mobile
+        `conversationSchema`. Returned to its two participants only. Invariants:
+        `lastMessage` is null exactly when `lastMessageSeq` is 0, otherwise
+        `lastMessage.seq` equals `lastMessageSeq` (both come from the same read);
+        `buyer.id` differs from `seller.id`; `updatedAt` is not before `createdAt`.
+        No email, role, status, `buyerId` or `sellerId` field.
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        productId: { $ref: '#/components/schemas/Id' }
+        buyer: { $ref: '#/components/schemas/PublicSeller' }
+        seller: { $ref: '#/components/schemas/PublicSeller' }
+        lastMessageSeq: { type: integer, minimum: 0, maximum: 2147483647 }
+        lastMessage:
+          description: Message with the highest `seq`, or null when the conversation has none.
+          oneOf:
+            - { $ref: '#/components/schemas/Message' }
+            - { type: 'null' }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+        updatedAt: { $ref: '#/components/schemas/Timestamp' }
+    ConversationPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Conversation' }
+        nextCursor: { type: [string, 'null'] }
+    SendMessageRequest:
+      type: object
+      additionalProperties: false
+      required: [body, clientMessageId]
+      description: |
+        The serialized request body is limited to 8192 UTF-8 bytes (`413 PAYLOAD_TOO_LARGE`),
+        measured on `JSON.stringify` of the parsed body, so an escape such as `\u0001`
+        counts as six bytes. The server normalizes `body` (CRLF and CR to LF, then
+        outer trim) before validating 1 to 2000 Unicode code points; nothing is
+        truncated. U+0000 is refused (`400`; PostgreSQL text cannot store it), and so
+        is a lone UTF-16 surrogate (`400`; it would be stored as U+FFFD).
+        REST and Socket.IO share these rules.
+      properties:
+        body: { type: string, minLength: 1, maxLength: 2000 }
+        clientMessageId:
+          type: string
+          format: uuid
+          description: |
+            Idempotency key generated once per logical send. UUID v4 only (any case,
+            stored and returned lowercased), unique per sender; reused unchanged on
+            retries over REST or Socket.IO.
+    Message:
+      type: object
+      additionalProperties: false
+      required: [id, conversationId, senderId, body, clientMessageId, seq, createdAt]
+      description: |
+        MessageDto (toMessageDto). Visible to the two participants only. `body` is
+        the normalized text; `senderId` is the session user of the send; `seq` is
+        unique and gap-free within the conversation (clients order by `seq`, not by
+        `createdAt`).
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        conversationId: { $ref: '#/components/schemas/Id' }
+        senderId: { $ref: '#/components/schemas/Id' }
+        body: { type: string, minLength: 1, maxLength: 2000 }
+        clientMessageId: { type: string, format: uuid }
+        seq: { type: integer, minimum: 1, maximum: 2147483647 }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+    MessagePage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Message' }
+        nextCursor: { type: [string, 'null'] }
+
+    AssistantChatRequest:
+      type: object
+      additionalProperties: false
+      required: [message]
+      description: At most 8000 code points in `message` plus every `history[].content`.
+      properties:
+        message: { type: string, minLength: 1, maxLength: 2000, description: 'Trimmed; length in code points.' }
+        history:
+          type: array
+          maxItems: 10
+          description: Previous turns kept by the client (the server stores none).
+          items: { $ref: '#/components/schemas/AssistantChatTurn' }
+    AssistantChatTurn:
+      type: object
+      additionalProperties: false
+      required: [role, content]
+      properties:
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string, minLength: 1, maxLength: 2000 }
+    AssistantChatResponse:
+      type: object
+      additionalProperties: false
+      required: [reply, products, requestId, mode]
+      properties:
+        reply: { type: string, minLength: 1, maxLength: 4000, description: Plain text; render as text, never as HTML. }
+        products:
+          type: array
+          maxItems: 10
+          description: Public listings returned by the searchProducts tool in this turn.
+          items: { $ref: '#/components/schemas/Product' }
+        requestId: { type: string, description: Same value as the `X-Request-Id` header. }
+        mode: { type: string, enum: [mock, provider], description: Provider that produced the reply. }

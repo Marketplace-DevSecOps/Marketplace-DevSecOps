@@ -7,6 +7,9 @@ coverage/
 *.log
 *.tsbuildinfo
 .agents/
+.git
+.npmrc
+coverage
 Hanane/
 tasks_Hanane.md
 .Hanane/

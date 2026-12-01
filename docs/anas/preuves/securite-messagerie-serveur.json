@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-11-30T20:21:13.439Z",
+  "finishedAt": "2026-11-30T20:34:21.737Z",
+  "status": "passed",
+  "serverExecuted": true,
+  "runtime": "Docker shared backend + PostgreSQL 16; no service doubles",
+  "node": "v24.18.0",
+  "postgresVersion": "16.16",
+  "configuredExpectedLimits": {
+    "bodyCodePoints": 2000,
+    "envelopeBytes": 8192,
+    "userPerMinute": 30,
+    "conversationPerMinute": 40
+  },
+  "sourceSha256": {
+    "backend/package-lock.json": "7ba521e30bf13106ba8abfdfeaa0411d893f07e4bbe1400ee0ef5389c9acbf52",
+    "backend/src/modules/realtime/messaging.socket.ts": "35dfb79d643e2145d0b301f0d12df0c72095855ee8c4d76737f863beed912c84",
+    "backend/src/modules/messages/messages.schemas.ts": "1d36302a26363ef3e58e3aad73520525bf65d86b4f277a83cda508dacdca2e75",
+    "backend/src/modules/messages/messages.quota.ts": "5d5689be751435d180ca799a0f98fcfc5342545891656c20475d085868525f00",
+    "backend/tests/security/messaging-campaign.test.ts": "96d1890a662b4bfd2ab32052bade80879bf37f291decddff24e1dd26877b4efa",
+    "backend/scripts/run-messaging-security.ts": "aca4b993335a32e2a39989d2aa06af2f7fcd90e7a4850941f65bcb5983ca363d"
+  },
+  "checks": [
+    {
+      "stage": "Docker preflight",
+      "exitCode": 0
+    },
+    {
+      "stage": "Build shared backend",
+      "exitCode": 0
+    },
+    {
+      "stage": "Check backend types",
+      "exitCode": 0
+    },
+    {
+      "stage": "Check changed security files",
+      "exitCode": 0
+    },
+    {
+      "stage": "Create private test network",
+      "exitCode": 0
+    },
+    {
+      "stage": "Start isolated PostgreSQL",
+      "exitCode": 0
+    },
+    {
+      "stage": "Read PostgreSQL version",
+      "exitCode": 0
+    },
+    {
+      "stage": "Run real A/B/C campaign",
+      "exitCode": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "SEC-MSG-01",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 1085.7573980000002
+    },
+    {
+      "id": "SEC-MSG-02",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 630.2783330000002
+    },
+    {
+      "id": "SEC-MSG-03",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 495.87966899999947
+    },
+    {
+      "id": "SEC-MSG-04",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 579.0029510000004
+    },
+    {
+      "id": "SEC-MSG-05",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 949.3402160000005
+    },
+    {
+      "id": "SEC-MSG-06",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 943.1075799999999
+    },
+    {
+      "id": "SEC-MSG-06",
+      "variant": 2,
+      "status": "passed",
+      "durationMs": 986.1256940000003
+    },
+    {
+      "id": "SEC-MSG-07",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 477.6737609999991
+    },
+    {
+      "id": "SEC-MSG-08",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 988.4401519999992
+    },
+    {
+      "id": "SEC-MSG-09",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 849.2055349999991
+    },
+    {
+      "id": "SEC-MSG-10",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 903.3822659999987
+    },
+    {
+      "id": "SEC-MSG-11",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 6370.643315000001
+    },
+    {
+      "id": "SEC-MSG-12",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 582.4054959999994
+    },
+    {
+      "id": "SEC-MSG-13",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 490.9859660000002
+    },
+    {
+      "id": "SEC-MSG-14",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 1557.3549759999987
+    },
+    {
+      "id": "SEC-MSG-15",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 1793.2421880000002
+    },
+    {
+      "id": "SEC-MSG-16",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 803.6017280000015
+    },
+    {
+      "id": "SEC-MSG-16",
+      "variant": 2,
+      "status": "passed",
+      "durationMs": 837.7323050000014
+    },
+    {
+      "id": "SEC-MSG-16",
+      "variant": 3,
+      "status": "passed",
+      "durationMs": 797.4126209999995
+    }
+  ],
+  "counts": {
+    "passed": 19,
+    "failed": 0,
+    "pending": 0
+  },
+  "blocker": null,
+  "cleanup": [
+    {
+      "resource": "temporary_database_container",
+      "success": true
+    },
+    {
+      "resource": "temporary_network",
+      "success": true
+    },
+    {
+      "resource": "temporary_image",
+      "success": true
+    }
+  ],
+  "redaction": "No tokens, credentials, accounts, message content, raw assertions or command output are retained."
+}

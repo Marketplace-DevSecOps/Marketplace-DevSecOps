@@ -426,6 +426,11 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
 - **Quotas (H1) and DAST:** `POST /auth/register` allows 20 requests per hour per IP and `GET /products` 120 per
   minute per IP (in process memory). A ZAP/DAST run from one address will get `429 RATE_LIMITED` once past them:
   restart the API between runs (counters reset) and treat those 429s as expected. Table: `docs/backend/api-conventions.md` (Quotas).
+- **Shared addresses and provisional values (P7-02):** per-IP quotas are shared by every client behind one public
+  address (school network during the defence, carrier CGNAT, or a reverse proxy with `TRUST_PROXY=false`, where every
+  request has the proxy's IP). One client can exhaust registration (20/hour, invalid bodies included) or search
+  (120/min) for all of them. When you deploy behind a proxy, set `TRUST_PROXY` to the proxy hop count or address. The
+  values are provisional until measured (spec section 7); report measured traffic so they can be adjusted.
 - **Headers (H3):** a ZAP baseline should now see the JSON-API CSP`
   `default-src 'none';frame-ancestors 'none';base-uri 'none';form-action 'none'`, `X-Frame-Options: DENY` and`
   `Referrer-Policy: no-referrer` on every response. HSTS is sent only with `NODE_ENV=production` (the compose`

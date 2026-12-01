@@ -146,6 +146,10 @@ Code: `backend/src/middlewares/rateLimit.ts` (login), `backend/src/middlewares/q
 
 Counters live in process memory (express-rate-limit `MemoryStore`, and an in-memory store for messaging) and reset when the process restarts. A deployment with several API instances needs a shared store: pass one (e.g. `rate-limit-redis`) through express-rate-limit's `store` option, and back the messaging quotas with the same shared store, otherwise each instance grants the full budget.
 
+**Shared addresses.** The per-IP quotas (login per IP, `POST /auth/register`, `GET /products`, the assistant per-IP budget) are keyed on `req.ip`. Every client behind one public address shares one budget: a campus or school network, a mobile carrier's CGNAT, or a reverse proxy deployed with `TRUST_PROXY` left at `false` (then `req.ip` is the proxy for everyone). One client can fill the budget for all the others, for example by posting 20 invalid registrations, which blocks sign-ups from that address for up to an hour. The per-user quotas are not affected.
+
+**Values are provisional.** The limits above are initial estimates, not measured. They must be measured against real traffic (in particular mobile search pagination and filter changes, one request each), adjusted and re-tested before production (spec section 7). Until then, deploy behind a proxy with `TRUST_PROXY` set, and plan a per-user or per-device key where a shared address is expected.
+
 ## HTTP security headers and proxy
 
 Code: `backend/src/app/createApp.ts` (Helmet), `backend/src/middlewares/cors.ts`, `backend/src/infrastructure/config.ts`. Tests: `backend/tests/security/{headers,startup-config,cookies,trust-proxy,cors}.test.ts`.

@@ -32,6 +32,7 @@ function atLeast(version: string, minimum: string): boolean {
 
 const FIXED_ADVISORIES = [
   { advisory: 'GHSA-v775-f652-7rv6', name: 'engine.io', patched: '6.6.12' },
+  { advisory: 'GHSA-ghv9-86vm-4v8m', name: 'cross-spawn', patched: '7.1.0' },
 ] as const;
 
 describe('fixed npm audit advisories stay fixed in package-lock.json', () => {

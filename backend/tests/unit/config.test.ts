@@ -156,3 +156,30 @@ describe('parseConfig', () => {
     expect(error.message).not.toContain('db.internal');
   });
 });
+
+describe('assistant settings', () => {
+  it('defaults to the mock provider and an 8 s turn deadline', () => {
+    const config = parseConfig(TEST_ENV);
+    expect(config.ASSISTANT_MODE).toBe('mock');
+    expect(config.ASSISTANT_TIMEOUT_MS).toBe(8000);
+  });
+
+  it('accepts provider mode at parse time (the registry refuses it at startup)', () => {
+    expect(parseConfig({ ...TEST_ENV, ASSISTANT_MODE: 'provider' }).ASSISTANT_MODE).toBe('provider');
+  });
+
+  it.each(['1000', '15000'])('accepts ASSISTANT_TIMEOUT_MS=%s', (value) => {
+    expect(parseConfig({ ...TEST_ENV, ASSISTANT_TIMEOUT_MS: value }).ASSISTANT_TIMEOUT_MS).toBe(Number(value));
+  });
+
+  it.each(['999', '15001', '1500.5', 'soon'])('rejects ASSISTANT_TIMEOUT_MS=%s with the bounds', (value) => {
+    const error = configErrorOf({ ...TEST_ENV, ASSISTANT_TIMEOUT_MS: value });
+    expect(error.issues).toEqual(['ASSISTANT_TIMEOUT_MS must be an integer between 1000 and 15000 (milliseconds)']);
+  });
+
+  it('rejects an unknown ASSISTANT_MODE without echoing it', () => {
+    const error = configErrorOf({ ...TEST_ENV, ASSISTANT_MODE: 'openai-secret-mode' });
+    expect(error.issues).toEqual(['ASSISTANT_MODE must be one of mock, provider']);
+    expect(error.message).not.toContain('openai-secret-mode');
+  });
+});

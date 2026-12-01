@@ -55,6 +55,17 @@ function isOverBroadSubnet(entry: string): boolean {
   return Number(prefix) < (isIP(address) === 4 ? MIN_IPV4_PREFIX : MIN_IPV6_PREFIX);
 }
 
+/**
+ * Deadline of one assistant turn (API-12), both provider calls and tools included.
+ * The upper bound keeps a turn under the 20 s target of the assistant module.
+ */
+export const ASSISTANT_TIMEOUT_MIN_MS = 1000;
+export const ASSISTANT_TIMEOUT_MAX_MS = 15_000;
+export const ASSISTANT_TIMEOUT_DEFAULT_MS = 8000;
+const ASSISTANT_TIMEOUT_MESSAGE = `must be an integer between ${String(ASSISTANT_TIMEOUT_MIN_MS)} and ${String(ASSISTANT_TIMEOUT_MAX_MS)} (milliseconds)`;
+export const ASSISTANT_MODES = ['mock', 'provider'] as const;
+export type AssistantMode = (typeof ASSISTANT_MODES)[number];
+
 const MIN_JWT_SECRET_LENGTH = 32;
 // Markers used by .env.example and the test setup; production refuses them.
 const PLACEHOLDER_SECRET_MARKERS = ['change-me', 'test-only'];
@@ -140,6 +151,15 @@ const configSchema = z
       .min(MIN_JWT_SECRET_LENGTH, { error: `must be at least ${String(MIN_JWT_SECRET_LENGTH)} characters` }),
     JWT_ISSUER: z.string().trim().min(1).max(100).default('marketplace-api'),
     JWT_AUDIENCE: z.string().trim().min(1).max(100).default('marketplace-clients'),
+    // `provider` is accepted here but refused when the app starts unless a remote
+    // adapter is registered (src/modules/assistant/providers/registry.ts).
+    ASSISTANT_MODE: z.enum(ASSISTANT_MODES, { error: `must be one of ${ASSISTANT_MODES.join(', ')}` }).default('mock'),
+    ASSISTANT_TIMEOUT_MS: z.coerce
+      .number({ error: ASSISTANT_TIMEOUT_MESSAGE })
+      .int({ error: ASSISTANT_TIMEOUT_MESSAGE })
+      .min(ASSISTANT_TIMEOUT_MIN_MS, { error: ASSISTANT_TIMEOUT_MESSAGE })
+      .max(ASSISTANT_TIMEOUT_MAX_MS, { error: ASSISTANT_TIMEOUT_MESSAGE })
+      .default(ASSISTANT_TIMEOUT_DEFAULT_MS),
   })
   .superRefine((config, ctx) => {
     if (config.NODE_ENV === 'test' && config.DATABASE_URL_TEST === undefined) {

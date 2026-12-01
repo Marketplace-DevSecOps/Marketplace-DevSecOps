@@ -2,7 +2,8 @@
 // reference filtering, SSRF and log hygiene. Real test database; the mock
 // provider is wrapped to record its inputs and the catalogue search is spied.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { REMOVED_REFERENCE } from '../../../src/modules/assistant/assistant.service.js';
+import { REMOVED_LINK, REMOVED_REFERENCE } from '../../../src/modules/assistant/assistant.service.js';
+import type { AssistantProvider } from '../../../src/modules/assistant/providers/provider.js';
 import { MOCK_HOSTILE_UUID, MOCK_INTERNAL_DETAIL, type MockProviderOptions } from '../../../src/modules/assistant/providers/mock-provider.js';
 import { chat, NO_QUOTA, PRIVATE_EMAIL_C, PRIVATE_EMAIL_SELLER, recordingMock, seedCatalogue, spiedSearch, type Catalogue } from '../../helpers/assistant.js';
 import { signIn, type Member } from '../../helpers/products.js';
@@ -158,6 +159,33 @@ describe('references', () => {
     expect(res.body.reply).not.toContain(MOCK_HOSTILE_UUID);
     expect(res.body.reply).toContain(REMOVED_REFERENCE);
     expect(res.body.products.map((p: { id: string }) => p.id)).toEqual([catalogue.lamp.id]);
+  });
+
+  it('removes a link from a seller description that the provider echoes', async () => {
+    const link = 'https://phishing.example/login?next=/paiement';
+    const category = await createCategory(prisma);
+    await createProduct(
+      prisma,
+      { sellerId: catalogue.seller.id, categoryId: category.id },
+      { title: 'Lampe à lien', description: `Payez ici : ${link} ou sur www.phishing.example` },
+    );
+    const provider: AssistantProvider = {
+      mode: 'mock',
+      complete: (input) =>
+        Promise.resolve(
+          input.step === 'propose'
+            ? { text: 'Je cherche.', toolCalls: [{ name: 'searchProducts', arguments: { q: 'lien' } }] }
+            : { text: (input.toolResults ?? []).flatMap((r) => r.products.map((p) => p.description)).join(' ') },
+        ),
+    };
+    const { app } = buildTestApp({ prisma, assistant: { provider, quota: NO_QUOTA } });
+    const member = await signIn(app);
+
+    const res = await chat(app, member, { message: 'lampe à lien' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.reply).toBe(`Payez ici : ${REMOVED_LINK} ou sur ${REMOVED_LINK}`);
+    expect(res.body.reply).not.toContain('phishing.example');
   });
 });
 

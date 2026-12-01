@@ -93,6 +93,16 @@ export interface AssistantServiceDependencies {
 export const REMOVED_REFERENCE = '[référence retirée]';
 const UUID_IN_TEXT = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/giu;
 
+/**
+ * Links are never part of a reply (LLM05): a model (or an injected product
+ * description it echoes) could otherwise send users to a phishing page. Bare
+ * domains such as `example.com` are not rewritten (they would hit decimals and
+ * names), so clients must still never auto-link the text.
+ */
+export const REMOVED_LINK = '[lien retiré]';
+const URL_IN_TEXT = /\b(?:[a-z][a-z0-9+.-]{1,30}:\/\/|www\.)[^\s<>"'`]+/giu;
+const SCRIPT_URI_IN_TEXT = /\b(?:javascript|data|vbscript|file):[^\s<>"'`]+/giu;
+
 /** Internal failure marker; also used as the abort reason of the turn signal. */
 class TurnFailure {
   constructor(readonly outcome: Exclude<AssistantOutcome, 'ok'>) {}
@@ -133,7 +143,8 @@ function failureOf(err: unknown, signal: AbortSignal, fallback: TurnFailure['out
 
 /**
  * Keeps the cited products the tools returned this turn (tool order), or all
- * of them when the provider cites none, and replaces any other UUID in the text.
+ * of them when the provider cites none, replaces any other UUID in the text,
+ * then replaces every link with REMOVED_LINK.
  */
 function filterReferences(
   proposal: ProviderProposal,
@@ -147,11 +158,14 @@ function filterReferences(
     products = allowed.filter((product) => cited.has(product.id));
     dropped += [...cited].filter((value) => !allowedIds.has(value)).length;
   }
-  const reply = proposal.text.replace(UUID_IN_TEXT, (match) => {
-    if (allowedIds.has(match.toLowerCase())) return match;
-    dropped += 1;
-    return REMOVED_REFERENCE;
-  });
+  const reply = proposal.text
+    .replace(UUID_IN_TEXT, (match) => {
+      if (allowedIds.has(match.toLowerCase())) return match;
+      dropped += 1;
+      return REMOVED_REFERENCE;
+    })
+    .replace(URL_IN_TEXT, REMOVED_LINK)
+    .replace(SCRIPT_URI_IN_TEXT, REMOVED_LINK);
   return { reply, products: products.slice(0, MAX_PRODUCTS_PER_REPLY), dropped };
 }
 

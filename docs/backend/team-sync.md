@@ -426,7 +426,9 @@ Phase 7 hardening on `develop`, grown task by task. Contracts: `docs/backend/ass
 
 ### For Hanane
 
-- Nothing so far.
+- **Links in `reply` (R3):** the server replaces scheme URLs, `www.` hosts and `javascript:`/`data:`/`vbscript:`/`file:`
+  URIs with `[lien retiré]`. Bare domains (`example.com`) are left as text, so still never auto-link `reply`:
+  render it as plain text.
 
 ### For Anas
 

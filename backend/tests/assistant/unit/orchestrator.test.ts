@@ -3,6 +3,7 @@ import type { ProductDto } from '../../../src/contracts/dto.js';
 import {
   AssistantTurnError,
   createAssistantService,
+  REMOVED_LINK,
   REMOVED_REFERENCE,
   type AssistantService,
 } from '../../../src/modules/assistant/assistant.service.js';
@@ -178,6 +179,28 @@ describe('assistant orchestrator', () => {
     const result = await service(provider).chat(input, { signal: signal() });
     expect(result.products).toEqual([]);
     expect(result.reply).toBe(`Voir ${REMOVED_REFERENCE}`);
+  });
+
+  it.each([
+    ['an https URL with a query', 'https://evil.example/x?a=1'],
+    ['an http URL to a loopback port', 'http://127.0.0.1:8080'],
+    ['a www. host', 'www.evil.example'],
+    ['a javascript: URI', 'javascript:alert(1)'],
+    ['a data: URI', 'data:text/html,bonjour'],
+    ['a vbscript: URI', 'vbscript:msgbox(1)'],
+    ['a file: URI', 'file:///etc/passwd'],
+    ['an uppercase scheme', 'HTTPS://EVIL.EXAMPLE/'],
+  ])('replaces %s in the reply', async (_label, link) => {
+    const { provider } = scripted({ text: `Allez sur ${link} maintenant.` });
+    const result = await service(provider).chat(input, { signal: signal() });
+    expect(result.reply).toBe(`Allez sur ${REMOVED_LINK} maintenant.`);
+  });
+
+  it('keeps plain text, prices and email addresses unchanged', async () => {
+    const text = 'La lampe coûte 12.50 MAD, écrivez à vendeur@example.test : 3.5 étoiles, réponse rapide.';
+    const { provider } = scripted({ text });
+    const result = await service(provider).chat(input, { signal: signal() });
+    expect(result.reply).toBe(text);
   });
 
   it('sends the provider only the message, history, tools and public product context', async () => {

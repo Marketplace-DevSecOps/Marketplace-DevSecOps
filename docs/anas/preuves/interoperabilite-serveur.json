@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-01T11:14:46.839Z",
+  "finishedAt": "2026-12-01T11:15:46.636Z",
+  "status": "passed",
+  "serverExecuted": true,
+  "realWebUiValidated": false,
+  "nativeMobileValidated": false,
+  "runtime": "Docker shared backend + PostgreSQL 16; protocol probes, no service doubles, no Web UI",
+  "node": "v24.18.0",
+  "postgresVersion": "16.16",
+  "configuredExpectedLimits": {
+    "bodyCodePoints": 2000,
+    "envelopeBytes": 8192,
+    "userPerMinute": 30,
+    "conversationPerMinute": 40
+  },
+  "sourceSha256": {
+    "backend/package-lock.json": "7ba521e30bf13106ba8abfdfeaa0411d893f07e4bbe1400ee0ef5389c9acbf52",
+    "backend/src/modules/realtime/messaging.socket.ts": "35dfb79d643e2145d0b301f0d12df0c72095855ee8c4d76737f863beed912c84",
+    "backend/src/modules/messages/messages.schemas.ts": "1d36302a26363ef3e58e3aad73520525bf65d86b4f277a83cda508dacdca2e75",
+    "backend/src/modules/messages/messages.quota.ts": "5d5689be751435d180ca799a0f98fcfc5342545891656c20475d085868525f00",
+    "backend/src/modules/messages/messages.service.ts": "b82a140ecb10c25bd7d9efe25761562fd42abf20d6198c56c8e7bd1819477278",
+    "backend/src/modules/auth/auth.routes.ts": "924a6c9078a7f9b49d7e68550754ab8a0a9da401aad832b162a83099e9e86b39",
+    "backend/tests/helpers/auth.ts": "0feee03d48aeb05c5b8cd18e02ce7d1a49c531d6fb6e49aa03f67b6b07f77d77",
+    "backend/tests/helpers/realtime.ts": "9e4d5691d8f4e0e33a2d49bf66372d9dba89b0fe957d2be07e4391b8e157d6e3",
+    "backend/tests/fixtures/messaging-wire.json": "529eb0654c4c5c4329102f2dbbc4150890a1e8f38698fe695e1056be5c259f68",
+    "backend/tests/helpers/interopClient.ts": "28975eaef77cd5c5c84bf3156af8c1433562ad57047c42cc6def66760b326896",
+    "backend/tests/helpers/messaging.ts": "eaf5040f6239df9e152f20509f6f8769370c02e88908aea636a26e6e485c25a0",
+    "backend/tests/integration/messaging-interop.test.ts": "a09e0e7f654896285c0e9f687dddd72573f9e347b32b0aa0821bd26b5df39704",
+    "backend/scripts/run-messaging-interop.ts": "8450d4c32ea87cdf32494b4d2d3e4027974ad0c70bc858a44d316efa38de672b"
+  },
+  "checks": [
+    {
+      "stage": "Docker preflight",
+      "exitCode": 0
+    },
+    {
+      "stage": "Build shared backend",
+      "exitCode": 0
+    },
+    {
+      "stage": "Check backend types",
+      "exitCode": 0
+    },
+    {
+      "stage": "Check protocol probe files",
+      "exitCode": 0
+    },
+    {
+      "stage": "Create private test network",
+      "exitCode": 0
+    },
+    {
+      "stage": "Start isolated PostgreSQL",
+      "exitCode": 0
+    },
+    {
+      "stage": "Read PostgreSQL version",
+      "exitCode": 0
+    },
+    {
+      "stage": "Run real protocol probe campaign",
+      "exitCode": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "INT-MSG-01",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 1307.005788
+    },
+    {
+      "id": "INT-MSG-02",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 714.745535
+    },
+    {
+      "id": "INT-MSG-03",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 788.7853199999995
+    },
+    {
+      "id": "INT-MSG-04",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 1150.0297189999992
+    },
+    {
+      "id": "INT-MSG-05",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 849.2774199999994
+    },
+    {
+      "id": "INT-MSG-06",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 961.8477589999993
+    },
+    {
+      "id": "INT-MSG-07",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 942.0485330000001
+    },
+    {
+      "id": "INT-MSG-08",
+      "variant": 1,
+      "status": "passed",
+      "durationMs": 696.5506119999991
+    }
+  ],
+  "counts": {
+    "passed": 8,
+    "failed": 0,
+    "pending": 0
+  },
+  "blocker": null,
+  "cleanup": [
+    {
+      "resource": "temporary_database_container",
+      "success": true
+    },
+    {
+      "resource": "temporary_network",
+      "success": true
+    },
+    {
+      "resource": "temporary_image",
+      "success": true
+    }
+  ],
+  "redaction": "No tokens, credentials, accounts, message content, raw assertions or command output are retained."
+}

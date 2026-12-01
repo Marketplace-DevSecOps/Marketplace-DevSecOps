@@ -1,5 +1,7 @@
 # Gestionnaire Socket.IO mobile
 
+Interopérabilité au 1er décembre 2026 : [contrat final](protocole-messagerie-final.md) et [scénarios mobile/Web, client minimal et points pour Hanane](interoperabilite-mobile-web.md). L'application Web n'est pas présente dans les sources publiées inspectées ; aucune interopérabilité des interfaces n'est attestée par les doubles ou les probes Node.
+
 Complément ultérieur : [écran de conversation et reprise fonctionnelle](reprise-messagerie-mobile.md). Le gestionnaire expose maintenant les événements et accusés de messages ainsi que la version et la cible du join. Il conserve le drapeau de transport historySynchronized=false ; la preuve de rattrapage appartient au contrôleur de conversation. Les délais de reconnexion sont désormais progressifs et aléatoires. Les limites sans historique/envoi décrites ci-dessous concernent la première étape du gestionnaire.
 
 Étape du 30 novembre 2026, limitée au mobile et à sa documentation. Elle ajoute le transport et le cycle des abonnements, sans historique, envoi ou reprise fonctionnelle.

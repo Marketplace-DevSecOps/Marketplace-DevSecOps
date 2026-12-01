@@ -1,0 +1,156 @@
+{
+  "note": "Fictitious contract vectors, not server execution evidence",
+  "conversationId": "55555555-5555-4555-8555-555555555555",
+  "userId": "11111111-1111-4111-8111-111111111111",
+  "rawBody": "  Bonjour é 👋\r\nTexte <b>non exécutable</b>  ",
+  "message": {
+    "id": "90000000-0000-4000-8000-000000000001",
+    "conversationId": "55555555-5555-4555-8555-555555555555",
+    "senderId": "11111111-1111-4111-8111-111111111111",
+    "clientMessageId": "90000000-0000-4000-8000-000000000101",
+    "body": "Bonjour é 👋\nTexte <b>non exécutable</b>",
+    "seq": 1,
+    "createdAt": "2026-12-01T10:00:00.000Z"
+  },
+  "joinAck": {
+    "ok": true,
+    "data": {
+      "conversationId": "55555555-5555-4555-8555-555555555555",
+      "lastMessageSeq": 1
+    }
+  },
+  "leaveAck": {
+    "ok": true,
+    "data": {
+      "conversationId": "55555555-5555-4555-8555-555555555555"
+    }
+  },
+  "messageAck": {
+    "ok": true,
+    "data": {
+      "id": "90000000-0000-4000-8000-000000000001",
+      "conversationId": "55555555-5555-4555-8555-555555555555",
+      "senderId": "11111111-1111-4111-8111-111111111111",
+      "clientMessageId": "90000000-0000-4000-8000-000000000101",
+      "body": "Bonjour é 👋\nTexte <b>non exécutable</b>",
+      "seq": 1,
+      "createdAt": "2026-12-01T10:00:00.000Z"
+    }
+  },
+  "history": {
+    "items": [
+      {
+        "id": "90000000-0000-4000-8000-000000000001",
+        "conversationId": "55555555-5555-4555-8555-555555555555",
+        "senderId": "11111111-1111-4111-8111-111111111111",
+        "clientMessageId": "90000000-0000-4000-8000-000000000101",
+        "body": "Bonjour é 👋\nTexte <b>non exécutable</b>",
+        "seq": 1,
+        "createdAt": "2026-12-01T10:00:00.000Z"
+      }
+    ],
+    "nextCursor": null
+  },
+  "failures": [
+    {
+      "httpStatus": 400,
+      "ack": {
+        "ok": false,
+        "error": {
+          "code": "VALIDATION_ERROR",
+          "message": "Neutral test-only error.",
+          "correlationId": "fictitious-correlation-001"
+        }
+      }
+    },
+    {
+      "httpStatus": 401,
+      "ack": {
+        "ok": false,
+        "error": {
+          "code": "UNAUTHORIZED",
+          "message": "Neutral test-only error.",
+          "correlationId": "fictitious-correlation-001"
+        }
+      }
+    },
+    {
+      "httpStatus": 403,
+      "ack": {
+        "ok": false,
+        "error": {
+          "code": "FORBIDDEN",
+          "message": "Neutral test-only error.",
+          "correlationId": "fictitious-correlation-001"
+        }
+      }
+    },
+    {
+      "httpStatus": 404,
+      "ack": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Neutral test-only error.",
+          "correlationId": "fictitious-correlation-001"
+        }
+      }
+    },
+    {
+      "httpStatus": 409,
+      "ack": {
+        "ok": false,
+        "error": {
+          "code": "CONFLICT",
+          "message": "Neutral test-only error.",
+          "correlationId": "fictitious-correlation-001"
+        }
+      }
+    },
+    {
+      "httpStatus": 413,
+      "ack": {
+        "ok": false,
+        "error": {
+          "code": "PAYLOAD_TOO_LARGE",
+          "message": "Neutral test-only error.",
+          "correlationId": "fictitious-correlation-001"
+        }
+      }
+    },
+    {
+      "httpStatus": 429,
+      "ack": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Neutral test-only error.",
+          "correlationId": "fictitious-correlation-001"
+        },
+        "retryAfterSeconds": 7
+      }
+    },
+    {
+      "httpStatus": 500,
+      "ack": {
+        "ok": false,
+        "error": {
+          "code": "INTERNAL_ERROR",
+          "message": "Neutral test-only error.",
+          "correlationId": "fictitious-correlation-001"
+        }
+      }
+    },
+    {
+      "httpStatus": 503,
+      "ack": {
+        "ok": false,
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "Neutral test-only error.",
+          "correlationId": "fictitious-correlation-001"
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Contrat Socket.IO et reprise des messages
 
+Le [contrat final observé au 1er décembre 2026](protocole-messagerie-final.md) fait foi pour les formats d'événements, accusés, erreurs et la reprise. Les propositions et états prévisionnels ci-dessous sont historiques. La [vérification d'interopérabilité](interoperabilite-mobile-web.md) précise l'absence du Web publié et les preuves disponibles.
+
 Réalisation transport : la [couche Socket.IO](couche-socketio.md) fournit les handlers et le contrôle des destinataires, avec services métier obligatoires à injecter. Aucun montage applicatif ou backend de persistance de remplacement n'est activé. Les statuts documentaires ci-dessous restent ceux de la révision auditée ; la validation réelle nécessite toujours les services partagés de Mohamed.
 
 État vérifié le 30 novembre 2026 à develop 00d5f295 : [audit backend et points de livraison pour Mohamed](integration-messagerie-backend-mohamed.md). Le protocole ci-dessous est adopté comme cible phase 5 dans backend/team-sync ; son transport et les services métier ne sont pas implémentés. Les sessions et leur hook de révocation existent, sans abonné Socket.IO. Les décisions sur le DTO Conversation, le statut acheteur = vendeur et certains budgets restent à figer.

@@ -13,6 +13,8 @@ RUN npm install --global --ignore-scripts npm@11.21.3 \
 COPY package.json package-lock.json ./
 COPY prisma.config.ts ./
 COPY prisma/schema.prisma ./prisma/schema.prisma
+COPY prisma/seed.ts ./prisma/seed.ts
+COPY prisma/seed-guard.ts ./prisma/seed-guard.ts
 COPY prisma/migrations/migration_lock.toml ./prisma/migrations/migration_lock.toml
 COPY prisma/migrations/20261124171536_init/migration.sql ./prisma/migrations/20261124171536_init/migration.sql
 

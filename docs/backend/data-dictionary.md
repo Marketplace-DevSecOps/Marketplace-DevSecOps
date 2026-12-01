@@ -32,6 +32,7 @@ A field's class can depend on the row state: the fields of a `Product` marked pu
 | `CurrentUserDto` | implemented | `toCurrentUserDto` / `CurrentUser` | `id`, `email`, `displayName`, `role`, `createdAt` |
 | `ConversationDto` | implemented | `toConversationDto` / `Conversation` | `id`, `productId`, `buyer` (PublicSellerDto), `seller` (PublicSellerDto), `lastMessageSeq`, `lastMessage` (MessageDto or `null`), `createdAt`, `updatedAt` |
 | `MessageDto` | implemented | `toMessageDto` / `Message` | `id`, `conversationId`, `senderId`, `body`, `clientMessageId`, `seq`, `createdAt` |
+| `AssistantChatDto` | implemented | built in `assistant.controller.ts` / `AssistantChatResponse` | `reply` (plain text), `products` (ProductDto[], ≤ 10), `requestId`, `mode` (`mock` \| `provider`) |
 
 Listing exposure (API-05 to API-08):
 
@@ -44,6 +45,12 @@ Conversation exposure (API-09 to API-11):
 - `ConversationDto` and `MessageDto` (participants): `POST /conversations`, `GET /conversations`, `GET` and `POST /conversations/:id/messages`, the Socket.IO acks of `message:send` and the `message:created` event (`docs/backend/realtime-contract.md`). Always after a query filtered by participant (`participants: { some: { userId: session user } }`); a third party, an `ADMIN` included, gets the unknown-id 404 and never sees a DTO.
 - `lastMessage` is the message with the highest `seq`, read in the same query as the conversation, and `lastMessageSeq` is derived from it, so `lastMessage` is `null` exactly when `lastMessageSeq` is 0. It is visible to the two participants only (proved by `backend/tests/security/conversations-exposure.test.ts`).
 - Neither DTO contains `buyerId` or `sellerId` as a field (only `buyer.id`, `seller.id`), any email, role or status, the participant rows (`role`, `lastReadSeq`) or any `Product` column other than its id.
+
+Assistant exposure (API-12, `docs/backend/assistant-integration.md`):
+
+- `AssistantChatDto.products` are `ProductDto` rows returned by `ProductsService.search` (same public visibility as `GET /products`) in the same turn.
+- The provider receives only the user's `message`, the client's bounded `history` and, per listing, `id`, `title`, `description` (first 500 code points), `price`, `currency`, `categoryId`. Never the seller (id or name), user ids, emails, tokens, conversations or messages.
+- Nothing is persisted: no table stores assistant turns, and the logs hold counts and lengths only.
 
 Token responses (`AccessToken`, `MobileTokens`, `WebSession`, `MobileSession`) carry the access token and, on mobile, the raw refresh token issued to the session owner. They never carry `Session.refreshTokenHash` or any other `Session` column.
 

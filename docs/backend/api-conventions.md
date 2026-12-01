@@ -44,7 +44,7 @@ Code raises errors with `new AppError(code, { message?, details? })`. The HTTP s
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Unsupported body encoding or charset. |
 | `RATE_LIMITED` | 429 | Quota exceeded; the response includes `Retry-After`. |
 | `INTERNAL_ERROR` | 500 | Unexpected failure. |
-| `SERVICE_UNAVAILABLE` | 503 | A dependency (database, assistant provider) is down or timed out. |
+| `SERVICE_UNAVAILABLE` | 503 | A dependency (database, assistant provider) is down or timed out; also malformed assistant provider output (API-12). |
 
 ## Private resources: 404, not 403
 
@@ -100,6 +100,17 @@ A conversation and its messages are private to its two participants (the buyer a
 - Idempotency: same sender, same key, same conversation and same normalized body → `200` with the stored message (not broadcast again); other body or other conversation → `409 CONFLICT` without message content.
 - Quotas, shared with Socket.IO, in process memory: 30 sends per minute per user (replays included) and 40 per minute per conversation. Beyond that `429 RATE_LIMITED` with `Retry-After`. The participant check comes first, so a third party gets 404, not 429. The per-user budget is checked before the per-conversation one: a send refused by the per-conversation budget still counts in the sender's per-user budget; a send refused by the per-user budget counts nowhere.
 - Every response of these routes, errors included, is `Cache-Control: no-store`.
+
+### Assistant (API-12)
+
+`POST /assistant/chat` takes no resource id, so the 404 policy does not apply: the only data it returns are public listings from `searchProducts` (the same visibility as `GET /products`). Details: `docs/backend/assistant-integration.md`.
+
+- Order of checks: per-IP quota → session (`401`) → per-user quota → strict body (`400`) → one turn in flight per user → turn.
+- Quotas in process memory: 30 requests per minute per IP, 10 per minute per user (every request counts, invalid bodies included), one turn in flight per user. Beyond that `429 RATE_LIMITED` with `Retry-After` (`1` for a concurrent turn).
+- Provider timeout (`ASSISTANT_TIMEOUT_MS`, whole turn), provider failure, malformed provider output and a catalogue failure all answer **`503 SERVICE_UNAVAILABLE`** with the catalogue message and no `details`; the response never contains a partial reply or the provider's error.
+- `requestId` in the `200` body equals `X-Request-Id`; error bodies carry it as `correlationId`.
+- `reply` is plain text; clients must render it as text, never as HTML or Markdown with links.
+- Every response, errors included, is `Cache-Control: no-store`.
 
 ## DTOs
 

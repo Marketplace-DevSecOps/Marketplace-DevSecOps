@@ -374,3 +374,39 @@ any quota). The `u` flag on `/[\uD800-\uDFFF]/u` matches only unpaired surrogate
 | `npm run build` | pass |
 
 No issue found; no change requested from Anas for the backend.
+
+## Phase 6 delivered (2026-12-01)
+
+API-12 `POST /api/v1/assistant/chat` is implemented on `develop` in mock mode. Contracts:
+`backend/src/contracts/openapi.yaml` (`assistantChat`, `x-status: implemented`),
+`docs/backend/assistant-integration.md` (flow, decisions, extension points, OWASP mapping),
+`docs/backend/api-conventions.md` (section "Assistant (API-12)") and `docs/backend/data-dictionary.md`.
+
+### For Abdelilah
+
+- **Review the decision table** in `assistant-integration.md`: field names (`message`, `history` →
+  `reply`, `products`, `requestId`, `mode`), quotas (10/min/user, 30/min/IP, one turn in flight), deadline
+  (`ASSISTANT_TIMEOUT_MS`, default 8 s, max 15 s, under your 20 s target), every failure → `503
+  SERVICE_UNAVAILABLE`, refuse-and-continue tool policy, no `conversationId` (no persistence).
+- **Remote adapter:** implement `AssistantProvider` (`providers/provider.ts`) in a new file under
+  `backend/src/modules/assistant/providers/`, register its factory in `providers/registry.ts`
+  (`REMOTE_PROVIDER_FACTORY`). Return the raw model JSON (`Promise<unknown>`); the base validates it. Honour
+  `signal`, fixed HTTPS host, at most one retry, token/cost budget, no prompt logging, API key read from env in
+  the factory only (add it to the config schema without a default).
+- **Prompts:** versioned under `backend/src/modules/assistant/prompts/`, no secret, used by your adapter only.
+- **Adversarial corpus (IA-T5):** the mock faults (`MockFault` in `providers/mock-provider.ts`) and
+  `backend/tests/assistant/security/` are a starting point; extend them with your corpus.
+- **Docker/CI/ZAP:** nothing new. Mock mode needs no port, no secret and no network; `ASSISTANT_MODE` and
+  `ASSISTANT_TIMEOUT_MS` have safe defaults (`.env.example`). `ASSISTANT_MODE=provider` makes the app exit at
+  startup until an adapter is registered.
+
+### For Hanane
+
+- Contract in OpenAPI `assistantChat`. Render `reply` as plain text (never HTML). Show `products` as cards
+  (public `Product` schema). Keep the history client-side (≤ 10 turns, ≤ 8000 code points with the message).
+- `429 RATE_LIMITED`: wait `Retry-After` seconds (`1` when a turn is already running). `503
+  SERVICE_UNAVAILABLE`: generic "assistant unavailable, try again" message.
+
+### For Anas
+
+- Nothing, unless the mobile app adds the assistant (same contract as Hanane).

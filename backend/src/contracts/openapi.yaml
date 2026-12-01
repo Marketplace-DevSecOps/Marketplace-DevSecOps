@@ -854,13 +854,35 @@ paths:
       operationId: assistantChat
       summary: Ask the shopping assistant.
       description: |
-        Not implemented yet (Phase 6). Requires a session; quota per user and IP. The
-        model gets no permission of its own: its only tool is the public catalogue
-        search, and every product it cites is re-read through the products service.
-        Provider failure or timeout returns `503 SERVICE_UNAVAILABLE`.
+        Implemented (docs/backend/assistant-integration.md). Order of checks: IP quota →
+        session → user quota → strict body → one turn in flight per user → turn.
+
+        The body has only `message` and an optional `history`; `systemPrompt`, `role`,
+        `model`, `tools`, `providerUrl`, `conversationId` or any other field is a
+        `400 VALIDATION_ERROR`, as is a history turn with `role: system`. Limits:
+        `message` and each `history[].content` 1..2000 code points (tab, LF, CR are the
+        only control characters allowed), at most 10 history turns, at most 8000 code
+        points in total.
+
+        The model gets no permission of its own. Its only tool is `searchProducts`, the
+        public catalogue search of `GET /products` (active listings in active
+        categories); at most two tool calls per turn, unknown tools and invalid
+        arguments are refused and not executed. `products` contains only listings that
+        tool returned in this turn; any other UUID in `reply` is replaced with
+        `[référence retirée]`. `reply` is plain text: render it as text, never as HTML.
+        Nothing is stored (no conversation history on the server).
+
+        Quotas (per process): 30 requests per minute per IP (unauthenticated requests
+        included), 10 per minute per user (invalid bodies included), one turn in flight
+        per user. Beyond that: `429 RATE_LIMITED` with `Retry-After` in seconds (`1` for
+        a concurrent turn).
+
+        The whole turn has a deadline (`ASSISTANT_TIMEOUT_MS`, default 8 s). Provider
+        timeout, provider failure, malformed provider output and a catalogue failure
+        all answer the same `503 SERVICE_UNAVAILABLE`, with no partial reply.
+        `Cache-Control: no-store` on every answer.
       x-api-ref: API-12
-      x-status: not-implemented
-      x-planned-phase: 6
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -1427,16 +1449,31 @@ components:
       type: object
       additionalProperties: false
       required: [message]
+      description: At most 8000 code points in `message` plus every `history[].content`.
       properties:
-        message: { type: string, minLength: 1, maxLength: 1000 }
+        message: { type: string, minLength: 1, maxLength: 2000, description: 'Trimmed; length in code points.' }
+        history:
+          type: array
+          maxItems: 10
+          description: Previous turns kept by the client (the server stores none).
+          items: { $ref: '#/components/schemas/AssistantChatTurn' }
+    AssistantChatTurn:
+      type: object
+      additionalProperties: false
+      required: [role, content]
+      properties:
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string, minLength: 1, maxLength: 2000 }
     AssistantChatResponse:
       type: object
       additionalProperties: false
-      required: [reply, products]
+      required: [reply, products, requestId, mode]
       properties:
-        reply: { type: string, maxLength: 4000 }
+        reply: { type: string, minLength: 1, maxLength: 4000, description: Plain text; render as text, never as HTML. }
         products:
           type: array
           maxItems: 10
-          description: Public listings cited by the assistant, re-read through the products service.
+          description: Public listings returned by the searchProducts tool in this turn.
           items: { $ref: '#/components/schemas/Product' }
+        requestId: { type: string, description: Same value as the `X-Request-Id` header. }
+        mode: { type: string, enum: [mock, provider], description: Provider that produced the reply. }

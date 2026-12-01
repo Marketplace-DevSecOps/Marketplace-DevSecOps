@@ -114,6 +114,7 @@ Synchronisation équipe :
 - [x] `POST /assistant/chat` : session requise, quota utilisateur+IP, validation entrée/sortie, timeout.
 - [x] Outil unique autorisé : recherche dans le catalogue public via le service produits ; aucun SQL ni URL arbitraire.
 - [x] Prompts non journalisés en entier.
+- [x] Contrats : OpenAPI API-12 implémenté, `docs/backend/assistant-integration.md`, conventions, dictionnaire de données, `team-sync.md`.
 - [ ] Tests : non connecté, quota 429, panne/lenteur fournisseur, sortie malformée, outil inconnu, référence à une donnée privée.
 
 ## Phase 7 — Durcissement transversal `[ ]`

@@ -50,10 +50,13 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build release and migration images
+        env:
+          RELEASE_REVISION: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           docker build --pull --target runtime \
-            --label "org.opencontainers.image.revision=${{ github.event.workflow_run.head_sha }}" \
-            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=$RELEASE_REVISION" \
+            --label "org.opencontainers.image.source=$SOURCE_URL" \
             --file backend/dockerfile \
             --tag "$IMAGE_REVISION" \
             --tag "$IMAGE_ENVIRONMENT" \
@@ -177,9 +180,10 @@ jobs:
       - name: Log in to GitHub Container Registry
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
         run: |
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io \
-            --username "${{ github.actor }}" \
+            --username "$REGISTRY_USER" \
             --password-stdin
 
       - name: Publish image after DAST gate
@@ -197,12 +201,15 @@ jobs:
           echo "IMAGE_DIGEST=$IMAGE_REPOSITORY@$image_digest" >> "$GITHUB_ENV"
 
       - name: Write delivery summary
+        env:
+          DELIVERY_ENVIRONMENT: ${{ github.event.workflow_run.head_branch }}
+          DELIVERY_REVISION: ${{ github.event.workflow_run.head_sha }}
         run: |
           {
             echo "## Backend image delivered"
             echo
-            echo "- Environment: \`${{ github.event.workflow_run.head_branch }}\`"
-            echo "- Revision: \`${{ github.event.workflow_run.head_sha }}\`"
+            echo "- Environment: \`$DELIVERY_ENVIRONMENT\`"
+            echo "- Revision: \`$DELIVERY_REVISION\`"
             echo "- Revision tag: \`$IMAGE_REVISION\`"
             echo "- Environment tag: \`$IMAGE_ENVIRONMENT\`"
             echo "- Digest reference: \`$IMAGE_DIGEST\`"

@@ -50,9 +50,11 @@ RUN apk upgrade --no-cache \
     && apk add --no-cache openssl ca-certificates \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm
 
-COPY --from=production-dependencies /app/node_modules ./node_modules
-COPY --from=production-dependencies /app/dist ./dist
+COPY --chown=node:node --from=production-dependencies /app/node_modules ./node_modules
+COPY --chown=node:node --from=production-dependencies /app/dist ./dist
 
 EXPOSE 3000
+
+USER node
 
 CMD ["node", "dist/server.js"]

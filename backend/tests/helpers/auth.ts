@@ -1,9 +1,11 @@
 // Auth flows driven through the HTTP API, for integration and security tests.
+import { randomBytes } from 'node:crypto';
 import type { Express } from 'express';
 import request from 'supertest';
 import { ALLOWED_ORIGIN } from './testApp.js';
 
-export const TEST_PASSWORD = 'correct-horse-battery-staple';
+// Shared by registration and login within this test worker, never a saved credential.
+export const TEST_PASSWORD = randomBytes(24).toString('hex');
 
 export interface RegisteredUser {
   id: string;

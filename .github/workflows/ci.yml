@@ -46,18 +46,51 @@ jobs:
       - name: Check backend types
         run: docker compose run --rm --no-deps -e NODE_ENV=test backend npm run typecheck
 
-      - name: Run backend tests
-        run: docker compose run --rm --no-deps -e NODE_ENV=test backend npm test
+      - name: Prepare backend coverage directory
+        run: |
+          rm -rf backend/coverage
+          mkdir -p backend/coverage
+
+      - name: Test backend with coverage
+        run: |
+          docker compose run --rm --no-deps \
+            -e NODE_ENV=test \
+            -v "${GITHUB_WORKSPACE}/backend/coverage:/app/coverage-export" \
+            backend sh -ceu '
+              npm test -- --coverage --coverage.reporter=lcov --coverage.reportsDirectory=/app/coverage
+              cp /app/coverage/lcov.info /app/coverage-export/lcov.info
+            '
+
+      - name: Upload backend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Build production backend image
+        run: docker build --pull --target runtime --tag marketplace-backend:release ./backend
 
       - name: Trivy backend image scan
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: marketplace-backend:latest
+          image-ref: marketplace-backend:release
           format: table
           output: trivy-backend.txt
           exit-code: '1'
           severity: HIGH,CRITICAL
           scanners: vuln
+
+      - name: Display image scan report
+        if: always()
+        run: |
+          if [[ -f trivy-backend.txt ]]; then
+            cat trivy-backend.txt
+          else
+            echo "::warning::Trivy did not produce a report. Check the scan step logs."
+          fi
 
       - name: Upload image scan report
         if: always()
@@ -78,9 +111,11 @@ jobs:
     name: Mobile types, tests and Web bundle
     runs-on: ubuntu-latest
     timeout-minutes: 20
+
     defaults:
       run:
         working-directory: mobile
+
     env:
       CI: 'true'
       EXPO_OFFLINE: '1'
@@ -106,7 +141,16 @@ jobs:
         run: npm run typecheck
 
       - name: Run mobile tests
-        run: npm test -- --watch=false
+        run: npm test -- --watch=false --coverage
+
+      - name: Upload mobile coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-coverage
+          path: mobile/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Build mobile Web bundle
         run: npm run export:web
@@ -123,22 +167,27 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
-          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ secrets.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
+
         run: |
           if [[ -z "$SONAR_TOKEN" && -z "$SONAR_HOST_URL" && -z "$SONAR_PROJECT_KEY" ]]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Optional SonarQube analysis was not run: configure SONAR_TOKEN, SONAR_HOST_URL and SONAR_PROJECT_KEY to enable it."
             echo "SonarQube: NOT RUN (optional external service is not configured)." >> "$GITHUB_STEP_SUMMARY"
+
           elif [[ -z "$SONAR_TOKEN" || -z "$SONAR_HOST_URL" || -z "$SONAR_PROJECT_KEY" ]]; then
             echo "::error::SonarQube configuration is incomplete. Provide SONAR_TOKEN, SONAR_HOST_URL and SONAR_PROJECT_KEY together."
             exit 1
+
           elif [[ ! "$SONAR_PROJECT_KEY" =~ ^[a-zA-Z0-9_.:-]+$ ]]; then
             echo "::error::SONAR_PROJECT_KEY contains unsupported characters."
             exit 1
+
           elif [[ -n "$SONAR_ORGANIZATION" && ! "$SONAR_ORGANIZATION" =~ ^[a-zA-Z0-9_.:-]+$ ]]; then
             echo "::error::SONAR_ORGANIZATION contains unsupported characters."
             exit 1
+
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
@@ -150,15 +199,29 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Download coverage reports
+        if: steps.sonar.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage
+
+      - name: Download mobile coverage
+        if: steps.sonar.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: mobile-coverage
+          path: mobile/coverage
+
       - name: SonarQube analysis and quality gate
         if: steps.sonar.outputs.enabled == 'true'
-        uses: SonarSource/sonarqube-scan-action@v8.3.0
+        uses: SonarSource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9 # v8.3.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
         with:
           args: >-
-            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300

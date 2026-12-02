@@ -26,7 +26,7 @@ Le .env racine fournit les variables d’interpolation PostgreSQL. backend/.env 
 
 Les deux bases sont propres au runner et attendues avec --wait. Le script npm run test:db refuse une base de test absente ou identique à la base principale avant de réappliquer les migrations. Il ne faut jamais exécuter ce script contre une base contenant des données à conserver. La CI définit NODE_ENV=test pour ces commandes.
 
-Le nom de projet Compose marketplace est fixé dans le job : l’image construite est marketplace-backend:latest. Trivy scanne cette image locale et conserve exit-code:1 pour HIGH/CRITICAL, sans continue-on-error ni exclusion générale des vulnérabilités. Son rapport est publié même en cas de résultat bloquant. L’absence de rapport produit un avertissement et ne transforme pas l’étape de scan en réussite.
+Le nom de projet Compose marketplace est fixé dans le job. Compose utilise la cible `ci`, qui conserve npm, Prisma CLI et les dépendances de développement pour les tests. Une cible `runtime` est ensuite construite sans npm ni les dépendances de développement, et s'exécute avec l'utilisateur non privilégié `node` ; Trivy scanne cette image de production sous le nom local `marketplace-backend:release` et conserve `exit-code:1` pour `HIGH,CRITICAL`, sans `continue-on-error` ni exclusion générale des vulnérabilités. Son rapport est publié même en cas de résultat bloquant. L’absence de rapport produit un avertissement et ne transforme pas l’étape de scan en réussite.
 
 Le nettoyage always supprime les conteneurs et volumes du projet isolé du runner, puis les deux fichiers d’environnement temporaires.
 
@@ -45,9 +45,23 @@ Aucun compte ni projet Sonar n’est créé automatiquement. Si les trois param�
 
 sonar-project.properties déclare les sources et tests réellement présents. Le client Prisma généré et les tests mobiles sont exclus des sources pour éviter un double classement. Aucun rapport de couverture absent n’est annoncé. Les secrets ne sont injectés que dans les étapes Sonar et ne sont pas accessibles aux étapes de tests des applications.
 
-## Workflow CD vide
+## Livraison continue
 
-Le fichier .github/workflows/cd.yml avait une taille de zéro octet et provoquait un échec de validation GitHub Actions. Il est retiré. Aucun déploiement n’est simulé ; une future livraison demandera une cible, des identifiants, un environnement et une politique de promotion définis avec Abdelilah.
+Le workflow `.github/workflows/cd.yaml` se déclenche après une CI réussie sur `staging` ou `production`. Il vérifie que la révision testée provient bien du dépôt, reconstruit l'image backend depuis cette révision, exécute le DAST OWASP ZAP décrit ci-dessous, puis publie l'image dans GitHub Container Registry.
+
+Chaque livraison reçoit :
+
+- un tag de révision correspondant au SHA complet du commit ;
+- un tag d'environnement (`staging` ou `production`) pour la consommation par une cible de déploiement ;
+- une référence de digest OCI résolue après publication, à privilégier pour un déploiement réellement immuable.
+
+Le workflow n'invente pas de serveur ou de cluster et ne se connecte pas à une infrastructure non déclarée. La dernière étape est donc une livraison vers GHCR, pas un déploiement prétendument effectué. Pour activer le déploiement réel, il faudra encore choisir la cible, créer les environnements GitHub protégés et fournir des identifiants limités ; le service devra ensuite déployer le tag SHA, appliquer les migrations avec le rôle prévu par `docs/backend/db-roles.md`, exécuter `/api/v1/health`, puis conserver la version précédente pour un retour arrière.
+
+### DAST dans la CD
+
+Le workflow démarre avant publication un PostgreSQL et l'image backend dans un réseau Docker temporaire. Il applique les migrations, vérifie `/api/v1/health`, puis lance le baseline passif OWASP ZAP sur `http://marketplace-dast-api:3000/api/v1/`. Les alertes ZAP de niveau `FAIL` bloquent la publication ; les alertes `WARN` sont conservées dans les rapports pour revue. Les rapports HTML, JSON et Markdown ainsi que les logs des conteneurs sont publiés comme artefacts, puis l'environnement est toujours supprimé. Cette première intégration est non authentifiée et passive ; un scan actif ou authentifié devra utiliser un compte de test dédié et un périmètre explicitement autorisé.
+
+Trivy reste dans la CI comme contrôle de vulnérabilités de l'image et des dépendances. Il n'est pas répété dans la CD : le DAST couvre ici le comportement HTTP de l'application en fonctionnement.
 
 ## Vérifications locales
 

@@ -56,7 +56,9 @@ function invalidCursor(): AppError {
  * or other filters (the keyset condition would not match the order).
  */
 export function cursorScope(scope: string, params: Record<string, string | undefined>): string {
-  const canonical = JSON.stringify([scope, ...Object.keys(params).sort().map((key) => [key, params[key] ?? null])]);
+  // Keep ordering independent of the server's default locale.
+  const keys = Object.keys(params).sort((left, right) => left.localeCompare(right, 'en'));
+  const canonical = JSON.stringify([scope, ...keys.map((key) => [key, params[key] ?? null])]);
   return createHash('sha256').update(canonical).digest('base64url').slice(0, 22);
 }
 

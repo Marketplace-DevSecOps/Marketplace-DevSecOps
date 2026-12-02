@@ -1,23 +1,60 @@
-FROM node:24-bookworm-slim
+FROM node:24.23.0-alpine3.24 AS build
 
 WORKDIR /app
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends openssl ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk upgrade --no-cache \
+    && apk add --no-cache openssl ca-certificates
 
+# Copy dependencies and Prisma configuration
 COPY package.json package-lock.json ./
 COPY prisma.config.ts ./
-COPY prisma/ ./prisma/
+COPY prisma/schema.prisma ./prisma/schema.prisma
+COPY prisma/seed.ts ./prisma/seed.ts
+COPY prisma/seed-guard.ts ./prisma/seed-guard.ts
+COPY prisma/sql/app-role.sql ./prisma/sql/app-role.sql
+COPY prisma/migrations/migration_lock.toml ./prisma/migrations/migration_lock.toml
+COPY prisma/migrations/20261124171536_init/migration.sql ./prisma/migrations/20261124171536_init/migration.sql
 
-RUN npm ci
+# Install dependencies without executing lifecycle scripts
+RUN npm ci --ignore-scripts
 
-COPY . .
+# Copy only the files needed to build and run the backend. Keep the Docker
+# build context from implicitly adding unrelated or sensitive files.
+COPY src ./src
+COPY tests ./tests
+COPY scripts ./scripts
+COPY tsconfig.json tsconfig.build.json vitest.config.ts vitest.realtime.config.ts eslint.config.js ./
 
+# Generate Prisma client
 RUN npm run prisma:generate
 
+# Build the application
 RUN npm run build
 
+FROM build AS ci
+
+# CI needs npm, Prisma CLI and the development dependencies for tests/migrations.
 EXPOSE 3000
+CMD ["node", "dist/server.js"]
+
+FROM build AS production-dependencies
+
+# Remove development-only packages before assembling the runtime image.
+RUN npm prune --omit=dev
+
+FROM node:24.23.0-alpine3.24 AS runtime
+
+WORKDIR /app
+
+RUN apk upgrade --no-cache \
+    && apk add --no-cache openssl ca-certificates \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm
+
+COPY --chown=node:node --from=production-dependencies /app/node_modules ./node_modules
+COPY --chown=node:node --from=production-dependencies /app/dist ./dist
+
+EXPOSE 3000
+
+USER node
 
 CMD ["node", "dist/server.js"]

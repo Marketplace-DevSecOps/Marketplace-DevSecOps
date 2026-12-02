@@ -5,6 +5,7 @@
 // `npm run test:db` does the same by hand. Test files run one at a time
 // (vitest fileParallelism: false) and call truncateAll() in beforeEach so
 // every test starts from empty tables.
+import { randomBytes } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '../../src/generated/prisma/client.js';
 import type { Category, Conversation, Product, User } from '../../src/generated/prisma/client.js';
@@ -28,7 +29,7 @@ export async function truncateAll(prisma: PrismaClient): Promise<void> {
   await prisma.$executeRaw`TRUNCATE TABLE "Message", "ConversationParticipant", "Conversation", "Product", "Session", "Category", "User" CASCADE`;
 }
 
-// --- Fixtures: deterministic values from a per-file counter. ---------------
+// --- Fixtures: deterministic identifiers from a per-file counter. ----------
 
 let counter = 0;
 const next = () => String(++counter).padStart(4, '0');
@@ -36,7 +37,13 @@ const next = () => String(++counter).padStart(4, '0');
 export function createUser(prisma: PrismaClient, data: Partial<Prisma.UserUncheckedCreateInput> = {}): Promise<User> {
   const n = next();
   return prisma.user.create({
-    data: { email: `user${n}@example.test`, displayName: `User ${n}`, passwordHash: 'not-a-real-hash', ...data },
+    data: {
+      email: `user${n}@example.test`,
+      displayName: `User ${n}`,
+      // Deliberately invalid hash: fixture users cannot log in unless a caller supplies a real one.
+      passwordHash: randomBytes(32).toString('hex'),
+      ...data,
+    },
   });
 }
 

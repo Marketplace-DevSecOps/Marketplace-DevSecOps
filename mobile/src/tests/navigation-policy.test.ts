@@ -32,6 +32,9 @@ it('validates object hrefs, duplicate parameters, UUIDs and the full parameter a
 it.each([
   ['secure-marketplace://products/' + id, product],
   ['secure-marketplace:///products/' + id, product],
+  ['secure-marketplace://', '/'],
+  ['secure-marketplace:///', '/'],
+  ['secure-marketplace://login?returnTo=' + encodeURIComponent(product), '/login?returnTo=' + encodeURIComponent(product)],
   [product, product],
   ['secure-marketplace://conversations/' + id, '/login?returnTo=' + encodeURIComponent(conversation)],
   ['/login?returnTo=' + encodeURIComponent(product), '/login?returnTo=' + encodeURIComponent(product)],
@@ -47,12 +50,20 @@ it.each([
   'secure-marketplace://products/' + id + '#fragment', 'secure-marketplace://profile/../../login',
   '/login?returnTo=https%3A%2F%2Fevil.example.invalid', '//evil.example.invalid',
   'secure-marketplace://products/invalid', 'secure-marketplace://products/' + id + '\n',
+  'SECURE-MARKETPLACE://products/' + id, 'secure-marketplace:/products/' + id,
+  'secure-marketplace://login?returnTo=%2Fprofile?extra=value',
+  'secure-marketplace://' + 'a'.repeat(2000) + '?',
+  'secure-marketplace://' + 'a'.repeat(2048),
   null, undefined, {}, '',
 ])('rejects a malformed, foreign or unsupported incoming link %#', (value) => {
   expect(resolveIncomingLink(value)).toBe('/invalid-link');
 });
 it('accepts an Expo Go URL only for the actual development Metro host', () => {
   const metroBase = 'exp://192.168.1.20:8081/--/';
+  expect(resolveIncomingLink('exp://192.168.1.20:8081', { metroBase })).toBe('/');
+  expect(resolveIncomingLink('exp://192.168.1.20:8081/', { metroBase })).toBe('/');
+  expect(resolveIncomingLink('exp://192.168.1.20:8081/--/login?returnTo=' + encodeURIComponent(product), { metroBase }))
+    .toBe('/login?returnTo=' + encodeURIComponent(product));
   expect(resolveIncomingLink('exp://192.168.1.20:8081/--' + product, { metroBase })).toBe(product);
   expect(resolveIncomingLink('exp://192.168.1.21:8081/--' + product, { metroBase })).toBe('/invalid-link');
   expect(resolveIncomingLink('exp://192.168.1.20:8081/--' + product)).toBe('/invalid-link');

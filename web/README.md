@@ -1,6 +1,6 @@
 # Client Web Marketplace
 
-Client React + TypeScript des parcours WEB-01 à WEB-10. Il est livré en mode de démonstration locale tant que les contrats métier du backend, Socket.IO et l'assistant ne sont pas disponibles.
+Client React + TypeScript des parcours WEB-01 à WEB-10. Le mode local de démonstration reste activé par défaut ; le mode API utilise les contrats `/api/v1` du backend présent dans ce dépôt.
 
 ## Démarrage
 
@@ -10,29 +10,25 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Pour les contrôles de livraison : `npm.cmd test`, `npm.cmd run build` et `npm.cmd run security:audit`. Les versions exactes et l'arbre reproductible sont fixés par `package.json` et `package-lock.json`.
+`web/.env.example` décrit les deux options publiques de configuration. Pour utiliser l'API, copier le fichier en `.env.local`, régler `VITE_DEMO_MODE=false` et `VITE_API_BASE_URL` vers l'API. HTTP est admis uniquement sur localhost en développement ; un déploiement distant doit employer HTTPS. Une variable `VITE_*` ne doit jamais contenir un secret.
 
 ## Parcours
 
-- Accueil, catégories, catalogue, recherche temporisée dans l'URL, filtres, tri, détail et état annonce retirée.
-- Inscription/connexion de démonstration, validation Zod, confirmation du mot de passe et destination interne contrôlée.
-- Publication/édition d'annonce, prix décimal borné, profil et confirmation de suppression.
-- Messagerie et assistant IA simulés, états vides, chargement, erreur, focus visible, lien d'évitement et responsive.
+- Authentification réelle par `/auth/register`, `/auth/login`, `/auth/refresh` et `/auth/logout`. Le token d'accès reste en mémoire ; le refresh est porté par le cookie HttpOnly du backend et les opérations de refresh/logout ajoutent le jeton CSRF.
+- Catalogue API avec catégories, recherche, filtres de prix, tri, pagination par curseur et détail. Les recherches obsolètes sont annulées.
+- Profil, nom public, annonces personnelles et mutations persistées. Le serveur fournit l'autorisation ; le client ne transmet ni propriétaire ni rôle. Les conflits de version et erreurs HTTP sont rendus sans exposer le corps interne.
+- Conversations par REST, historique paginé et Socket.IO selon le contrat final d'Anas. Les événements entrants sont validés par Zod, les doublons sont filtrés par identifiant, et l'historique REST sert à rattraper les coupures. Un envoi non confirmé conserve son brouillon et sa clé d'idempotence.
+- Assistant par `/assistant/chat`. Les réponses et produits associés sont validés puis affichés en texte, jamais interprétés comme HTML.
+- `VITE_DEMO_MODE=true` conserve les écrans et les données fictives pour démonstration/captures ; ce mode n'est pas une preuve d'intégration serveur.
 
-Le compte de démo est conservé uniquement en mémoire. Les annonces fictives peuvent être mémorisées dans `sessionStorage`; elles ne contiennent ni token ni donnée personnelle réelle. Les identifiants d'annonce ont un propriétaire distinct du nom public, afin d'éviter que deux personnes portant le même nom partagent l'édition dans la démo.
+## Sécurité côté client
 
-## Client HTTP et frontière de confiance
+`src/services/api.ts` valide les DTO avec Zod, impose un délai de 10 secondes, relaie l'annulation, construit les chemins sous la base API autorisée, normalise les erreurs et regroupe les renouvellements concurrents après 401. Aucun jeton n'est placé dans `localStorage`, `sessionStorage` ou une URL. L'API doit toujours vérifier identité, propriétaire, participant et permissions ; les gardes React ne sont qu'une aide d'interface.
 
-`src/services/http.ts` fournit un transport commun avec délai maximal de 10 s, annulation via `AbortSignal`, Bearer conservé en mémoire, cookies de session, erreur normalisée et validation de réponse Zod au point d'appel. Hors localhost, la base d'API doit utiliser HTTPS. Le chemin est limité à l'origine et à la base configurées. Le transport n'enregistre aucune requête ni donnée sensible et ne retente pas automatiquement les 401.
+`src/services/realtime.ts` ouvre une socket sur l'origine API, au chemin `/socket.io`, avec le token seulement dans `auth.accessToken`. La reconnexion est explicite et les écritures ne sont pas rejouées automatiquement. Le serveur doit revérifier la session, l'origine et la participation pour chaque opération et livraison.
 
-Le rafraîchissement de session, le jeton CSRF et la réauthentification Socket.IO restent à brancher après accord sur les contrats serveur. Le backend actuel expose seulement son endpoint de santé : les routes de compte, catalogue, profil, conversation, mutation et IA sont absentes. Les gardes React améliorent l'ergonomie ; le serveur doit vérifier identité, propriétaire et participant à chaque lecture et mutation.
+## Vérification
 
-Le rendu des annonces et sorties assistant est textuel. Aucun contenu reçu n'est injecté en HTML. Aucune valeur `VITE_*` ne doit contenir de secret.
+Depuis `web/` : `npm.cmd run build`, `npm.cmd test` et `npm.cmd run security:audit`. Les captures d'interface se reproduisent avec `npm.cmd run evidence:capture` après lancement du serveur Vite. Les parcours qui exigent une base partagée et deux comptes doivent être validés sur l'environnement d'intégration de l'équipe.
 
-## Limites restantes
-
-- API réelle, cookies `HttpOnly/Secure/SameSite`, protection CSRF, révocation et autorisation inter-comptes à valider avec Mohamed.
-- Pagination/cancellation réseau, messages REST/Socket.IO, accusés et reprise à valider avec Anas.
-- Contrat assistant, quota, références autorisées et réponses malformées à valider avec Abdelilah.
-- Parcours DAST contre API et preuves de sécurité serveur impossibles avant la disponibilité de ces services.
-- La référence exacte des 11 pratiques Tier 1 n'est pas dans le dépôt et ne sera pas supposée.
+Les scans Semgrep et Gitleaks actuellement archivés dans `docs/backend/evidence/` couvrent le backend, pas le nouveau client Web. Un scan client ciblé, une revue clavier/lecteur d'écran/zoom/contraste, ainsi qu'un DAST OWASP ZAP contre un backend de test restent à exécuter avant la validation finale.

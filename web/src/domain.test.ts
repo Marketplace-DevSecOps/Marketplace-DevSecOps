@@ -16,7 +16,7 @@ describe('client input and DTO schemas', () => {
   });
 
   it('rejects external response DTOs with unexpected currency or invalid shape', () => {
-    const good = { id: 'p1', title: 'Lampe', description: 'Objet utile', price: '12.50', currency: 'MAD', category: 'Maison', seller: 'Membre', active: true };
+    const good = { id: '9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f', title: 'Lampe', description: 'Objet utile', price: '12.50', currency: 'MAD', categoryId: '0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b', seller: { id: '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e', displayName: 'Membre' }, createdAt: '2026-01-01T12:00:00.000Z', updatedAt: '2026-01-01T12:00:00.000Z' };
     expect(productResponseSchema.safeParse(good).success).toBe(true);
     expect(productResponseSchema.safeParse({ ...good, currency: 'USD' }).success).toBe(false);
     expect(loginSchema.safeParse({ email: 'bad', password: 'x' }).success).toBe(false);

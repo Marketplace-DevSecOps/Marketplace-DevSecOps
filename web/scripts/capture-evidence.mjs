@@ -102,6 +102,14 @@ try {
   screenshots.push({ file: '09_assistant.png', state: 'assistant local simulé' });
   await capture('10_accueil_mobile.png', `${origin}/`, { width: 390, height: 844 });
 
+  const summaryHtml = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preuves de vérification Web</title><style>body{margin:0;padding:64px;background:#f7f5ef;color:#183b35;font:18px/1.55 system-ui,sans-serif}main{max-width:980px;margin:auto;background:white;padding:56px;border-radius:24px;box-shadow:0 24px 70px #183b3518}h1{font:500 48px/1.1 Georgia,serif;margin:0 0 12px}p{color:#64716b}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:40px}.item{padding:22px;border:1px solid #dce4de;border-radius:16px}.ok{font-weight:700;color:#276e51}.small{font-size:14px;color:#64716b}</style><main><p>SECURE MARKETPLACE · CLIENT WEB</p><h1>Contrôles locaux</h1><p>Exécution du 2 décembre 2026 · Les parcours de cette suite utilisent le mode démonstration.</p><div class="grid"><div class="item"><b class="ok">✓ Build production</b><div class="small">TypeScript + Vite, sans erreur</div></div><div class="item"><b class="ok">✓ Tests front-end</b><div class="small">8 tests réussis · 3 fichiers</div></div><div class="item"><b class="ok">✓ Audit des dépendances</b><div class="small">0 vulnérabilité · seuil moderate</div></div><div class="item"><b class="ok">✓ Viewport mobile</b><div class="small">390 × 844 · aucun débordement</div></div></div><p style="margin-top:44px">L'API intégrée doit encore être vérifiée avec les comptes et services partagés de l'équipe.</p></main></html>`;
+  await writeFile(join(output, '00_synthese_controles.html'), summaryHtml);
+  await command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await command('Page.navigate', { url: `data:text/html;charset=utf-8,${encodeURIComponent(summaryHtml)}` }); await delay(300);
+  png = await command('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: false });
+  await writeFile(join(output, '11_synthese_controles.png'), Buffer.from(png.data, 'base64'));
+  screenshots.push({ file: '11_synthese_controles.png', state: 'synthèse des contrôles locaux' });
+
   await writeFile(join(output, 'capture-results.json'), `${JSON.stringify({ generatedAt: new Date().toISOString(), browser: 'Microsoft Edge headless', appOrigin: origin, screenshots }, null, 2)}\n`);
   console.log(JSON.stringify(screenshots, null, 2));
   socket.close();

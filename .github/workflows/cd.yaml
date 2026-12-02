@@ -46,16 +46,20 @@ jobs:
             echo "IMAGE_REPOSITORY=$image_repository"
             echo "IMAGE_REVISION=$image_repository:$REVISION"
             echo "IMAGE_ENVIRONMENT=$image_repository:$TARGET_ENVIRONMENT"
+            echo "IMAGE_CI=marketplace-backend-dast-ci:$REVISION"
           } >> "$GITHUB_ENV"
 
-      - name: Build backend image
+      - name: Build release and migration images
         run: |
-          docker build --pull \
+          docker build --pull --target runtime \
             --label "org.opencontainers.image.revision=${{ github.event.workflow_run.head_sha }}" \
             --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
             --file backend/dockerfile \
             --tag "$IMAGE_REVISION" \
             --tag "$IMAGE_ENVIRONMENT" \
+            backend
+          docker build --pull --target ci \
+            --tag "$IMAGE_CI" \
             backend
 
       - name: Prepare ephemeral DAST environment
@@ -88,7 +92,7 @@ jobs:
             --network marketplace-dast \
             --env NODE_ENV=production \
             --env DATABASE_URL="$dast_database_url" \
-            "$IMAGE_REVISION" \
+            "$IMAGE_CI" \
             npm run db:migrate:deploy
 
           dast_jwt_secret="$(node -e 'console.log(require("crypto").randomBytes(48).toString("base64url"))')"

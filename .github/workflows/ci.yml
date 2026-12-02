@@ -70,10 +70,13 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Build production backend image
+        run: docker build --pull --target runtime --tag marketplace-backend:release ./backend
+
       - name: Trivy backend image scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: marketplace-backend:latest
+          image-ref: marketplace-backend:release
           format: table
           output: trivy-backend.txt
           exit-code: '1'

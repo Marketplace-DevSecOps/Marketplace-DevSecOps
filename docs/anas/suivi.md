@@ -1,5 +1,7 @@
 # Matrice de suivi mobile et messagerie
 
+Revue du 3 décembre 2026 : [sécurité mobile, contrôles disponibles et transmission à Abdelilah](revue-securite-mobile.md). Correctifs de configuration de livraison et dépendances, preuves expurgées et limites natives explicites ; STRIDE actualisé et Tier 1 sourcé avec correspondance à confirmer.
+
 Interopérabilité MSG-04/MSG-05/MSG-06, 1er décembre 2026 : [huit scénarios croisés et travaux attendus de Hanane](interoperabilite-mobile-web.md), avec client de test Node, vecteurs partagés et [contrat final](protocole-messagerie-final.md). Le Web manque dans les sources consultées ; les tests simulés et le lanceur serveur ne valident aucune interface Web réelle. La campagne réelle depuis le terminal utilisateur réussit les huit cas sur PostgreSQL 16.16 ; les treize empreintes correspondent aux fichiers finaux, avec typage, lint et nettoyage réussis. Cela valide les probes de protocole, pas les interfaces Web/Expo.
 
 MOB-08/MOB-09, 30 novembre 2026 : [résilience et accessibilité](resilience-accessibilite-mobile.md), délais réellement bornés, lectures suspendues/reprises, réponses obsolètes ignorées, nettoyage des listeners, quotas et clavier commun. Preuves automatisées avec doubles ; validation native et connexion HTTPS à l'environnement cible encore ouvertes. Les résultats par plateforme ne sont pas extrapolés depuis Jest ou l'export Web.

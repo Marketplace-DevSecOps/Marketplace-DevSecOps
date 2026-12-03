@@ -1,5 +1,7 @@
 # Documentation mobile et messagerie — Anas
 
+Revue du 3 décembre 2026 : [sécurité mobile, contrôles disponibles et transmission à Abdelilah](revue-securite-mobile.md). Correctifs de configuration de livraison et dépendances, preuves expurgées et limites natives explicites ; STRIDE actualisé et Tier 1 sourcé avec correspondance à confirmer.
+
 Interopérabilité du 1er décembre 2026 : [sources Web inspectées, client de test minimal, huit scénarios et liste pour Hanane](interoperabilite-mobile-web.md). Le [contrat final des événements et de reprise](protocole-messagerie-final.md) décrit le serveur actuel. Aucune application Web n'est publiée dans les branches consultées : l'interopérabilité réelle des deux interfaces reste non validée. Les preuves distinguent tests avec doubles et campagne PostgreSQL. La campagne réelle depuis le terminal utilisateur réussit les huit cas sur PostgreSQL 16.16 ; les treize empreintes correspondent aux fichiers finaux, avec typage, lint et nettoyage réussis. Cela valide les probes de protocole, pas les interfaces Web/Expo.
 
 Résilience et accessibilité du 30 novembre 2026 : [corrections réseau, cycle de vie, stockage et clavier ; matrice de vérification](resilience-accessibilite-mobile.md). Les essais automatiques sous Windows simulent réseau, événements système et stockage. Aucun appareil Android, AVD ou simulateur iOS n'est disponible ; grande police, clavier natif, lecteurs d'écran, fermeture forcée et API cible HTTPS restent à vérifier sur les plateformes concernées.

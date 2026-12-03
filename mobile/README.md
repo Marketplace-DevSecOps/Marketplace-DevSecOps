@@ -1,5 +1,7 @@
 # Secure Marketplace — mobile
 
+Revue du 3 décembre 2026 : [sécurité mobile, contrôles disponibles et transmission à Abdelilah](../docs/anas/revue-securite-mobile.md). Correctifs de configuration de livraison et dépendances, preuves expurgées et limites natives explicites ; STRIDE actualisé et Tier 1 sourcé avec correspondance à confirmer.
+
 Les [scénarios d'interopérabilité avec le futur Web de Hanane](../docs/anas/interoperabilite-mobile-web.md) s'appuient sur le [contrat final observé](../docs/anas/protocole-messagerie-final.md). Les vecteurs JSON partagés sont vérifiés par 20 tests mobiles. L'application Web manque dans les branches consultées : aucun parcours entre interfaces Web et mobile natif n'est déclaré validé.
 
 Le [relevé de résilience et d'accessibilité](../docs/anas/resilience-accessibilite-mobile.md) détaille les corrections réseau, 429, arrière-plan/premier plan, stockage bloqué et clavier, avec les preuves automatisées. Ces essais simulent les services et événements natifs sous Windows. Aucun téléphone ou émulateur n'est connecté/configuré ; clavier réel, police agrandie, lecteurs d'écran, fermeture forcée et API cible HTTPS restent non testés. L'export Web atteste seulement la compilation.

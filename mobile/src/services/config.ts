@@ -34,7 +34,10 @@ export function readApiConfig(env = publicApiEnvironment(), development = __DEV_
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 60_000) {
     throw new ApiError('configuration', { source: mode });
   }
-  if (mode === 'mock') return { mode, baseURL: 'https://mock.marketplace.invalid/api/v1', timeoutMs };
+  if (mode === 'mock') {
+    if (!development) throw new ApiError('configuration', { source: mode });
+    return { mode, baseURL: 'https://mock.marketplace.invalid/api/v1', timeoutMs };
+  }
   try {
     if (!env.url || !/^https?:\/\//.test(env.url)) throw new Error();
     const url = new URL(env.url);

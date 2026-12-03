@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-03T12:00:06.312Z",
+  "status": "review_complete_residual_alerts_and_native_checks_open",
+  "platform": "win32",
+  "node": "v24.18.0",
+  "checks": {
+    "mobileTypes": {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    "mobileSuite": {
+      "passed": 468,
+      "failed": 0,
+      "total": 468,
+      "suites": 33,
+      "results": [
+        {
+          "file": "mobile/src/tests/api-config.test.ts",
+          "status": "passed",
+          "passed": 19,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/navigation-flows.test.tsx",
+          "status": "passed",
+          "passed": 20,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/conversation-screen.test.tsx",
+          "status": "passed",
+          "passed": 11,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/contact-seller.test.tsx",
+          "status": "passed",
+          "passed": 13,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/realtime-navigation.test.tsx",
+          "status": "passed",
+          "passed": 4,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/navigation.test.tsx",
+          "status": "passed",
+          "passed": 11,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/product-detail.test.tsx",
+          "status": "passed",
+          "passed": 14,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/mobile-resilience.test.tsx",
+          "status": "passed",
+          "passed": 29,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/catalogue-navigation.test.tsx",
+          "status": "passed",
+          "passed": 1,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/catalogue-list.test.tsx",
+          "status": "passed",
+          "passed": 7,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/catalogue-search.test.tsx",
+          "status": "passed",
+          "passed": 10,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/account-form.test.tsx",
+          "status": "passed",
+          "passed": 15,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/session.test.tsx",
+          "status": "passed",
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/current-profile.test.tsx",
+          "status": "passed",
+          "passed": 13,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/interop-contract.test.ts",
+          "status": "passed",
+          "passed": 20,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/conversations-list.test.tsx",
+          "status": "passed",
+          "passed": 7,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/session-integration.test.ts",
+          "status": "passed",
+          "passed": 1,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/storage-deadline.test.ts",
+          "status": "passed",
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/authenticated-http.test.ts",
+          "status": "passed",
+          "passed": 7,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/catalogue-controller.test.ts",
+          "status": "passed",
+          "passed": 11,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/service-mode.test.tsx",
+          "status": "passed",
+          "passed": 2,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/conversations-controller.test.ts",
+          "status": "passed",
+          "passed": 11,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/catalogue-filters.test.ts",
+          "status": "passed",
+          "passed": 23,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/profile-controller.test.ts",
+          "status": "passed",
+          "passed": 21,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/session-controller.test.ts",
+          "status": "passed",
+          "passed": 29,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/http.test.ts",
+          "status": "passed",
+          "passed": 28,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/realtime-manager.test.ts",
+          "status": "passed",
+          "passed": 24,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/api-services.test.ts",
+          "status": "passed",
+          "passed": 8,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/secure-storage.test.ts",
+          "status": "passed",
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/conversation-recovery.test.ts",
+          "status": "passed",
+          "passed": 30,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/realtime-transport.test.ts",
+          "status": "passed",
+          "passed": 3,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/navigation-policy.test.ts",
+          "status": "passed",
+          "passed": 54,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/auth-contract.test.ts",
+          "status": "passed",
+          "passed": 7,
+          "failed": 0
+        }
+      ]
+    },
+    "postWsTargetedSuite": {
+      "passed": 50,
+      "failed": 0,
+      "total": 50,
+      "suites": 4,
+      "results": [
+        {
+          "file": "mobile/src/tests/realtime-navigation.test.tsx",
+          "status": "passed",
+          "passed": 4,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/api-config.test.ts",
+          "status": "passed",
+          "passed": 19,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/realtime-manager.test.ts",
+          "status": "passed",
+          "passed": 24,
+          "failed": 0
+        },
+        {
+          "file": "mobile/src/tests/realtime-transport.test.ts",
+          "status": "passed",
+          "passed": 3,
+          "failed": 0
+        }
+      ]
+    },
+    "releasePolicyTests": {
+      "command": "npm run test:release",
+      "passed": 3,
+      "failed": 0
+    },
+    "backendTypes": {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    "backendTargetedLint": {
+      "exitCode": 0,
+      "scope": "Owned realtime transport, its tests, protocol probe helper and campaign scripts"
+    },
+    "backendComponents": {
+      "passed": 34,
+      "failed": 0,
+      "total": 34,
+      "suites": 3,
+      "results": [
+        {
+          "file": "backend/tests/realtime/interop-client.test.ts",
+          "status": "passed",
+          "passed": 10,
+          "failed": 0
+        },
+        {
+          "file": "backend/tests/realtime/messaging.socket.test.ts",
+          "status": "passed",
+          "passed": 24,
+          "failed": 0
+        }
+      ]
+    },
+    "source": {
+      "report": "docs/anas/preuves/revue-securite-mobile-source.json",
+      "parsedFiles": 123,
+      "blockingFindings": 0,
+      "literalCandidates": 17,
+      "manualDisposition": "17 candidates reviewed as fictitious mock/test data; no operational secret confirmed among these candidates; heuristic coverage is incomplete"
+    },
+    "audit": {
+      "before": {
+        "info": 0,
+        "low": 0,
+        "moderate": 20,
+        "high": 3,
+        "critical": 1,
+        "total": 24
+      },
+      "after": {
+        "info": 0,
+        "low": 0,
+        "moderate": 20,
+        "high": 0,
+        "critical": 0,
+        "total": 20
+      },
+      "report": "docs/anas/preuves/revue-securite-mobile-audit.json"
+    },
+    "webExport": {
+      "command": "npm run export:web",
+      "exitCode": 0,
+      "modules": 1055,
+      "nativeBinary": false
+    },
+    "releasePreflight": {
+      "status": "blocked_expected",
+      "codes": [
+        "REAL_MODE_REQUIRED",
+        "HTTPS_API_URL_REQUIRED"
+      ],
+      "scope": "Current process environment, no target configured"
+    },
+    "workflowChanges": []
+  },
+  "dependencyRemediation": {
+    "crossSpawn": "7.1.2",
+    "engineIoClientWs": "8.23.0",
+    "remaining": "20 moderate package alerts; no exception accepted",
+    "overrideScope": "engine.io-client -> ws only"
+  },
+  "inspection": {
+    "androidDevices": 0,
+    "avds": 0,
+    "nativeProjects": [],
+    "easProfilePresent": false,
+    "mobileEnvironmentFiles": [
+      ".env.example"
+    ]
+  },
+  "notExecuted": [
+    "Native SecureStore/backup/reinstall/lock behavior",
+    "Native manifest and permission prompts",
+    "Signed APK/AAB/IPA and debuggable/signature review",
+    "Target HTTPS certificates and redirects",
+    "Semgrep",
+    "Gitleaks and Git history secret scanning",
+    "New PostgreSQL security campaign in this review",
+    "Web interface interoperability"
+  ],
+  "scientificReference": {
+    "authors": "Luís Prates; Rúben Pereira",
+    "title": "DevSecOps practices and tools",
+    "doi": "10.1007/s10207-024-00914-z",
+    "checked": "Publisher sections 7.1 and 8; list of Tier 1 practices confirmed",
+    "mapping": "Proposed project mapping, confirmation by Abdelilah/instructor pending"
+  },
+  "historicalEvidence": "Existing real server campaigns remain tied to their original revisions and source hashes; not counted as rerun today",
+  "sourceProof": "docs/anas/preuves/revue-securite-mobile-source.json",
+  "redaction": "Only counts, paths, codes, hashes and public advisory metadata; no secret values, request bodies or raw assertions"
+}

@@ -14,7 +14,11 @@
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "security:source": "node scripts/security-source-review.mjs",
+    "security:release": "node scripts/check-release.mjs",
+    "test:release": "node --test scripts/release-policy.test.mjs",
+    "security:audit": "node scripts/security-audit-report.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",
@@ -43,5 +47,10 @@
     "jest": "^30.0.0",
     "jest-expo": "~58.0.15",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "8.23.0"
+    }
   }
 }

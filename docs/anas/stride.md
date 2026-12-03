@@ -1,4 +1,32 @@
-# Registre STRIDE prévu
+# Registre STRIDE — mobile et messagerie
+
+## Actualisation du 3 décembre 2026
+
+Les tableaux prévisionnels conservés plus bas sont historiques. Le statut actuel est décrit ici et dans la [revue de sécurité](revue-securite-mobile.md). Les campagnes serveur précédentes attestent leurs révisions et leurs empreintes, pas un nouveau test effectué aujourd'hui. Les assertions natives restent non vérifiées. Aucun risque n'est accepté implicitement.
+
+| Menaces / frontière | Contrôle observé et preuve | Statut actuel et risque résiduel |
+|---|---|---|
+| S01, F2/F3/F4 | Accès mémoire, refresh SecureStore, génération et renouvellement unique ; tests session et campagnes historiques | Automatisé avec doubles + serveur historique ; vol d'un jeton valide et appareil compromis restent possibles |
+| S02, F1/F3 | HTTPS exigé hors développement, exception HTTP locale explicite ; liens en liste blanche | Tests de configuration/liens ; certificats cibles et TLS natif non testés |
+| T01, F3/F4/F5 | Expéditeur et rooms dérivés serveur, idempotence commune REST/socket | Campagnes historiques réelles ; ne prouve pas la sécurité d'un déploiement distribué |
+| T02, F1/F2 | Générations, annulation et file SecureStore réelle sérialisée malgré timeout | Tests A/B et stockage bloqué/tardif ; effacement physique natif non attesté |
+| R01, F3/F5 | Clé stable, confirmation canonique, progression contiguë | Tests et huit cas serveur historiques ; pas de statut lu ni de preuve de lecture humaine |
+| R02, F6 | Rapports minimisés avec empreintes et résultats par cas | Inspection et vérification des preuves ; intégrité/conservation CI à traiter avec Abdelilah |
+| I01, F3/F4 | Contrôle de participation et de destinataire après révocation | 19 cas A/B/C historiques ; application Web et multi-instance non validées |
+| I02, F2/F6 | Pas d'écriture en stockage ordinaire ni console en production trouvée ; erreurs neutres ; 17 candidats littéraux fictifs/test | Inspection ciblée ; Gitleaks/historique, mémoire OS, sauvegardes et captures restent à vérifier |
+| I03, F1/F6 | Texte React/RN, aucun HTML actif ni ouverture automatique trouvé | Inspection et tests ; affichage aperçu OS, presse-papiers et capture physique non mesurés |
+| D01, F3/F4/F5 | 2 000 points de code, enveloppe 8 Kio, quotas 30/utilisateur et 40/conversation/minute | Serveur historique et tests client 429 ; capacité réelle et attaques distribuées hors preuve |
+| D02, F1/F3 | Budgets de connexion, suspension, listeners nettoyés, délais HTTP/stockage | Tests contrôlés ; historique total en mémoire et mesure batterie/mémoire restent ouverts |
+| E01/E02, F3/F4/F5 | Champs autorisés, sessions et permissions communes aux transports | Tests et campagnes historiques ; serveur doit encore autoriser chaque opération |
+| B01, chaîne de build | Mock interdit hors développement, précontrôle HTTPS/mode/TLS/variables publiques | Correctif testé ; précontrôle manuel ne prouve ni signature, ni manifeste, ni absence de debug dans un APK/IPA |
+| DEP01, dépendances | Audit npm daté, avis primaires, correctifs compatibles et alertes résiduelles documentées | Voir rapport avant/après ; aucune dépendance déclarée sûre par absence de résultat |
+
+Frontière supplémentaire F7 : dépôt et dépendances → Metro/outils de build → paquet livré. Propriétaires Anas pour sources/lock mobile, Abdelilah pour environnement et gates. Secrets de signature, artefacts, variables publiques et options debug traversent cette frontière. Les workflows restent inchangés.
+
+Tier 1 : [source scientifique vérifiée et correspondance proposée](tier1-source-et-correspondance.md). Correspondance à confirmer ; aucune des six catégories STRIDE n'est assimilée à une pratique Tier 1.
+
+
+## Registre initial conservé pour historique
 
 Toutes les menaces et leurs tests commencent au statut **Prévu**. Les protections sont des exigences de conception. Les risques restants décrivent la situation attendue après leur mise en œuvre, sans attester une réduction effective ou une acceptation du risque. La vérification documentaire ne fournit aucune preuve de sécurité d'exécution.
 

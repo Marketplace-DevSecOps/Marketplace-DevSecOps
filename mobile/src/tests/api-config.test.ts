@@ -2,7 +2,7 @@ import { readApiConfig } from '../services/config';
 
 it('requires explicit real configuration and does not fall back to mock', () => {
   expect(() => readApiConfig({}, true)).toThrow();
-  expect(readApiConfig({ mode: 'mock' }, false)).toMatchObject({ mode: 'mock', timeoutMs: 15000 });
+  expect(readApiConfig({ mode: 'mock' }, true)).toMatchObject({ mode: 'mock', timeoutMs: 15000 });
   expect(readApiConfig({ url: 'https://api.example.invalid/api/v1/' }, false))
     .toMatchObject({ mode: 'real', baseURL: 'https://api.example.invalid/api/v1' });
 });
@@ -40,3 +40,7 @@ it.each(['localhost', '127.0.0.1', '10.0.2.2', '192.168.1.50', '172.20.10.2', '[
     expect(readApiConfig({ mode: 'real', url: 'https://api.example.invalid/api/v1', allowLocalHttp: 'true' }, false).baseURL).toMatch(/^https:/);
   },
 );
+it('refuses simulation in a release runtime even when a real HTTPS URL is supplied', () => {
+  expect(() => readApiConfig({ mode: 'mock', url: 'https://api.example.invalid/api/v1' }, false)).toThrow();
+  expect(readApiConfig({ mode: 'mock' }, true).mode).toBe('mock');
+});

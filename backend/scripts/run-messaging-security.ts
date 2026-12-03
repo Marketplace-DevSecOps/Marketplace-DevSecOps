@@ -16,10 +16,13 @@ const proofPath = join(proofDirectory, 'securite-messagerie-serveur.json');
 const suffix = randomBytes(5).toString('hex');
 const resource = 'marketplace-anas-security-' + suffix;
 const network = resource + '-net'; const database = resource + '-db'; const image = resource + ':test';
-const password = randomBytes(24).toString('hex');
-const environment = { ...process.env, POSTGRES_PASSWORD: password, NODE_ENV: 'test',
-  DATABASE_URL: 'postgresql://unused:unused@db-dev:5432/unused_dev',
-  DATABASE_URL_TEST: 'postgresql://marketplace:' + password + '@db-test:5432/marketplace_security_test' };
+const postgresPassword = process.env.POSTGRES_PASSWORD;
+if (!postgresPassword) throw new Error('POSTGRES_PASSWORD is required to run the messaging security campaign');
+const dockerBinary = '/usr/bin/docker';
+const trustedPath = '/usr/sbin:/usr/bin:/sbin:/bin';
+const environment = { ...process.env, PATH: trustedPath, POSTGRES_PASSWORD: postgresPassword, NODE_ENV: 'test',
+  DATABASE_URL: `postgresql://marketplace:${encodeURIComponent(postgresPassword)}@db-dev:5432/marketplace_dev`,
+  DATABASE_URL_TEST: `postgresql://marketplace:${encodeURIComponent(postgresPassword)}@db-test:5432/marketplace_security_test` };
 const sourceFiles = ['backend/package-lock.json', 'backend/src/modules/realtime/messaging.socket.ts',
   'backend/src/modules/messages/messages.schemas.ts', 'backend/src/modules/messages/messages.quota.ts',
   'backend/tests/security/messaging-campaign.test.ts', 'backend/scripts/run-messaging-security.ts'];
@@ -39,7 +42,7 @@ const proof = {
 let temporary: string | null = null; let built = false; let networkCreated = false; let databaseCreated = false;
 function run(stage: string, args: string[], record = true) {
   process.stdout.write(stage + '\n');
-  const result = spawnSync('docker', args, { cwd: backend, env: environment, encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
+  const result = spawnSync(dockerBinary, args, { cwd: backend, env: environment, encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
   if (record) proof.checks.push({ stage, exitCode: result.status });
   return result;
 }

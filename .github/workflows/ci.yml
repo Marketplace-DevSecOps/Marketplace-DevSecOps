@@ -251,5 +251,6 @@ jobs:
             -Dsonar.qualitygate.timeout=300
             -Dsonar.sources=backend/src,mobile/src,mobile/app,web/src
             -Dsonar.tests=backend/tests,mobile/src/tests
-            -Dsonar.exclusions=backend/src/generated/**,backend/prisma/migrations/**,mobile/src/tests/**,web/src/**/*.test.ts,web/src/**/*.test.tsx,web/src/test/**
+            -Dsonar.exclusions=backend/src/generated/**,backend/prisma/migrations/**,backend/scripts/**,backend/tests/**,mobile/src/tests/**,web/src/**/*.test.ts,web/src/**/*.test.tsx,web/src/test/**
+            -Dsonar.test.inclusions=backend/tests/**/*.ts,mobile/src/tests/**/*.ts,web/src/**/*.test.ts,web/src/**/*.test.tsx,web/src/test/**
             -Dsonar.javascript.lcov.reportPaths=backend/coverage/lcov.info,mobile/coverage/lcov.info,web/coverage/lcov.info

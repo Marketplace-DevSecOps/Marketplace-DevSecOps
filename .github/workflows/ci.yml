@@ -249,3 +249,7 @@ jobs:
             -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
+            -Dsonar.sources=backend/src,mobile/src,mobile/app,web/src
+            -Dsonar.tests=backend/tests,mobile/src/tests
+            -Dsonar.exclusions=backend/src/generated/**,backend/prisma/migrations/**,mobile/src/tests/**,web/src/**/*.test.ts,web/src/**/*.test.tsx,web/src/test/**
+            -Dsonar.javascript.lcov.reportPaths=backend/coverage/lcov.info,mobile/coverage/lcov.info,web/coverage/lcov.info

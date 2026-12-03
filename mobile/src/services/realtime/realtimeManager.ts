@@ -19,6 +19,9 @@ const empty = (): RealtimeSnapshot => ({ active: false, status: 'offline', reaso
   joinedConversationId: null, error: null, historySynchronized: false });
 type Wire = { socket: SocketTransport; credential: RequestCredential; online: boolean;
   room: string | null; joining: string | null; sends: Set<() => void>; handlers: [TransportEvent, TransportListener][]; cancelAck: (() => void) | null };
+export function asError(reason: unknown): Error {
+  return reason instanceof Error ? reason : new Error(typeof reason === 'string' ? reason : 'Realtime operation failed');
+}
 
 export function createRealtimeManager({ session, configuration, createSocket, now = Date.now, random = Math.random }: {
   session: SessionService; configuration: () => ApiConfig; createSocket: SocketFactory; now?: () => number; random?: () => number;
@@ -83,7 +86,7 @@ export function createRealtimeManager({ session, configuration, createSocket, no
     return new Promise((resolve, reject) => {
       let settled = false;
       const finish = (error?: unknown, lastSeq = 0) => { if (settled) return; settled = true; clearTimeout(timer);
-        value.cancelAck = null; if (error) reject(error); else resolve(lastSeq); };
+        value.cancelAck = null; if (error) reject(asError(error)); else resolve(lastSeq); };
       const timer = setTimeout(() => finish(new ApiError('timeout', { source: source() })), 10000);
       value.cancelAck = () => finish(new ApiError('cancelled', { source: source() }));
       try {
@@ -227,7 +230,7 @@ export function createRealtimeManager({ session, configuration, createSocket, no
         const finish = (error?: ApiError, message?: MessageDto) => {
           if (settled) return; settled = true; clearTimeout(timer); value.sends.delete(cancel);
           options.signal?.removeEventListener('abort', cancel);
-          if (error) reject(error); else resolve(message!);
+          if (error) reject(asError(error)); else resolve(message!);
         };
         const cancel = () => finish(new ApiError('cancelled', { source: source() }));
         const timer = setTimeout(() => finish(new ApiError('timeout', { source: source() })), 10000);

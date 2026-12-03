@@ -81,6 +81,7 @@ describe('message quota', () => {
     repeat(5, () => rateLimited(() => quota.consumeUser('u1')));
     clock.now += MESSAGE_QUOTA_WINDOW_MS;
     repeat(30, () => quota.consumeUser('u1'));
+    expect(rateLimited(() => quota.consumeUser('u1')).code).toBe('RATE_LIMITED');
   });
 
   it('allows 40 sends per conversation, then refuses with RATE_LIMITED', () => {
@@ -98,11 +99,11 @@ describe('message quota', () => {
     repeat(30, () => quota.consumeUser('same-id'));
     rateLimited(() => quota.consumeUser('same-id'));
 
-    quota.consumeUser('u2');
+    expect(() => quota.consumeUser('u2')).not.toThrow();
     // A conversation key with the same id is a separate budget.
     repeat(40, () => quota.consumeConversation('same-id'));
     rateLimited(() => quota.consumeConversation('same-id'));
-    quota.consumeConversation('c2');
+    expect(() => quota.consumeConversation('c2')).not.toThrow();
   });
 
   it('accepts custom limits and window', () => {
@@ -124,6 +125,6 @@ describe('message quota', () => {
     clock.now += MESSAGE_QUOTA_WINDOW_MS;
     for (let i = 0; i < 1500; i += 1) quota.consumeConversation(`d${String(i)}`);
     repeat(30, () => quota.consumeUser('u1'));
-    rateLimited(() => quota.consumeUser('u1'));
+    expect(rateLimited(() => quota.consumeUser('u1')).code).toBe('RATE_LIMITED');
   });
 });

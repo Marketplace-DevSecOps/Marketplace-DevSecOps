@@ -50,6 +50,14 @@ type Dependencies = {
 };
 const roomFor = (id: string) => 'conversation:' + id;
 const engineKeys = new Set(['EIO', 'transport', 't', 'sid', 'b64', 'j']);
+export function realtimeRequestBaseUrl(environment: NodeJS.ProcessEnv = process.env): string {
+  const requestBaseUrl = environment.REALTIME_REQUEST_BASE_URL ?? 'https://socket.invalid';
+  if (new URL(requestBaseUrl).protocol !== 'https:') {
+    throw new Error('REALTIME_REQUEST_BASE_URL must use HTTPS');
+  }
+  return requestBaseUrl;
+}
+const requestBaseUrl = realtimeRequestBaseUrl();
 
 /** Shared transport mounted by createRealtime with the actual messaging services. */
 export function attachMessagingSocket(httpServer: HttpServer, deps: Dependencies) {
@@ -61,7 +69,7 @@ export function attachMessagingSocket(httpServer: HttpServer, deps: Dependencies
     path: '/socket.io', serveClient: false, maxHttpBufferSize: 8192,
     cors: { origin: [...deps.allowedOrigins], methods: ['GET', 'POST'], credentials: false },
     allowRequest(req, callback) {
-      const url = new URL(req.url ?? '/', 'http://socket.invalid');
+      const url = new URL(req.url ?? '/', requestBaseUrl);
       const origin = req.headers.origin;
       callback(null, [...url.searchParams.keys()].every((key) => engineKeys.has(key))
         && (origin === undefined || deps.allowedOrigins.includes(origin)));

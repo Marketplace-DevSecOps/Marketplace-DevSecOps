@@ -2,12 +2,12 @@
  * Docker permission is required. Never uses or resets an existing database.
  * Uses the shared backend Dockerfile and PostgreSQL 16 on a private test network.
  */
-import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createCampaignEnvironment, createDockerRunner, requireSuccess as requireDockerSuccess } from './messaging-campaign-helpers.js';
 
 const backend = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repository = resolve(backend, '..');
@@ -16,13 +16,10 @@ const proofPath = join(proofDirectory, 'securite-messagerie-serveur.json');
 const suffix = randomBytes(5).toString('hex');
 const resource = 'marketplace-anas-security-' + suffix;
 const network = resource + '-net'; const database = resource + '-db'; const image = resource + ':test';
-const password = randomBytes(24).toString('hex');
-const environment = { ...process.env, POSTGRES_PASSWORD: password, NODE_ENV: 'test',
-  DATABASE_URL: 'postgresql://unused:unused@db-dev:5432/unused_dev',
-  DATABASE_URL_TEST: 'postgresql://marketplace:' + password + '@db-test:5432/marketplace_security_test' };
 const sourceFiles = ['backend/package-lock.json', 'backend/src/modules/realtime/messaging.socket.ts',
   'backend/src/modules/messages/messages.schemas.ts', 'backend/src/modules/messages/messages.quota.ts',
-  'backend/tests/security/messaging-campaign.test.ts', 'backend/scripts/run-messaging-security.ts'];
+  'backend/tests/security/messaging-campaign.test.ts', 'backend/scripts/messaging-campaign-helpers.ts',
+  'backend/scripts/run-messaging-security.ts'];
 const proof = {
   schemaVersion: 1, startedAt: new Date().toISOString(), finishedAt: '', status: 'blocked',
   serverExecuted: false, runtime: 'Docker shared backend + PostgreSQL 16; no service doubles',
@@ -37,21 +34,9 @@ const proof = {
   redaction: 'No tokens, credentials, accounts, message content, raw assertions or command output are retained.',
 };
 let temporary: string | null = null; let built = false; let networkCreated = false; let databaseCreated = false;
-function run(stage: string, args: string[], record = true) {
-  process.stdout.write(stage + '\n');
-  const result = spawnSync('docker', args, { cwd: backend, env: environment, encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
-  if (record) proof.checks.push({ stage, exitCode: result.status });
-  return result;
-}
-function requireSuccess(stage: string, args: string[]) {
-  const result = run(stage, args);
-  if (result.status !== 0) {
-    const code = /permission denied|access is denied/i.test(result.stderr ?? '') ? 'docker_access_denied'
-      : result.error ? 'docker_unavailable' : 'command_failed';
-    throw Object.assign(new Error('Campaign stopped'), { stage, code });
-  }
-  return result;
-}
+const environment = createCampaignEnvironment('marketplace_security_test', 'security');
+const run = createDockerRunner(backend, environment, proof.checks);
+const requireSuccess = (stage: string, args: string[]) => requireDockerSuccess(run, stage, args);
 try {
   requireSuccess('Docker preflight', ['info', '--format', '{{.ServerVersion}}']);
   temporary = mkdtempSync(join(tmpdir(), resource + '-'));

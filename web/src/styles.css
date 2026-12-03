@@ -3,3 +3,39 @@
 @media(max-width:760px){.site-header{gap:20px}.site-header nav{gap:15px}.header-actions{gap:10px}.hero{padding-top:35px;gap:25px;min-height:0}.hero-copy{padding-top:23px}.hero h1{font-size:39px}.hero-illustration{height:335px}.product-grid{grid-template-columns:repeat(2,1fr)}.product-art{height:190px}.detail-grid{gap:30px}.detail-art{height:360px}.assistant-layout{gap:25px}.chat-shell{grid-template-columns:190px 1fr}}
 @media(max-width:560px){.site-header{height:62px;padding:0 12px;gap:8px}.brand{font-size:17px;gap:6px}.brand-mark{width:25px;height:25px}.accent{margin-left:-6px}.site-header nav{gap:8px;justify-content:flex-end;font-size:9px}.header-actions{gap:6px}.header-actions>a:first-child{display:none}.small-button{width:31px;height:31px;padding:0;font-size:0;overflow:hidden}.small-button:after{content:"＋";font-size:17px}.demo-banner{padding:6px 10px;text-align:center;font-size:8px}.hero,.content-section,.page-wrap,.assistant-layout{margin-left:16px;margin-right:16px;min-width:0}.hero{display:flex;flex-direction:column-reverse;padding:16px 0 24px;gap:0}.hero-copy,.hero-illustration{min-width:0;max-width:100%}.hero-illustration{height:235px}.sun{width:155px;height:155px;right:20%}.table{height:86px;bottom:44px}.vase{transform:scale(.7);transform-origin:bottom;bottom:40px;left:44%}.book{transform:scale(.7) rotate(-8deg);transform-origin:left bottom;bottom:15px}.book-b{transform:scale(.7) rotate(5deg);bottom:30px}.hero-copy{padding-top:17px}.hero h1{font-size:32px;letter-spacing:-.8px}.hero-copy>p{font-size:10px}.social-proof{margin-top:21px;font-size:9px}.content-section{padding:32px 0}.section-heading{align-items:flex-start;flex-direction:column}.section-heading h2{font-size:26px}.category-grid{grid-template-columns:repeat(2,1fr);gap:8px}.category-card{height:112px;padding:13px}.category-symbol{font-size:39px}.product-grid{gap:10px}.product-art{height:156px}.product-details{flex-direction:column;gap:5px}.product-details strong{font-size:10px}.sell-banner{margin:0 16px 35px;padding:21px;align-items:flex-start;gap:12px;flex-direction:column}.sell-banner h2{font-size:24px}.sell-banner .button{font-size:10px}.page-wrap{padding-top:33px}.page-heading h1{font-size:31px;letter-spacing:-.6px}.page-heading>p{font-size:10px}.catalog-toolbar{flex-direction:column}.search-field{max-width:none}.sort-field select{width:100%}.detail-grid{display:flex;flex-direction:column;align-items:stretch;gap:19px}.detail-art{height:275px}.detail-art .product-glyph{font-size:115px}.detail-info h1{font-size:32px}.auth-layout{display:block;min-height:0}.auth-card{padding:40px 0}.auth-art{display:none}.auth-card h1{font-size:34px}.form-page h1,.page-wrap>h1{font-size:30px}.listing-form{padding:15px}.form-row{grid-template-columns:1fr;gap:0}.profile-head{flex-wrap:wrap;padding:15px}.profile-head .button{width:100%;margin:5px 0 0}.profile-subhead{align-items:center;flex-direction:row}.profile-subhead>.button{font-size:9px;padding:9px}.owned-row{gap:8px;padding:9px 2px}.owned-glyph{width:36px;height:36px}.owned-title strong{font-size:9px}.owned-title small,.owned-row .text-link,.delete-button{font-size:8px}.chat-shell{height:530px;grid-template-columns:1fr;grid-template-rows:80px 1fr}.conversation-list{padding:8px;border-right:0;border-bottom:1px solid var(--line)}.conversation-list>strong{display:none}.conversation-choice{margin:0}.assistant-layout{display:flex;flex-direction:column;padding:32px 0;gap:20px}.assistant-intro h1{font-size:34px}.assistant-box{height:435px}footer{height:66px;padding:0 15px;gap:10px}footer>span:nth-child(2){display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Readable controls and supporting copy on desktop and mobile. */
+.site-header nav,.header-actions,.button,.demo-banner,.text-link,.social-proof,
+.category-card small,.product-tag,.product-details strong,.product-details small,
+.product-details>b,.search-field input,.sort-field select,.sort-field input,.filter,
+.result-count,.empty-state p,.back-link,.seller-box>span:nth-child(2),.seller-box strong,
+.member-label,.subtle,.form-field,.field-note,.form-error,.auth-switch,.preview-note,
+.profile-head p,.owned-title strong,.owned-title small,.delete-button,
+.conversation-list>strong,.conversation-choice,.conversation-choice small,.thread-head,
+.thread-head small,.simulation-tag,.message p,.message time,.chat-form input,
+.assistant-intro>p,.assistant-intro>small,.assistant-icon,.assistant-message>div>p,
+.assistant-refs a,.typing,.assistant-form input,.assistant-box>small,footer {
+  font-size: max(12px, 0.875em);
+}
+.eyebrow { font-size: 12px; }
+.product-details strong,.owned-title strong,.seller-box strong,.thread-head>strong { font-size: 14px; }
+.message p,.assistant-message>div>p,.search-field input,.chat-form input,.assistant-form input { font-size: 14px; }
+.category-card small,.product-details small,.conversation-choice small,.thread-head small,
+.message time,.assistant-box>small,.assistant-intro>small,.field-note { color: #626a61; }
+@media(max-width:560px) {
+  .site-header nav { font-size: 12px; }
+  .header-actions { font-size: 12px; }
+  .site-header { width: 100%; min-width: 0; gap: 6px; }
+  .brand { flex: 0 0 auto; }
+  .site-header nav { min-width: 0; gap: 7px; justify-content: flex-start; }
+  .header-actions { flex: 0 0 auto; }
+  .demo-banner { display: block; width: 100%; min-width: 0; padding: 7px 12px; line-height: 1.4; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+  .demo-banner span { min-width: 0; white-space: normal; text-align: center; }
+  .hero,.hero-copy,.hero-illustration,.content-section,.page-wrap,.assistant-layout { min-width: 0; max-width: 100%; }
+  .hero-copy { width: 100%; }
+  .hero-copy>p,.page-heading>p,.auth-card>p,.form-page>p { width: 100%; max-width: 100%; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+  .hero-actions { width: 100%; min-width: 0; flex-direction: column; align-items: flex-start; }
+  .hero-actions>* { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .social-proof { flex-wrap: wrap; }
+  .social-proof>span:last-child { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+}

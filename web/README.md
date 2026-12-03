@@ -10,6 +10,8 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
+Le serveur Vite est servi sur `http://localhost:5173`, l'origine exacte inscrite dans la liste CORS de développement du backend. Garder le même nom d'hôte dans le navigateur ; `127.0.0.1` est une origine différente et doit rester refusée par cette liste stricte.
+
 `web/.env.example` décrit les deux options publiques de configuration. Pour utiliser l'API, copier le fichier en `.env.local`, régler `VITE_DEMO_MODE=false` et `VITE_API_BASE_URL` vers l'API. HTTP est admis uniquement sur localhost en développement ; un déploiement distant doit employer HTTPS. Une variable `VITE_*` ne doit jamais contenir un secret.
 
 ## Parcours
@@ -25,10 +27,10 @@ npm.cmd run dev
 
 `src/services/api.ts` valide les DTO avec Zod, impose un délai de 10 secondes, relaie l'annulation, construit les chemins sous la base API autorisée, normalise les erreurs et regroupe les renouvellements concurrents après 401. Aucun jeton n'est placé dans `localStorage`, `sessionStorage` ou une URL. L'API doit toujours vérifier identité, propriétaire, participant et permissions ; les gardes React ne sont qu'une aide d'interface.
 
-`src/services/realtime.ts` ouvre une socket sur l'origine API, au chemin `/socket.io`, avec le token seulement dans `auth.accessToken`. La reconnexion est explicite et les écritures ne sont pas rejouées automatiquement. Le serveur doit revérifier la session, l'origine et la participation pour chaque opération et livraison.
+`src/services/realtime.ts` ouvre une socket sur l'origine API, au chemin `/socket.io`, avec le token seulement dans `auth.accessToken`. Les accusés ont un schéma strict ; un message n'est accepté que si conversation, expéditeur, clé idempotente et texte normalisé correspondent à l'envoi. Les refus gardent leur code, leur référence de corrélation et le délai `429`. À la reconnexion, le client rejoint la conversation puis rattrape l'historique à partir de la dernière séquence locale contiguë. La reconnexion est explicite et les écritures ne sont pas rejouées automatiquement. Le serveur doit revérifier la session, l'origine et la participation pour chaque opération et livraison.
 
 ## Vérification
 
 Depuis `web/` : `npm.cmd run build`, `npm.cmd test` et `npm.cmd run security:audit`. Les captures d'interface se reproduisent avec `npm.cmd run evidence:capture` après lancement du serveur Vite. Les parcours qui exigent une base partagée et deux comptes doivent être validés sur l'environnement d'intégration de l'équipe.
 
-Les scans Semgrep et Gitleaks actuellement archivés dans `docs/backend/evidence/` couvrent le backend, pas le nouveau client Web. Un scan client ciblé, une revue clavier/lecteur d'écran/zoom/contraste, ainsi qu'un DAST OWASP ZAP contre un backend de test restent à exécuter avant la validation finale.
+La CI ajoute le build Web, les tests avec couverture et `npm run security:audit` au job existant. Une pull request vers `develop` déclenche le workflow ; aucun résultat GitHub n'est revendiqué avant son exécution. Les scans Semgrep et Gitleaks actuellement archivés dans `docs/backend/evidence/` couvrent le backend, pas le client Web. Un scan Web ciblé, une revue clavier/lecteur d'écran/zoom/contraste, ainsi qu'un DAST OWASP ZAP contre un backend de test restent à exécuter avant la validation finale.

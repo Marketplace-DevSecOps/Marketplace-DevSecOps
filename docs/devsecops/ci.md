@@ -1,4 +1,4 @@
-# CI — correctif du 25 novembre 2026
+# CI — état au 3 décembre 2026
 
 Ce correctif traite les échecs constatés au commit fed7a7f : variables Compose absentes, workflow CD vide, référence d’image Trivy incorrecte et configuration SonarQube incomplète. Les applications et leurs contrats métier ne changent pas.
 
@@ -7,10 +7,12 @@ Ce correctif traite les échecs constatés au commit fed7a7f : variables Compose
 | Job | Travail |
 |---|---|
 | build-test-security | Préparation de la configuration locale fictive du runner, validation Compose, construction de l’image, démarrage des bases isolées, migrations de test, types et tests backend, puis scan Trivy. |
-| mobile | Node 24, installation selon le lockfile npm sans scripts natifs, types, tests Jest et export Web Expo en mode réel. |
+| mobile | Node 24, installation selon le lockfile npm sans scripts natifs, types, tests Jest et export Web Expo en mode réel ; installation Web verrouillée, build TypeScript/Vite, tests avec couverture et audit npm. |
 | sonarqube | Analyse et quality gate uniquement lorsque le service externe optionnel est configuré. Sinon, avertissement explicite et mention NOT RUN dans le résumé. |
 
 Les événements push et pull_request ciblent develop, staging et production. workflow_dispatch permet une relance manuelle. Les permissions sont limitées à contents:read et les identifiants du checkout ne sont pas conservés. Les exécutions obsolètes sur la même branche sont annulées.
+
+Mise à jour du 3 décembre : le job existant vérifie maintenant aussi le build Web et ses dépendances (`npm run security:audit`, seuil `moderate`). Une pull request vers `develop` déclenche ces étapes ; leur réussite GitHub n'est acquise qu'après exécution du workflow.
 
 ## Configuration Compose
 
@@ -71,6 +73,7 @@ Trivy reste dans la CI comme contrôle de vulnérabilités de l'image et des dé
 - Docker Compose : configuration complète validée à partir de copies isolées des exemples, sans modifier les fichiers .env du poste.
 - actionlint 1.7.12 : workflow valide ; binaire officiel vérifié par SHA-256. ShellCheck et Pyflakes ne sont pas utilisés dans ce contrôle local.
 - Mobile : types, 57 tests sur 6 suites et export Web de 902 modules réussis avec les variables du job CI.
+- Web : build de production réussi, 16 tests dans 4 fichiers et audit npm à zéro vulnérabilité au seuil `moderate` ; résultats locaux, distincts d'un run GitHub.
 
 Le moteur Docker local reste inaccessible après la commande de démarrage de Docker Desktop. La construction Linux, les migrations contre PostgreSQL et Trivy ne sont donc pas déclarés exécutés ici. SonarQube nécessite son service réel configuré. La validation finale de ces étapes doit provenir du run GitHub Actions du commit publié.
 

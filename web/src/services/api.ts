@@ -14,17 +14,19 @@ const expiredListeners = new Set<() => void>();
 
 export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, public readonly requestId?: string, public readonly retryAfter?: number) {
-    super(messageFor(status, code));
+    super(messageFor(status, code, retryAfter));
     this.name = 'ApiError';
   }
 }
 
-function messageFor(status: number, code: string): string {
+function messageFor(status: number, code: string, retryAfter?: number): string {
   if (status === 401) return 'Votre session a expiré. Connectez-vous de nouveau.';
   if (status === 403) return 'Cette action n’est pas autorisée.';
   if (status === 404) return 'Cette ressource n’est plus disponible.';
   if (status === 409) return 'Cette annonce a été modifiée. Rechargez-la avant de réessayer.';
-  if (status === 429) return 'Trop de demandes. Réessayez après le délai indiqué.';
+  if (status === 429) return retryAfter
+    ? `Trop de demandes. Réessayez dans ${retryAfter} seconde${retryAfter === 1 ? '' : 's'}.`
+    : 'Trop de demandes. Réessayez après le délai indiqué.';
   if (status >= 500) return 'Le service est temporairement indisponible.';
   if (code === 'VALIDATION_ERROR') return 'Certains champs sont invalides.';
   return 'La demande n’a pas pu être traitée.';

@@ -159,9 +159,17 @@ jobs:
         working-directory: web
         run: npm ci --ignore-scripts
 
+      - name: Build web client
+        working-directory: web
+        run: npm run build
+
       - name: Test web with coverage
         working-directory: web
         run: npm test -- --coverage --coverage.reporter=lcov --coverage.reporter=text
+
+      - name: Audit web dependencies
+        working-directory: web
+        run: npm run security:audit
 
       - name: Upload web coverage
         if: always()

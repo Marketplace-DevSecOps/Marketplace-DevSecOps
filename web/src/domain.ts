@@ -64,7 +64,10 @@ export const conversationSchema = z.strictObject({
     : conversation.lastMessage.conversationId === conversation.id && conversation.lastMessage.seq === conversation.lastMessageSeq));
 export type Conversation = z.infer<typeof conversationSchema>;
 export const conversationPageSchema = pageSchema(conversationSchema);
-export const messagePageSchema = pageSchema(messageSchema);
+export const messagePageSchema = pageSchema(messageSchema).refine(({ items }) =>
+  items.every((message, index) => index === 0 || items[index - 1]!.seq < message.seq),
+  'L’historique doit suivre une séquence strictement croissante.',
+);
 export type MessagePage = z.infer<typeof messagePageSchema>;
 export const assistantResponseSchema = z.strictObject({ reply: text(4000), products: z.array(productResponseSchema).max(10), requestId: z.string().min(1).max(128), mode: z.enum(['mock', 'provider']) });
 

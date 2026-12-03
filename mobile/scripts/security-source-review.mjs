@@ -52,7 +52,7 @@ const proof = { schemaVersion: 1, generatedAt: new Date().toISOString(), scope: 
   declaredPermissions: { android: config.android?.permissions ?? [], iosUsageKeys: Object.keys(config.ios?.infoPlist ?? {}).filter(key => key.endsWith('UsageDescription')),
     plugins: config.plugins, generatedManifestInspected: false },
   limits: ['Heuristic secret candidates, not Gitleaks', 'Targeted AST rules, not Semgrep or ESLint', 'No native storage, app binary, backup or certificate verification', 'No Git history scan'],
-  sourceDigest: { algorithm: 'SHA-256', encoding: 'UTF-8 with CRLF normalized to LF', files: Object.fromEntries([...files, ...configurationFiles].sort().map(path => [relative(repository, path).replaceAll('\\', '/'), createHash('sha256').update(readFileSync(path, 'utf8').replace(/\r\n/g, '\n')).digest('hex')])) },
+  sourceDigest: { algorithm: 'SHA-256', encoding: 'UTF-8 with CRLF normalized to LF', files: Object.fromEntries([...files, ...configurationFiles].sort((left, right) => left.localeCompare(right)).map(path => [relative(repository, path).replaceAll('\\', '/'), createHash('sha256').update(readFileSync(path, 'utf8').replace(/\r\n/g, '\n')).digest('hex')])) },
   redaction: 'Paths, line numbers, rules and hashes only; matched values and source lines are never written.' };
 const output = join(repository, 'docs/anas/preuves/revue-securite-mobile-source.json'); mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, JSON.stringify(proof, null, 2) + '\n');

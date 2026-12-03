@@ -1,4 +1,4 @@
-import { createRealtimeManager, type RealtimeManager } from '../services/realtime/realtimeManager';
+import { asError, createRealtimeManager, type RealtimeManager } from '../services/realtime/realtimeManager';
 import type { RequestCredential } from '../services/sessionTypes';
 import type { ApiConfig } from '../services/config';
 import { CLOCK, deferred, dto, fixture, LOGIN_A, LOGIN_B, until, USER_A } from './helpers/sessionFixture';
@@ -11,6 +11,12 @@ const config: ApiConfig = { mode: 'real', baseURL: 'https://api.example.invalid/
 const releases: (() => void)[] = [];
 beforeEach(() => { jest.useFakeTimers(); jest.setSystemTime(CLOCK); });
 afterEach(() => { releases.splice(0).forEach((release) => release()); jest.useRealTimers(); });
+it('normalizes every realtime rejection reason to an Error', () => {
+  const existing = new Error('existing');
+  expect(asError(existing)).toBe(existing);
+  expect(asError('transport failed')).toEqual(new Error('transport failed'));
+  expect(asError({ code: 'NETWORK' })).toEqual(new Error('Realtime operation failed'));
+});
 async function setup(authenticated = true, options = config) {
   const f = fixture(); if (authenticated) await f.service.login(LOGIN_A);
   const sockets: FakeSocket[] = [];

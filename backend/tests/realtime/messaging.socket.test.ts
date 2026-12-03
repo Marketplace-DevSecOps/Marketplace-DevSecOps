@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { io as connect, type Socket } from 'socket.io-client';
-import { attachMessagingSocket, MessagingRateLimitError, type MessagingDependencies, type SocketAck } from '../../src/modules/realtime/messaging.socket.js';
+import { attachMessagingSocket, MessagingRateLimitError, realtimeRequestBaseUrl, type MessagingDependencies, type SocketAck } from '../../src/modules/realtime/messaging.socket.js';
 import { createSessionEvents } from '../../src/modules/auth/session-events.js';
 import { AppError } from '../../src/middlewares/errors.js';
 
@@ -75,6 +75,12 @@ async function joinedPair() {
   await ack(a, 'conversation:join', { conversationId }); await ack(b, 'conversation:join', { conversationId });
   return { a, b, c };
 }
+
+it('uses HTTPS for request URL parsing and rejects an insecure configured base URL', () => {
+  expect(realtimeRequestBaseUrl({})).toBe('https://socket.invalid');
+  expect(realtimeRequestBaseUrl({ REALTIME_REQUEST_BASE_URL: 'https://localhost:3000' })).toBe('https://localhost:3000');
+  expect(() => realtimeRequestBaseUrl({ REALTIME_REQUEST_BASE_URL: 'http://localhost:3000' })).toThrow('must use HTTPS');
+});
 
 it.each([{ auth: {} }, { auth: { accessToken: 'invalid' } }, { auth: { accessToken: 'invalid', userId: A } }])(
   'refuses a connection with malformed or invalid credentials', async (options) => {

@@ -2,12 +2,12 @@
  * Docker permission is required. Never uses or resets an existing database.
  * Uses the shared backend Dockerfile and PostgreSQL 16 on a private test network.
  */
-import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createCampaignEnvironment, createDockerRunner, requireSuccess as requireDockerSuccess } from './messaging-campaign-helpers.js';
 
 const backend = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repository = resolve(backend, '..');
@@ -16,16 +16,10 @@ const proofPath = join(proofDirectory, 'interoperabilite-serveur.json');
 const suffix = randomBytes(5).toString('hex');
 const resource = 'marketplace-anas-interop-' + suffix;
 const network = resource + '-net'; const database = resource + '-db'; const image = resource + ':test';
-const postgresPassword = process.env.POSTGRES_PASSWORD;
-if (!postgresPassword) throw new Error('POSTGRES_PASSWORD is required to run the messaging interop campaign');
-const dockerBinary = '/usr/bin/docker';
-const trustedPath = '/usr/sbin:/usr/bin:/sbin:/bin';
-const environment = { ...process.env, PATH: trustedPath, POSTGRES_PASSWORD: postgresPassword, NODE_ENV: 'test',
-  DATABASE_URL: `postgresql://marketplace:${encodeURIComponent(postgresPassword)}@db-dev:5432/marketplace_dev`,
-  DATABASE_URL_TEST: `postgresql://marketplace:${encodeURIComponent(postgresPassword)}@db-test:5432/marketplace_interop_test` };
 const sourceFiles = ['backend/package-lock.json', 'backend/src/modules/realtime/messaging.socket.ts',
   'backend/src/modules/messages/messages.schemas.ts', 'backend/src/modules/messages/messages.quota.ts',
   'backend/src/modules/messages/messages.service.ts', 'backend/src/modules/auth/auth.routes.ts',
+  'backend/scripts/messaging-campaign-helpers.ts',
   'backend/tests/helpers/auth.ts', 'backend/tests/helpers/realtime.ts', 'backend/tests/fixtures/messaging-wire.json',
   'backend/tests/helpers/interopClient.ts', 'backend/tests/helpers/messaging.ts',
   'backend/tests/integration/messaging-interop.test.ts', 'backend/scripts/run-messaging-interop.ts'];
@@ -44,21 +38,9 @@ const proof = {
   redaction: 'No tokens, credentials, accounts, message content, raw assertions or command output are retained.',
 };
 let temporary: string | null = null; let built = false; let networkCreated = false; let databaseCreated = false;
-function run(stage: string, args: string[], record = true) {
-  process.stdout.write(stage + '\n');
-  const result = spawnSync(dockerBinary, args, { cwd: backend, env: environment, encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
-  if (record) proof.checks.push({ stage, exitCode: result.status });
-  return result;
-}
-function requireSuccess(stage: string, args: string[]) {
-  const result = run(stage, args);
-  if (result.status !== 0) {
-    const code = /permission denied|access is denied/i.test(result.stderr ?? '') ? 'docker_access_denied'
-      : result.error ? 'docker_unavailable' : 'command_failed';
-    throw Object.assign(new Error('Campaign stopped'), { stage, code });
-  }
-  return result;
-}
+const environment = createCampaignEnvironment('marketplace_interop_test', 'interop');
+const run = createDockerRunner(backend, environment, proof.checks);
+const requireSuccess = (stage: string, args: string[]) => requireDockerSuccess(run, stage, args);
 try {
   requireSuccess('Docker preflight', ['info', '--format', '{{.ServerVersion}}']);
   temporary = mkdtempSync(join(tmpdir(), resource + '-'));

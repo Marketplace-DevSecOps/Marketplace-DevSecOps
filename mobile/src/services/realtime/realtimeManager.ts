@@ -19,7 +19,7 @@ const empty = (): RealtimeSnapshot => ({ active: false, status: 'offline', reaso
   joinedConversationId: null, error: null, historySynchronized: false });
 type Wire = { socket: SocketTransport; credential: RequestCredential; online: boolean;
   room: string | null; joining: string | null; sends: Set<() => void>; handlers: [TransportEvent, TransportListener][]; cancelAck: (() => void) | null };
-function asError(reason: unknown): Error {
+export function asError(reason: unknown): Error {
   return reason instanceof Error ? reason : new Error(typeof reason === 'string' ? reason : 'Realtime operation failed');
 }
 

@@ -1,5 +1,7 @@
 # Secure Marketplace — mobile
 
+Démonstration locale du 4 décembre 2026 : [procédure Expo Go/Android USB, configuration et résultats réels](../docs/anas/demo-mobile.md). Depuis ce dossier, `npm run demo:go` exige une API réelle configurée ; `npm run demo:go:mock` affiche des données fictives sans serveur Socket.IO simulé. Ajouter `-- --localhost` pour le reverse USB. `npm run demo:check -- --metro --network` conserve un précontrôle expurgé. Le parcours complet dispose d'un test d'interface avec doubles ; APK, SecureStore natif et parcours appareil/API cible restent non validés tant qu'un téléphone autorisé et la cible manquent.
+
 Revue du 3 décembre 2026 : [sécurité mobile, contrôles disponibles et transmission à Abdelilah](../docs/anas/revue-securite-mobile.md). Correctifs de configuration de livraison et dépendances, preuves expurgées et limites natives explicites ; STRIDE actualisé et Tier 1 sourcé avec correspondance à confirmer.
 
 Les [scénarios d'interopérabilité avec le futur Web de Hanane](../docs/anas/interoperabilite-mobile-web.md) s'appuient sur le [contrat final observé](../docs/anas/protocole-messagerie-final.md). Les vecteurs JSON partagés sont vérifiés par 20 tests mobiles. L'application Web manque dans les branches consultées : aucun parcours entre interfaces Web et mobile natif n'est déclaré validé.

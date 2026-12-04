@@ -18,7 +18,13 @@
     "security:source": "node scripts/security-source-review.mjs",
     "security:release": "node scripts/check-release.mjs",
     "test:release": "node --test scripts/release-policy.test.mjs",
-    "security:audit": "node scripts/security-audit-report.mjs"
+    "security:audit": "node scripts/security-audit-report.mjs",
+    "demo:go": "node scripts/start-demo.mjs",
+    "demo:go:mock": "node scripts/start-demo.mjs --mock",
+    "test:demo": "jest --runInBand --runTestsByPath src/tests/demo-journey.test.tsx",
+    "demo:policy:test": "node --test scripts/demo-policy.test.mjs",
+    "demo:check": "node scripts/demo-preflight.mjs",
+    "demo:bundle:android": "expo export --platform android --output-dir .expo/demo-android"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",

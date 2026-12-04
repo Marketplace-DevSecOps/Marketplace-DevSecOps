@@ -1,0 +1,15 @@
+{
+  "generatedAt": "2026-12-04T16:32:47.409Z",
+  "dependencies": {
+    "lockPresent": true,
+    "npmCiExecuted": true,
+    "installedInIsolation": false,
+    "lockUnchanged": true,
+    "exitCode": null,
+    "scriptsIgnored": true,
+    "timedOut": true,
+    "failureCode": "ETIMEDOUT"
+  },
+  "packageLockSha256": "a0965abb7e6fa907b70a136360e49191f1f79d4368887f10256475d516b42ceb",
+  "scope": "Isolated npm ci attempt; main node_modules untouched"
+}

@@ -1,5 +1,7 @@
 # Documentation mobile et messagerie — Anas
 
+Démonstration du 4 décembre 2026 : [mode local Expo Go, procédure Android USB et recette](demo-mobile.md). Les scripts contrôlent les variables publiques et le démarrage local, sans cloud ni publication. Le parcours intégré est testé avec doubles explicites ; [preuves et limites par plateforme](preuves/demo-mobile-validation.json), sans extrapolation à SecureStore natif, à un APK ou à une API cible absente.
+
 Revue du 3 décembre 2026 : [sécurité mobile, contrôles disponibles et transmission à Abdelilah](revue-securite-mobile.md). Correctifs de configuration de livraison et dépendances, preuves expurgées et limites natives explicites ; STRIDE actualisé et Tier 1 sourcé avec correspondance à confirmer.
 
 Interopérabilité du 1er décembre 2026 : [sources Web inspectées, client de test minimal, huit scénarios et liste pour Hanane](interoperabilite-mobile-web.md). Le [contrat final des événements et de reprise](protocole-messagerie-final.md) décrit le serveur actuel. Aucune application Web n'est publiée dans les branches consultées : l'interopérabilité réelle des deux interfaces reste non validée. Les preuves distinguent tests avec doubles et campagne PostgreSQL. La campagne réelle depuis le terminal utilisateur réussit les huit cas sur PostgreSQL 16.16 ; les treize empreintes correspondent aux fichiers finaux, avec typage, lint et nettoyage réussis. Cela valide les probes de protocole, pas les interfaces Web/Expo.

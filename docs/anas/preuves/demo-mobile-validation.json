@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-04T16:40:29.777Z",
+  "selectedDemo": "Local Metro + SDK 58 Expo Go; development only; no own native binary",
+  "scope": "Windows source, installed dependencies, local compilation and automated tests with doubles",
+  "checks": {
+    "typecheck": {
+      "executed": true,
+      "passed": true,
+      "command": "npm run typecheck"
+    },
+    "scriptSyntax": {
+      "executed": true,
+      "passed": true,
+      "files": 4
+    },
+    "jest": {
+      "executed": true,
+      "passed": 30,
+      "failed": 0,
+      "suites": 4,
+      "journeyId": "DEMO-01",
+      "servicesDoubled": true,
+      "nativeStorageDoubled": true,
+      "realServerValidated": false
+    },
+    "nodeTests": {
+      "demoPolicyPassed": 4,
+      "releasePolicyPassed": 3,
+      "failed": 0
+    },
+    "dependencies": {
+      "directDeclarationsMatchLock": true,
+      "directModulesMatchLock": true,
+      "lockUnchanged": true,
+      "npmCiReproducibilityValidated": false,
+      "lastAttemptTimedOut": true
+    },
+    "metro": {
+      "executed": true,
+      "statusEndpoint": true,
+      "androidManifestServed": true,
+      "cleanup": true,
+      "startupCode": null
+    },
+    "webCompilation": {
+      "executed": true,
+      "passed": true,
+      "authenticatedWebValidated": false,
+      "nativeAppValidated": false
+    },
+    "androidJavascriptCompilation": {
+      "executed": true,
+      "passed": true,
+      "format": "Hermes bytecode, not APK",
+      "bytes": 3588543,
+      "sha256": "544b7f0c702855c50aeccbac7adf63b9e7202c4fc8b3e6f5aa8fe3846b82b03a",
+      "executedOnDevice": false
+    },
+    "configuration": {
+      "realEnvFilesPresent": 0,
+      "publicKeysInspected": [
+        "EXPO_PUBLIC_API_MODE",
+        "EXPO_PUBLIC_API_URL",
+        "EXPO_PUBLIC_API_TIMEOUT_MS",
+        "EXPO_PUBLIC_ALLOW_LOCAL_HTTP"
+      ],
+      "secretInDeclaredPublicExample": false,
+      "scope": "public example and declared configuration inspection, not exhaustive secret scanning",
+      "apiTargetConfigured": false,
+      "sameApiSocketOriginPolicyTested": true,
+      "tlsDisabled": false,
+      "debugFlagsAdded": false,
+      "explicitAndroidPermissions": [],
+      "nativeManifestInspected": false,
+      "secureStoreBackupPluginConfigured": true
+    },
+    "localBackend": {
+      "dockerPreflightExecuted": true,
+      "dockerEngineAvailable": false,
+      "backendStarted": false,
+      "databaseModified": false
+    },
+    "releasePreflight": {
+      "executed": true,
+      "status": "blocked",
+      "issues": [
+        "REAL_MODE_REQUIRED",
+        "HTTPS_API_URL_REQUIRED"
+      ],
+      "binaryInspected": false
+    }
+  },
+  "notExecuted": [
+    "Full journey on Android device/emulator and real API",
+    "SecureStore native reads/writes/restoration",
+    "Actual device network and target HTTPS certificate",
+    "Own Android APK/AAB build or installation",
+    "iOS build or execution",
+    "Native release flags, signing, backup and binary inspection"
+  ],
+  "cloudBuildUsed": false,
+  "storePublished": false,
+  "externallyDeployed": false,
+  "sourceDigest": {
+    "algorithm": "SHA-256",
+    "encoding": "UTF-8 with CRLF normalized to LF",
+    "files": {
+      "mobile/package.json": "f439f0df534c53cfa0e22c38d38bc317610224f0fe241ef146820791cba6572f",
+      "mobile/package-lock.json": "a0965abb7e6fa907b70a136360e49191f1f79d4368887f10256475d516b42ceb",
+      "mobile/app.json": "e36662f0a368fe2b434b7812633b4bf680090324d99d0eb1150f8099766c0fa9",
+      "mobile/scripts/demo-policy.mjs": "a3aa01baca7d2ede169f7104b8e9dacbfd10347c16ffd74d50355ee8c572a2fb",
+      "mobile/scripts/demo-policy.test.mjs": "212e45545b11b5789ffeb6c927a126b87be2ef92d36ea0a25e6c7ced12f72763",
+      "mobile/scripts/demo-preflight.mjs": "3d87d12ac826b54b1a3ce1c5fddab47e8bb9a33cc723f973b8c6806a5b7e9d1a",
+      "mobile/scripts/start-demo.mjs": "44a6314c1b433d6b4c4e70ee0ad017328874f15bf7fc8af4afbdab9df40ea639",
+      "mobile/src/tests/demo-journey.test.tsx": "9dffdbcff9fdf9ab39e87be04b5345880312fef13aee15903908f6ec6835e34b",
+      "mobile/src/tests/api-config.test.ts": "f98082e1f4a3e4c8f5eeb2ce796428000195be0c2eae4e7f39fc9b99bee636e5",
+      "mobile/src/tests/storage-deadline.test.ts": "b6773eb13519ff0ea1f771076f1553fae168ad18a25e729b8428be314273a54d",
+      "mobile/src/tests/secure-storage.test.ts": "5ef85e70d5b36b35e69ddd2c6be6ab010491273393b094e15e2e4f1630879f59",
+      "mobile/src/services/config.ts": "380208498bb0aae9e6aa39e61ce9a191df4275688849df8bb69840c42fa3b758",
+      "mobile/src/services/secureStorage.ts": "9830f46e5fb94eb662603bbfe150f76e62b215c6d868b0b96893bd7ce38fea62",
+      "mobile/src/services/realtime/socketTransport.ts": "5dd54088d79e0df3b5a176964a386019cfe6355ab80381c1dff95c96fc4b66f2",
+      "docs/anas/demo-mobile.md": "2a2d3c49787c89c416966ef3a0f39ced3aebe2bbf1883e1bdc0d82932672545d"
+    }
+  },
+  "redaction": "Only counts, status, rules, public file paths and hashes; no credentials, tokens, API values, device serials, message contents or raw logs."
+}

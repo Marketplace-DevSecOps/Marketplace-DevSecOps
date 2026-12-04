@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-04T16:38:52.736Z",
+  "node": "v24.18.0",
+  "demoType": "Local Metro + Expo Go; development only",
+  "native": {
+    "os": "win32",
+    "sdkDetected": true,
+    "required": {
+      "platform": "37",
+      "buildTools": "37.0.0",
+      "ndk": "27.1.12297006"
+    },
+    "platformPresent": false,
+    "buildToolsPresent": true,
+    "ndkPresent": false,
+    "devices": null,
+    "avds": 0,
+    "deviceInspectionExit": null,
+    "avdInspectionExit": 0,
+    "javaHomeSet": false,
+    "nativeBuildExecuted": false
+  },
+  "configuration": {
+    "mode": "real",
+    "issues": [
+      "INVALID_API_URL"
+    ],
+    "apiConfigured": false,
+    "socketSharesApiOrigin": false,
+    "socketPath": "/socket.io",
+    "publicKeysOnly": true,
+    "releaseBuild": false
+  },
+  "dependencies": {
+    "lockPresent": true,
+    "directDeclarationsMatchLock": true,
+    "directModulesMatchLock": true,
+    "npmCiExecuted": false,
+    "installedInIsolation": false,
+    "lockUnchanged": true
+  },
+  "metro": {
+    "executed": true,
+    "statusEndpoint": true,
+    "androidManifestServed": true,
+    "cleanup": true,
+    "startupCode": null
+  },
+  "network": {
+    "executed": false,
+    "from": "Windows host only",
+    "deviceNetworkTested": false,
+    "reason": "valid_real_configuration_required"
+  },
+  "notExecuted": [
+    "Native app/build",
+    "SecureStore on device",
+    "Actual device UI journey",
+    "Store/cloud publication"
+  ],
+  "redaction": "No credentials, environment values, device serial numbers, IP addresses, raw logs or API payloads retained.",
+  "packageLockSha256": "a0965abb7e6fa907b70a136360e49191f1f79d4368887f10256475d516b42ceb"
+}

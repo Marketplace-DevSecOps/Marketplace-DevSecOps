@@ -117,11 +117,22 @@ if (flags.has('--network')) {
       const url = env.EXPO_PUBLIC_API_URL.replace(/\/$/, '');
       const rest = await fetch(url + '/categories', { signal: AbortSignal.timeout(5000), redirect: 'error' });
       proof.network.apiStatus = rest.status;
-      const wireUrl = policy.socketOrigin + '/socket.io/?EIO=4&transport=polling';
+      const wireUrl = new URL('/socket.io/?EIO=4&transport=polling', policy.socketOrigin);
       const response = await fetch(wireUrl, { signal: AbortSignal.timeout(5000), redirect: 'error' });
       const raw = await response.text(); const opened = response.ok && raw.startsWith('0{') ? JSON.parse(raw.slice(1)) : null;
       proof.network.engineIoOpen = !!opened?.sid; proof.network.authenticatedSocketValidated = false;
-      if (opened?.sid) await fetch(wireUrl + '&sid=' + encodeURIComponent(opened.sid), { method: 'POST', body: '1', signal: AbortSignal.timeout(5000) });
+      if (opened?.sid) {
+        // Engine.IO v4 session ids are 20-character base64url values. Reject
+        // unexpected server data before using it in a request URL.
+        if (typeof opened.sid !== 'string' || !/^[A-Za-z0-9_-]{20}$/.test(opened.sid)) {
+          throw new Error('Invalid Engine.IO session id');
+        }
+        const closeUrl = new URL('/socket.io/', policy.socketOrigin);
+        closeUrl.searchParams.set('EIO', '4');
+        closeUrl.searchParams.set('transport', 'polling');
+        closeUrl.searchParams.set('sid', opened.sid);
+        await fetch(closeUrl, { method: 'POST', body: '1', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(5000) });
+      }
     } catch { proof.network.reason = 'network_or_certificate_error'; }
   }
 }

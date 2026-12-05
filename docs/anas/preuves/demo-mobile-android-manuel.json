@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "recordedOn": "2026-12-05",
+  "scope": "Manual Android Expo Go journey with fictional services; tester report",
+  "status": "reported_passed",
+  "evidenceSource": "User confirmation in this conversation, not an automated native UI test",
+  "agentObserved": {
+    "adbAuthorizedDevice": true,
+    "expoGoInstalled": true,
+    "expoGoVersion": "58.0.5",
+    "entireJourneyIndependentlyObserved": false
+  },
+  "testerReported": {
+    "appOpensOnAndroid": true,
+    "serviceMode": "mock",
+    "scenario": [
+      "login",
+      "catalogue",
+      "product detail",
+      "contact seller and open conversation",
+      "logout",
+      "back navigation without previous private data"
+    ],
+    "confirmation": "All steps work, in response to the proposed manual scenario",
+    "perStepArtifactsRetained": false
+  },
+  "notValidated": [
+    "Real API session and server-side revocation",
+    "Real REST/Socket.IO exchange and disconnect/recovery",
+    "Native storage encryption or backup inspection",
+    "Restoration after force-close/relaunch",
+    "Independent Android APK or release build",
+    "iOS"
+  ],
+  "previousAutomatedEvidenceUnchanged": true,
+  "redaction": "No device serial, credentials, tokens, IP addresses, screenshots, message contents or raw logs."
+}

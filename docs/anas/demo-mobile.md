@@ -2,6 +2,12 @@
 
 La cible préparée est **Expo Go compatible SDK 58 sur Android**, avec Metro local. Il s'agit d'une démonstration de développement, pas d'un binaire de livraison. Les scripts ajoutés ne demandent ni EAS, ni paiement, ni publication, ni tunnel externe. Aucun workflow d'Abdelilah, service de Mohamed ou application Web de Hanane n'est modifié.
 
+## Retour manuel Android consigné le 5 décembre 2026
+
+Le téléphone Android est désormais détecté et autorisé par ADB ; Expo Go 58.0.5 a été observé installé. Après lancement depuis son terminal, Anas confirme que connexion, catalogue, détail produit, accès à la conversation et déconnexion se passent bien en mode fictif, en réponse au scénario incluant le retour arrière sans anciennes données privées. Ce résultat est **rapporté par le testeur**, sans observation indépendante de chaque interaction ni preuve de parcours avec l’API réelle. Le [relevé manuel expurgé](preuves/demo-mobile-android-manuel.json) distingue ces éléments.
+
+Les résultats ci-dessous et les rapports automatisés précédents décrivent leur exécution du 4 décembre, avant ce retour manuel ; leurs mentions « non exécuté sur appareil » restent historiques. Cette confirmation ne valide ni le chiffrement/backup natif, ni la restauration après fermeture, ni un APK propre, ni Socket.IO réel, coupure/reprise ou révocation serveur. Aucun nouveau résultat automatisé n’est ajouté.
+
 ## État des vérifications
 
 Les résultats machine lisibles sont conservés dans [le précontrôle](preuves/demo-mobile-preflight.json), [la tentative de réinstallation](preuves/demo-mobile-dependances.json) et [le relevé des validations](preuves/demo-mobile-validation.json). Les journaux bruts et identifiants de téléphone ne sont pas publiés.

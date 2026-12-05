@@ -23,7 +23,7 @@ Les résultats machine lisibles sont conservés dans [le précontrôle](preuves/
 | JavaScript Android | Export Hermes compilé avec les modules Android. Ce bundle seul n'est pas un APK et n'a pas été exécuté sur appareil ; aucune cible réelle n'y est configurée. |
 | Metro | Endpoint de statut et manifeste Android servis en local, puis processus enfant arrêté et sortie confirmée. Le précontrôle global reste en échec pour l'URL API absente. |
 | Android natif | SDK détecté, build-tools 37 présents ; plateforme 37 et NDK 27.1.12297006 manquants. Aucun APK construit. |
-| Appareil | Aucune connexion ADB autorisée ni AVD lors des contrôles enregistrés. Le branchement annoncé ne constitue pas un test exécuté. |
+| Appareil | Le précontrôle initial du 4 décembre ne voyait aucun appareil. Le 5 décembre, ADB autorisé et Expo Go 58.0.5 ont été observés, puis le testeur a rapporté que le parcours de base mock fonctionne. Voir la [preuve manuelle rapportée](preuves/demo-mobile-android-manuel.json) et sa portée limitée dans la [recette finale](recette-finale.md). |
 | API cible et SecureStore natif | URL réelle absente de l'environnement inspecté ; accès depuis le téléphone, certificat cible, stockage natif et parcours réel non exécutés. |
 | Livraison | Aucun APK/AAB signé, iOS, installation indépendante d'Expo Go ou publication validés. |
 
@@ -148,7 +148,7 @@ Préparer dans la base de test des comptes fictifs A (acheteur), B (vendeur) et 
 | Déconnexion | Données privées immédiatement masquées, socket/listeners arrêtés, retour arrière et relance sans anciens messages. Signaler toute révocation non confirmée. |
 | Relance/changement de compte | Restauration serveur contrôlée, puis B sans historique privé de A ; SecureStore réellement sollicité, aucun jeton enregistré dans les preuves. |
 
-Ces lignes restent **non exécutées sur appareil/API cible** tant qu'un appareil autorisé et l'URL réelle ne sont pas disponibles. Le test Jest DEMO-01 compare réellement l'état fusionné aux trois messages canoniques **du double**, après nouvelle entrée autorisée ; il ne démontre pas une persistance PostgreSQL ou un chiffrement natif.
+La recette mobile de base a depuis été rapportée réussie sur Android, en mode mock. Ces étapes avec l'API réelle restent **non exécutées sur appareil** faute d'URL de test. Le test Jest DEMO-01 compare l'état fusionné aux trois messages canoniques **du double**, après nouvelle entrée autorisée ; il ne démontre pas une persistance PostgreSQL ou un chiffrement natif.
 
 ## Sources officielles consultées
 

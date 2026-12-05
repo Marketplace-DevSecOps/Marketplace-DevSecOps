@@ -1,5 +1,7 @@
 # Matrice de suivi mobile et messagerie
 
+Recette finale du 5 décembre 2026 : [statut individualisé MOB-01 à MOB-09 et MSG-01 à MSG-06, tests exécutés, preuves et actions restantes](recette-finale.md). Les tests backend réels, doubles mobiles et retour manuel Android sont séparés par portée ; aucune interopérabilité Web/mobile native n'est déclarée.
+
 Démonstration du 4 décembre 2026, MOB-02/MOB-04/MOB-06/MSG-01 à MSG-05 : [lancement Expo Go local et recette USB](demo-mobile.md), parcours multi-écrans et reprise vérifiés avec doubles ; contrôles de configuration, types et compilation distincts. [Relevé expurgé](preuves/demo-mobile-validation.json). Aucun statut de validation native/API cible ou livraison n'est promu à partir de ces simulations.
 
 Revue du 3 décembre 2026 : [sécurité mobile, contrôles disponibles et transmission à Abdelilah](revue-securite-mobile.md). Correctifs de configuration de livraison et dépendances, preuves expurgées et limites natives explicites ; STRIDE actualisé et Tier 1 sourcé avec correspondance à confirmer.

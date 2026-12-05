@@ -1,5 +1,7 @@
 # Secure Marketplace — mobile
 
+La [recette finale Anas](../docs/anas/recette-finale.md) confronte le cahier individuel à l'implémentation, aux rapports et au test Android mock rapporté par l'utilisateur. Elle précise les statuts par référence et les validations native/API/Web qui restent à faire.
+
 Démonstration locale du 4 décembre 2026 : [procédure Expo Go/Android USB, configuration et résultats réels](../docs/anas/demo-mobile.md). Depuis ce dossier, `npm run demo:go` exige une API réelle configurée ; `npm run demo:go:mock` affiche des données fictives sans serveur Socket.IO simulé. Ajouter `-- --localhost` pour le reverse USB. `npm run demo:check -- --metro --network` conserve un précontrôle expurgé. Le parcours complet dispose d'un test d'interface avec doubles ; APK, SecureStore natif et parcours appareil/API cible restent non validés tant qu'un téléphone autorisé et la cible manquent.
 
 Revue du 3 décembre 2026 : [sécurité mobile, contrôles disponibles et transmission à Abdelilah](../docs/anas/revue-securite-mobile.md). Correctifs de configuration de livraison et dépendances, preuves expurgées et limites natives explicites ; STRIDE actualisé et Tier 1 sourcé avec correspondance à confirmer.

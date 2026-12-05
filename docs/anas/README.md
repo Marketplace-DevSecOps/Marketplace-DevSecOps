@@ -1,5 +1,7 @@
 # Documentation mobile et messagerie — Anas
 
+Recette finale du 5 décembre 2026 : [matrice MOB-01 à MOB-09 / MSG-01 à MSG-06, guide, résultats, limites, transmissions et soutenance](recette-finale.md). Elle confronte les preuves présentes au [cahier Anas](../responsibilities/Anas_HALLOUMI.md). Le testeur rapporte le parcours Android Expo Go fictif réussi ; campagnes PostgreSQL réelles, essais simulés et interopérabilité UI sont distingués sans extrapolation.
+
 Démonstration du 4 décembre 2026 : [mode local Expo Go, procédure Android USB et recette](demo-mobile.md). Les scripts contrôlent les variables publiques et le démarrage local, sans cloud ni publication. Le parcours intégré est testé avec doubles explicites ; [preuves et limites par plateforme](preuves/demo-mobile-validation.json), sans extrapolation à SecureStore natif, à un APK ou à une API cible absente.
 
 Revue du 3 décembre 2026 : [sécurité mobile, contrôles disponibles et transmission à Abdelilah](revue-securite-mobile.md). Correctifs de configuration de livraison et dépendances, preuves expurgées et limites natives explicites ; STRIDE actualisé et Tier 1 sourcé avec correspondance à confirmer.

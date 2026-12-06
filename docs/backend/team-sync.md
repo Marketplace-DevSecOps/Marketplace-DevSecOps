@@ -495,3 +495,29 @@ Phase 7 is complete on `develop`: assistant review fixes (R1-R3), quotas, route 
 policy, DB-outage 503 and graceful shutdown, least-privilege DB role, security events and log hygiene, the
 visitor/A/B/C/admin security matrix (`docs/backend/security-matrix.md`) and the local scan register
 (`docs/backend/security-register.md`).
+## Phase 8: OpenAPI finalised (2026-12-01)
+`backend/src/contracts/openapi.yaml` is now version 1.0.0. No route, field or status code of the API changed; the
+document now describes what the server already does:
+- Every operation lists the statuses the global middleware can return on any route: `400` (`MALFORMED_JSON`),
+  `403 CORS_FORBIDDEN` (an `Origin` outside the allowlist), `413`, `415` and `500`.
+- `429` is listed only on the routes that have a quota. It was removed from `/auth/refresh`, `/auth/logout`,
+  `/auth/mobile/refresh`, `/auth/mobile/logout` and `/categories`, which have never been throttled
+  (`api-conventions.md`, Quotas). **Hanane, Anas:** a generic 429 handler stays harmless; nothing to change.
+- Every request and response body has an example with fictitious data (`example.test` addresses, placeholder
+  tokens). `tests/unit/openapi-examples.test.ts` validates every example against its schema (Ajv, JSON Schema
+  2020-12) and checks the status lists above.
+
+### Web client check against openapi.yaml (read only, for Hanane)
+web/src/services/api.ts and web/src/domain.ts were compared with openapi.yaml (2026-12-01). Every call the
+web client makes exists in the contract with the same method and path: /auth/register, /auth/login,
+/auth/refresh, /auth/logout, /users/me (GET, PATCH), /categories, /products (GET, POST),
+/products/{id} (GET, PATCH, DELETE), /users/me/products, /conversations (GET, POST) and
+/conversations/{id}/messages (GET, POST), /assistant/chat. Request bodies (displayName, categoryId,
+price as a string, ersion, clientMessageId, optional history) and the response shapes (strict objects,
+expiresIn, 
+extCursor, mode: mock|provider) match. No blocking mismatch. Points to know:
+- The web loginSchema and egistrationSchema validate the email with z.email(); the contract only bounds LoginRequest.email to 254 characters. Stricter on the client is harmless.
+- web/src/domain.ts productSchema has a free category label field that is never sent; the API takes only categoryId (required on create). Keep it out of request bodies (an unknown field gives 400 VALIDATION_ERROR).
+- expiresIn is validated as 1..600 on the client; the server always returns 600.
+- The web client does not handle 429 specifically, nor 503 SERVICE_UNAVAILABLE; both are documented per operation now (Retry-After on 429).
+- The mobile variants (/auth/mobile/*, refresh token in the body) are not used by the web client, as intended.

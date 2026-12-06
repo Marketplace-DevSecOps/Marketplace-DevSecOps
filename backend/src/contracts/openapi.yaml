@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: Secure Marketplace API
-  version: 0.1.0
+  version: 1.0.0
   summary: REST contract for API-01 to API-14 (docs/responsibilities/Khanfaf_ELKHANFAF.md, section 4).
   description: |
-    Skeleton contract. Every operation carries:
+    Final contract of the backend (Phase 8). Every operation carries:
 
     - `x-api-ref`: the spec reference (API-01 … API-14).
     - `x-status`: `implemented` when the route is served by the backend today,
@@ -20,6 +20,17 @@ info:
     - Request bodies are strict: unknown fields are a `400 VALIDATION_ERROR`.
     - Prices are decimal strings with two digits plus an ISO 4217 currency; dates are ISO 8601 UTC.
     - JSON bodies are limited to 64 KiB (`413 PAYLOAD_TOO_LARGE`).
+
+    Statuses every operation can return, because the global middleware runs before
+    any route: `400` (`MALFORMED_JSON` for a broken JSON body, also on `GET`),
+    `403 CORS_FORBIDDEN` (an `Origin` outside the allowlist), `413`, `415` (a body
+    without `Content-Type: application/json`) and `500`. They are listed on each
+    operation. `401` appears on every operation that requires a session, `429` only
+    where a quota applies, `503` wherever the database (or the assistant provider)
+    is used.
+
+    Examples use fictitious data only: `example.test` addresses, made-up names,
+    UUIDs and placeholder tokens (`header.payload.signature`).
 
     Sessions (API-01 to API-04): docs/backend/session-policy.md. Web clients use the
     `mp_refresh` cookie with `Origin` + `X-CSRF-Token`; mobile clients use the
@@ -64,6 +75,12 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/RegisterRequest' }
+            examples:
+              account:
+                value:
+                  email: vendeur.a@example.test
+                  displayName: Vendeur A
+                  password: exemple-de-mot-de-passe
       responses:
         '201':
           description: Account created. No session is opened.
@@ -73,7 +90,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CurrentUser' }
+              examples:
+                created: { $ref: '#/components/examples/CurrentUser' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
@@ -101,6 +121,8 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/LoginRequest' }
+            examples:
+              credentials: { $ref: '#/components/examples/LoginRequest' }
       responses:
         '200':
           description: Session opened. The access token is kept in memory by the client.
@@ -111,6 +133,17 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/WebSession' }
+              examples:
+                session:
+                  value:
+                    accessToken: header.payload.signature
+                    expiresIn: 600
+                    user:
+                      id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f
+                      email: vendeur.a@example.test
+                      displayName: Vendeur A
+                      role: USER
+                      createdAt: '2026-11-30T09:00:00.000Z'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/InvalidCredentials' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -138,6 +171,8 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/LoginRequest' }
+            examples:
+              credentials: { $ref: '#/components/examples/LoginRequest' }
       responses:
         '200':
           description: Session opened.
@@ -147,8 +182,21 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MobileSession' }
+              examples:
+                session:
+                  value:
+                    accessToken: header.payload.signature
+                    expiresIn: 600
+                    refreshToken: exampleRefreshToken000000000000000000000000
+                    user:
+                      id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f
+                      email: vendeur.a@example.test
+                      displayName: Vendeur A
+                      role: USER
+                      createdAt: '2026-11-30T09:00:00.000Z'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/InvalidCredentials' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -183,14 +231,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AccessToken' }
+              examples:
+                rotated:
+                  value: { accessToken: header.payload.signature, expiresIn: 600 }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/RefreshConflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
-        '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
-
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/logout:
     post:
@@ -218,10 +268,9 @@ paths:
             Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
-        '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
-
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/mobile/refresh:
     post:
@@ -241,6 +290,8 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/RefreshTokenRequest' }
+            examples:
+              token: { $ref: '#/components/examples/RefreshTokenRequest' }
       responses:
         '200':
           description: New access and refresh tokens. The previous refresh token is no longer usable.
@@ -250,13 +301,19 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MobileTokens' }
+              examples:
+                rotated:
+                  value:
+                    accessToken: header.payload.signature
+                    expiresIn: 600
+                    refreshToken: exampleRotatedToken000000000000000000000000
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '409': { $ref: '#/components/responses/RefreshConflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
-        '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
-
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/mobile/logout:
     post:
@@ -275,6 +332,8 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/RefreshTokenRequest' }
+            examples:
+              token: { $ref: '#/components/examples/RefreshTokenRequest' }
       responses:
         '204':
           description: Session revoked (or nothing to revoke).
@@ -282,10 +341,10 @@ paths:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
             Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
-        '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
-
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /users/me:
     get:
@@ -308,7 +367,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CurrentUser' }
+              examples:
+                account: { $ref: '#/components/examples/CurrentUser' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
     patch:
@@ -328,6 +393,9 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/UpdateCurrentUserRequest' }
+            examples:
+              rename:
+                value: { displayName: Vendeuse A }
       responses:
         '200':
           description: Updated account.
@@ -337,12 +405,20 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CurrentUser' }
+              examples:
+                renamed:
+                  value:
+                    id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f
+                    email: vendeur.a@example.test
+                    displayName: Vendeuse A
+                    role: USER
+                    createdAt: '2026-11-30T09:00:00.000Z'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
-
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /products:
     get:
@@ -427,6 +503,9 @@ paths:
                         updatedAt: '2026-11-30T10:15:00.000Z'
                     nextCursor: eyJzIjoibmV3ZXN0IiwiZiI6Ii4uLiJ9
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
@@ -496,11 +575,11 @@ paths:
                     version: 1
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
-
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /products/{id}:
     parameters:
@@ -528,8 +607,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Product' }
+              examples:
+                listing: { $ref: '#/components/examples/Product' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
     patch:
@@ -575,8 +659,23 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/OwnProduct' }
+              examples:
+                updated:
+                  value:
+                    id: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+                    title: Vélo de ville
+                    description: Bon état, freins révisés.
+                    price: '1100.00'
+                    currency: MAD
+                    categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
+                    seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                    createdAt: '2026-11-30T10:15:00.000Z'
+                    updatedAt: '2026-11-30T11:00:00.000Z'
+                    status: ACTIVE
+                    version: 2
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
@@ -611,10 +710,11 @@ paths:
             Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
-
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /users/me/products:
     get:
@@ -646,10 +746,28 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/OwnProductPage' }
+              examples:
+                page:
+                  value:
+                    items:
+                      - id: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+                        title: Vélo de ville
+                        description: Bon état, freins révisés.
+                        price: '1250.00'
+                        currency: MAD
+                        categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
+                        seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                        createdAt: '2026-11-30T10:15:00.000Z'
+                        updatedAt: '2026-11-30T12:00:00.000Z'
+                        status: REMOVED
+                        version: 2
+                    nextCursor: null
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
-
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /conversations:
     post:
@@ -687,6 +805,9 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/OpenConversationRequest' }
+            examples:
+              listing:
+                value: { productId: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47 }
       responses:
         '200':
           description: Existing conversation returned (same DTO as on creation).
@@ -696,6 +817,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Conversation' }
+              examples:
+                existing: { $ref: '#/components/examples/Conversation' }
         '201':
           description: Conversation created with its two participants.
           headers:
@@ -718,12 +841,20 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
-          description: '`FORBIDDEN`: the session user is the seller of the listing.'
+          description: '`FORBIDDEN`: the session user is the seller of the listing; or `CORS_FORBIDDEN` (`Origin` outside the allowlist).'
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorBody' }
+              examples:
+                ownListing:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: This action is not allowed.
+                      correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c
+                corsForbidden: { $ref: '#/components/examples/CorsForbiddenError' }
         '404': { $ref: '#/components/responses/NotFound' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
@@ -761,10 +892,32 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ConversationPage' }
+              examples:
+                page:
+                  value:
+                    items:
+                      - id: 6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d
+                        productId: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+                        buyer: { id: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e, displayName: Acheteur B }
+                        seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                        lastMessageSeq: 1
+                        lastMessage:
+                          id: 7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f
+                          conversationId: 6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d
+                          senderId: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e
+                          body: Bonjour, le vélo est-il toujours disponible ?
+                          clientMessageId: 0f8e7d6c-5b4a-4c3d-9e2f-1a0b9c8d7e6f
+                          seq: 1
+                          createdAt: '2026-11-30T10:21:00.000Z'
+                        createdAt: '2026-11-30T10:20:00.000Z'
+                        updatedAt: '2026-11-30T10:21:00.000Z'
+                    nextCursor: null
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
-
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /conversations/{id}/messages:
     parameters:
@@ -810,9 +963,31 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MessagePage' }
+              examples:
+                page:
+                  value:
+                    items:
+                      - id: 7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f
+                        conversationId: 6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d
+                        senderId: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e
+                        body: Bonjour, le vélo est-il toujours disponible ?
+                        clientMessageId: 0f8e7d6c-5b4a-4c3d-9e2f-1a0b9c8d7e6f
+                        seq: 1
+                        createdAt: '2026-11-30T10:21:00.000Z'
+                      - id: 2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a
+                        conversationId: 6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d
+                        senderId: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f
+                        body: Oui, il est disponible.
+                        clientMessageId: 4b5c6d7e-8f9a-4b0c-9d1e-2f3a4b5c6d7e
+                        seq: 2
+                        createdAt: '2026-11-30T10:25:00.000Z'
+                    nextCursor: null
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
     post:
@@ -869,6 +1044,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+              examples:
+                replay: { $ref: '#/components/examples/Message' }
         '201':
           description: Message persisted (after commit).
           headers:
@@ -877,8 +1054,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+              examples:
+                created: { $ref: '#/components/examples/Message' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '413':
@@ -888,6 +1068,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorBody' }
+              examples:
+                tooLarge: { $ref: '#/components/examples/PayloadTooLargeError' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429':
           description: '`RATE_LIMITED`: 30 sends per minute per user or 40 per minute per conversation, shared with Socket.IO.'
@@ -897,6 +1079,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorBody' }
+              examples:
+                rateLimited: { $ref: '#/components/examples/RateLimitedError' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
@@ -942,6 +1126,13 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/AssistantChatRequest' }
+            examples:
+              question:
+                value:
+                  message: Je cherche un vélo de ville à moins de 1500 MAD.
+                  history:
+                    - { role: user, content: Bonjour }
+                    - { role: assistant, content: 'Bonjour, que recherchez-vous ?' }
       responses:
         '200':
           description: Assistant reply.
@@ -951,8 +1142,25 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AssistantChatResponse' }
+              examples:
+                reply:
+                  value:
+                    reply: J'ai trouvé une annonce qui correspond à votre recherche.
+                    products:
+                      - id: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+                        title: Vélo de ville
+                        description: Bon état, freins révisés.
+                        price: '1250.00'
+                        currency: MAD
+                        categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
+                        seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                        createdAt: '2026-11-30T10:15:00.000Z'
+                        updatedAt: '2026-11-30T10:15:00.000Z'
+                    requestId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c
+                    mode: mock
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -977,6 +1185,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
+              examples:
+                ok:
+                  value: { status: ok }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
 
   /categories:
@@ -1001,7 +1216,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CategoryList' }
-        '429': { $ref: '#/components/responses/RateLimited' }
+              examples:
+                list:
+                  value:
+                    items:
+                      - { id: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b, label: Sport et loisirs }
+                      - { id: 8e9f0a1b-2c3d-4e4f-9a5b-6c7d8e9f0a1b, label: Électroménager }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
@@ -1071,6 +1295,103 @@ components:
         Clearing uses the same attributes with `Expires=Thu, 01 Jan 1970 00:00:00 GMT`.
       schema: { type: string }
 
+  examples:
+    CurrentUser:
+      summary: Fictitious USER account.
+      value:
+        id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f
+        email: vendeur.a@example.test
+        displayName: Vendeur A
+        role: USER
+        createdAt: '2026-11-30T09:00:00.000Z'
+    LoginRequest:
+      summary: Fictitious credentials.
+      value:
+        email: vendeur.a@example.test
+        password: exemple-de-mot-de-passe
+    RefreshTokenRequest:
+      summary: Placeholder refresh token (43 URL-safe characters).
+      value:
+        refreshToken: exampleRefreshToken000000000000000000000000
+    Product:
+      summary: Fictitious active listing.
+      value:
+        id: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+        title: Vélo de ville
+        description: Bon état, freins révisés.
+        price: '1250.00'
+        currency: MAD
+        categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
+        seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+        createdAt: '2026-11-30T10:15:00.000Z'
+        updatedAt: '2026-11-30T10:15:00.000Z'
+    Conversation:
+      summary: Fictitious conversation without messages.
+      value:
+        id: 6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d
+        productId: 3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47
+        buyer: { id: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e, displayName: Acheteur B }
+        seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+        lastMessageSeq: 0
+        lastMessage: null
+        createdAt: '2026-11-30T10:20:00.000Z'
+        updatedAt: '2026-11-30T10:20:00.000Z'
+    Message:
+      summary: Fictitious message.
+      value:
+        id: 7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f
+        conversationId: 6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d
+        senderId: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e
+        body: Bonjour, le vélo est-il toujours disponible ?
+        clientMessageId: 0f8e7d6c-5b4a-4c3d-9e2f-1a0b9c8d7e6f
+        seq: 1
+        createdAt: '2026-11-30T10:21:00.000Z'
+    ValidationError:
+      summary: Field-level detail; never contains the submitted value.
+      value:
+        error:
+          code: VALIDATION_ERROR
+          message: The request is invalid.
+          correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c
+          details:
+            - { location: body, path: email, code: invalid_format, message: Invalid format. }
+    MalformedJsonError:
+      value:
+        error: { code: MALFORMED_JSON, message: The request body is not valid JSON., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    UnauthorizedError:
+      value:
+        error: { code: UNAUTHORIZED, message: Authentication is required., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    InvalidCredentialsError:
+      value:
+        error: { code: INVALID_CREDENTIALS, message: The email or password is incorrect., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    ForbiddenError:
+      value:
+        error: { code: FORBIDDEN, message: This action is not allowed., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    CorsForbiddenError:
+      value:
+        error: { code: CORS_FORBIDDEN, message: This origin is not allowed., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    NotFoundError:
+      value:
+        error: { code: NOT_FOUND, message: The requested resource was not found., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    ConflictError:
+      value:
+        error: { code: CONFLICT, message: The request conflicts with the current state., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    PayloadTooLargeError:
+      value:
+        error: { code: PAYLOAD_TOO_LARGE, message: The request body is too large., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    UnsupportedMediaTypeError:
+      value:
+        error: { code: UNSUPPORTED_MEDIA_TYPE, message: The request encoding is not supported., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    RateLimitedError:
+      value:
+        error: { code: RATE_LIMITED, message: Too many requests. Try again later., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    InternalError:
+      value:
+        error: { code: INTERNAL_ERROR, message: An unexpected error occurred., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+    ServiceUnavailableError:
+      value:
+        error: { code: SERVICE_UNAVAILABLE, message: The service is temporarily unavailable., correlationId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c }
+
   responses:
     BadRequest:
       description: '`VALIDATION_ERROR`, `MALFORMED_JSON` or `BAD_REQUEST`.'
@@ -1079,6 +1400,9 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            validation: { $ref: '#/components/examples/ValidationError' }
+            malformedJson: { $ref: '#/components/examples/MalformedJsonError' }
     Unauthorized:
       description: '`UNAUTHORIZED`: missing, expired, tampered or revoked credentials, or a reused refresh token. Same body in every case.'
       headers:
@@ -1086,6 +1410,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            unauthorized: { $ref: '#/components/examples/UnauthorizedError' }
     InvalidCredentials:
       description: '`INVALID_CREDENTIALS`: unknown email, wrong password or disabled account (identical body and comparable timing).'
       headers:
@@ -1093,6 +1419,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            invalidCredentials: { $ref: '#/components/examples/InvalidCredentialsError' }
     RefreshConflict:
       description: |
         `CONFLICT`: this refresh token was rotated less than 10 seconds ago (concurrent
@@ -1103,6 +1431,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            conflict: { $ref: '#/components/examples/ConflictError' }
     Forbidden:
       description: '`FORBIDDEN` (Origin/CSRF check) or `CORS_FORBIDDEN`.'
       headers:
@@ -1110,6 +1440,18 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            forbidden: { $ref: '#/components/examples/ForbiddenError' }
+            corsForbidden: { $ref: '#/components/examples/CorsForbiddenError' }
+    CorsForbidden:
+      description: '`CORS_FORBIDDEN`: the request carries an `Origin` outside the allowlist (requests without `Origin`, such as the mobile app, are not affected).'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            corsForbidden: { $ref: '#/components/examples/CorsForbiddenError' }
     NotFound:
       description: '`NOT_FOUND`: unknown, removed, or private to another user (same body in all cases).'
       headers:
@@ -1117,6 +1459,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            notFound: { $ref: '#/components/examples/NotFoundError' }
     Conflict:
       description: '`CONFLICT`: duplicate, stale version, or idempotency key reused with other content.'
       headers:
@@ -1124,6 +1468,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            conflict: { $ref: '#/components/examples/ConflictError' }
     PayloadTooLarge:
       description: '`PAYLOAD_TOO_LARGE`: body above 64 KiB.'
       headers:
@@ -1131,6 +1477,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            tooLarge: { $ref: '#/components/examples/PayloadTooLargeError' }
     UnsupportedMediaType:
       description: '`UNSUPPORTED_MEDIA_TYPE`: a body was sent without `Content-Type: application/json` (e.g. `text/plain`, form data), or with an unsupported encoding or charset.'
       headers:
@@ -1138,6 +1486,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            unsupported: { $ref: '#/components/examples/UnsupportedMediaTypeError' }
     RateLimited:
       description: '`RATE_LIMITED`: quota exceeded.'
       headers:
@@ -1146,6 +1496,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            rateLimited: { $ref: '#/components/examples/RateLimitedError' }
     InternalError:
       description: '`INTERNAL_ERROR`: unexpected failure; details are logged server-side only.'
       headers:
@@ -1153,6 +1505,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            internal: { $ref: '#/components/examples/InternalError' }
     ServiceUnavailable:
       description: '`SERVICE_UNAVAILABLE`: database or assistant provider unavailable or timed out.'
       headers:
@@ -1160,6 +1514,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
+          examples:
+            unavailable: { $ref: '#/components/examples/ServiceUnavailableError' }
 
   schemas:
     Id:

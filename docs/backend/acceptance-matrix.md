@@ -20,7 +20,8 @@ Relevé le 2026-12-06 avec `gh run list --branch develop` (lecture seule, `gh` a
 
 | Exécution (workflow Continuous Integration) | Révision | État |
 |---|---|---|
-| 47589066593 | `8ee416b` (D4, tête de `develop` au relevé) | en cours (`in_progress`) |
+| 47589857526 | `919b824` (D8, tête de `develop` au second relevé du 2026-12-06) | réussie (`success`) |
+| 47589066593 | `8ee416b` (D4) | relevé initial : en cours (`in_progress`) |
 | 47588905868 | `19f07d1` | annulée (remplacée par le push suivant) |
 | 47588746270 | `51bf0d5` | annulée (remplacée par le push suivant) |
 | 47588519511 | `cde1228` | annulée (remplacée par le push suivant) |
@@ -28,9 +29,8 @@ Relevé le 2026-12-06 avec `gh run list --branch develop` (lecture seule, `gh` a
 
 Les exécutions « Continuous Delivery » liées aux trois pushs récents sont `skipped`.
 
-Conséquence : au moment du relevé, **aucune exécution de la CI n'est terminée sur la tête de `develop`**. Le dernier
-résultat terminé est un succès sur `ab13711`, qui précède les commits de documentation de la phase 8. La CI n'est donc
-ni déclarée verte ni déclarée rouge pour la révision présentée ; ce relevé doit être refait avant la soutenance.
+Conséquence : la CI est terminée et verte sur `919b824`, dernier commit de la phase 8 (second relevé, `gh run list`, lecture seule).
+Ce relevé est daté : à refaire avant la soutenance si `develop` a avancé.
 Dans les exécutions de la phase 7, deux contrôles de synchronisation des documents (`route-inventory`, `security-matrix-doc`)
 sont ignorés dans le conteneur CI faute d'arbre `docs/` (voir [owasp-mapping.md](owasp-mapping.md), API9).
 
@@ -76,7 +76,7 @@ sont ignorés dans le conteneur CI faute d'arbre `docs/` (voir [owasp-mapping.md
 | 22 | Données de test et contrats pour le DAST | Partiel | Comptes de démonstration fictifs dans `prisma/seed.ts` et contrat OpenAPI fournis. Le workflow ZAP appartient à Abdelilah ; aucun rapport joint. |
 | 23 | Corriger les analyses et conserver la revalidation | Partiel | Fichiers `*-before.json` et `*-after.json` pour npm audit, Semgrep et Gitleaks dans `docs/backend/evidence/`. Pas de revalidation ZAP. |
 | 24 | Traçabilité Tier 1 après réception de la source exacte | Non atteint | Source exacte non reçue ; la liste n'est volontairement pas reconstruite (voir D7). |
-| 25 | Matrice d'acceptation et démonstrations | Partiel | Ce document (D5). Le script de démonstration (D6) n'existe pas encore. |
+| 25 | Matrice d'acceptation et démonstrations | Atteint | Ce document (D5) et le script de démonstration [demo-script.md](demo-script.md) avec `backend/scripts/demo.ts` (D6), sorties réelles capturées dans le document. |
 
 ## 4. Écarts connus à ne pas masquer
 
@@ -91,6 +91,6 @@ sont ignorés dans le conteneur CI faute d'arbre `docs/` (voir [owasp-mapping.md
 
 | Statut | Critères section 13 (9) | Checklist section 15 (25) | Total (34) |
 |---|---|---|---|
-| Atteint | 5 | 18 | 23 |
-| Partiel | 4 | 6 | 10 |
+| Atteint | 5 | 19 | 24 |
+| Partiel | 4 | 5 | 9 |
 | Non atteint | 0 | 1 | 1 |

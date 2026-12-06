@@ -146,7 +146,7 @@ Synchronisation équipe :
   - [x] Correspondances OWASP API 2023 / Web 2025 (`docs/backend/owasp-mapping.md`) : mesure, code, tests, preuve et limite par risque ; Mobile et LLM renvoyés à Anas et Abdelilah.
 - [x] Guide d'exploitation (`docs/backend/operations-guide.md`) : démarrage, migrations, erreurs, corrélation, limites, données de démo.
 - [x] Matrice d'acceptation (`docs/backend/acceptance-matrix.md`) : sections 13 et 15, preuve par critère, écarts et état réel de la CI.
-- [x] Script de démonstration de soutenance (succès et refus) : docs/backend/demo-script.md et ackend/scripts/demo.ts, sorties capturées sur une exécution locale réelle.
+- [x] Script de démonstration de soutenance (succès et refus) : docs/backend/demo-script.md et backend/scripts/demo.ts, sorties capturées sur une exécution locale réelle.
 - [x] D7 : section Tier 1 Prates & Pereira laissée en attente de la source exacte (non reconstruite). Livré comme placeholder (`docs/backend/tier1-prates-pereira.md`) ; le contenu Tier 1 reste en attente.
 
 - [x] Index de la documentation backend (`docs/backend/README.md`) et pointeur dans `backend/README.md`.

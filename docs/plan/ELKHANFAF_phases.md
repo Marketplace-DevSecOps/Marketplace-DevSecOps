@@ -145,7 +145,7 @@ Synchronisation équipe :
   - [x] STRIDE (`docs/backend/stride.md`) : flux et frontières de confiance, actifs, propriétaire, mitigation, test, risque résiduel, impact/vraisemblance.
   - [x] Correspondances OWASP API 2023 / Web 2025 (`docs/backend/owasp-mapping.md`) : mesure, code, tests, preuve et limite par risque ; Mobile et LLM renvoyés à Anas et Abdelilah.
 - [x] Guide d'exploitation (`docs/backend/operations-guide.md`) : démarrage, migrations, erreurs, corrélation, limites, données de démo.
-- [ ] Matrice d'acceptation (section 13) avec preuve par critère.
+- [x] Matrice d'acceptation (`docs/backend/acceptance-matrix.md`) : sections 13 et 15, preuve par critère, écarts et état réel de la CI.
 - [ ] Script de démonstration de soutenance (succès et refus).
 - [ ] Section Tier 1 Prates & Pereira laissée en attente de la source exacte (non reconstruite).
 

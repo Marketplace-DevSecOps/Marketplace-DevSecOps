@@ -141,7 +141,8 @@ Synchronisation équipe :
   - [x] R1 (P7-05) Variantes de liens à barres obliques/inverses (`///hôte`, `/\hôte`, `\\hôte`, `http:/hôte`, `http:\\hôte`) neutralisées dans `reply` + tests.
 
 - [x] OpenAPI finalisé avec exemples anonymisés.
-- [ ] `docs/backend/` : politique de session, matrice rôles/permissions/tests, STRIDE (flux, actifs, propriétaire, mitigation, test, risque résiduel), correspondances OWASP API 2023 / Web 2025.
+- [ ] `docs/backend/` : politique de session, matrice rôles/permissions/tests, STRIDE, correspondances OWASP API 2023 / Web 2025.
+  - [x] STRIDE (`docs/backend/stride.md`) : flux et frontières de confiance, actifs, propriétaire, mitigation, test, risque résiduel, impact/vraisemblance.
 - [ ] Guide d'exploitation : démarrage, migrations, erreurs, corrélation, limites, données de démo.
 - [ ] Matrice d'acceptation (section 13) avec preuve par critère.
 - [ ] Script de démonstration de soutenance (succès et refus).

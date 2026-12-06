@@ -513,10 +513,9 @@ web client makes exists in the contract with the same method and path: /auth/reg
 /auth/refresh, /auth/logout, /users/me (GET, PATCH), /categories, /products (GET, POST),
 /products/{id} (GET, PATCH, DELETE), /users/me/products, /conversations (GET, POST) and
 /conversations/{id}/messages (GET, POST), /assistant/chat. Request bodies (displayName, categoryId,
-price as a string, ersion, clientMessageId, optional history) and the response shapes (strict objects,
-expiresIn, 
-extCursor, mode: mock|provider) match. No blocking mismatch. Points to know:
-- The web loginSchema and egistrationSchema validate the email with z.email(); the contract only bounds LoginRequest.email to 254 characters. Stricter on the client is harmless.
+price as a string, version, clientMessageId, optional history) and the response shapes (strict objects,
+expiresIn, nextCursor, mode: mock|provider) match. No blocking mismatch. Points to know:
+- The web loginSchema and registrationSchema validate the email with z.email(); the contract only bounds LoginRequest.email to 254 characters. Stricter on the client is harmless.
 - web/src/domain.ts productSchema has a free category label field that is never sent; the API takes only categoryId (required on create). Keep it out of request bodies (an unknown field gives 400 VALIDATION_ERROR).
 - expiresIn is validated as 1..600 on the client; the server always returns 600.
 - The web client does not handle 429 specifically, nor 503 SERVICE_UNAVAILABLE; both are documented per operation now (Retry-After on 429).

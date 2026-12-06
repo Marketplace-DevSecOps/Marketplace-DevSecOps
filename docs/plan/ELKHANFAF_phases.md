@@ -147,7 +147,7 @@ Synchronisation équipe :
 - [x] Guide d'exploitation (`docs/backend/operations-guide.md`) : démarrage, migrations, erreurs, corrélation, limites, données de démo.
 - [x] Matrice d'acceptation (`docs/backend/acceptance-matrix.md`) : sections 13 et 15, preuve par critère, écarts et état réel de la CI.
 - [x] Script de démonstration de soutenance (succès et refus) : docs/backend/demo-script.md et ackend/scripts/demo.ts, sorties capturées sur une exécution locale réelle.
-- [ ] Section Tier 1 Prates & Pereira laissée en attente de la source exacte (non reconstruite).
+- [x] Section Tier 1 Prates & Pereira laissée en attente de la source exacte (non reconstruite).
 
 ## Hors périmètre / dépendances externes
 

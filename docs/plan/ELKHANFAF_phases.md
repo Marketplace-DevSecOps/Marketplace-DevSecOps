@@ -1,4 +1,4 @@
-﻿# Plan d'exécution — ELKHANFAF Mohamed (Back-end Express.js & sécurité API)
+# Plan d'exécution — ELKHANFAF Mohamed (Back-end Express.js & sécurité API)
 
 Source : `docs/responsibilities/Khanfaf_ELKHANFAF.md`. Chaque phase est lancée par la commande « do next ».
 Statuts : `[ ]` à faire, `[~]` en cours, `[x]` terminé.
@@ -135,7 +135,7 @@ Synchronisation équipe :
 - [x] Rôle PostgreSQL applicatif à moindre privilège branché et testé ; URL de migration séparée.
 - [x] Exécuter `npm audit`, Semgrep, Gitleaks localement ; corriger, ajouter tests, consigner dans un registre.
 
-## Phase 8 — Documentation et preuves de clôture `[~]`
+## Phase 8 — Documentation et preuves de clôture `[x]`
 
 - Correctifs revue Phase 7
   - [x] R1 (P7-05) Variantes de liens à barres obliques/inverses (`///hôte`, `/\hôte`, `\\hôte`, `http:/hôte`, `http:\\hôte`) neutralisées dans `reply` + tests.
@@ -147,8 +147,9 @@ Synchronisation équipe :
 - [x] Guide d'exploitation (`docs/backend/operations-guide.md`) : démarrage, migrations, erreurs, corrélation, limites, données de démo.
 - [x] Matrice d'acceptation (`docs/backend/acceptance-matrix.md`) : sections 13 et 15, preuve par critère, écarts et état réel de la CI.
 - [x] Script de démonstration de soutenance (succès et refus) : docs/backend/demo-script.md et ackend/scripts/demo.ts, sorties capturées sur une exécution locale réelle.
-- [x] Section Tier 1 Prates & Pereira laissée en attente de la source exacte (non reconstruite).
+- [x] D7 : section Tier 1 Prates & Pereira laissée en attente de la source exacte (non reconstruite). Livré comme placeholder (`docs/backend/tier1-prates-pereira.md`) ; le contenu Tier 1 reste en attente.
 
+- [x] Index de la documentation backend (`docs/backend/README.md`) et pointeur dans `backend/README.md`.
 ## Hors périmètre / dépendances externes
 
 - Handlers de protocole messagerie détaillés : Anas (le socle serveur est fourni en phase 5).

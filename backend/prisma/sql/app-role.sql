@@ -3,12 +3,15 @@
 -- Run as the migration role (owner of the schema and tables), AFTER
 -- `prisma migrate deploy`, against the target database:
 --
---   psql "$MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 \
+--   psql "$DATABASE_URL_MIGRATE" -v ON_ERROR_STOP=1 \
 --        -v app_password="$APP_DB_PASSWORD" -f prisma/sql/app-role.sql
 --
 -- The password comes from the psql variable `app_password`; it is never
 -- stored in this file. The script is idempotent: re-run it after each new
--- migration so new tables and sequences are covered.
+-- migration so new tables and sequences are covered. The only psql-specific
+-- parts are the set and if/endif meta-commands and the app_password and
+-- DBNAME variables; backend/tests/helpers/appRole.ts replaces them to run the
+-- same file without psql.
 --
 -- marketplace_app may only read and write rows of the application tables:
 -- no DDL, no CREATE on the schema, no temporary tables, no superuser,
@@ -22,9 +25,13 @@
 \endif
 
 -- 1. Role: login only, every elevated attribute explicitly off.
-SELECT 'CREATE ROLE marketplace_app'
-WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'marketplace_app')
-\gexec
+--    A DO block rather than psql's gexec, so the script also runs outside psql.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'marketplace_app') THEN
+    CREATE ROLE marketplace_app;
+  END IF;
+END $$;
 
 ALTER ROLE marketplace_app WITH
   LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS

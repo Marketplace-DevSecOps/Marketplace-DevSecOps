@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "executedAt": "2026-11-30T20:19:02.622Z",
+  "kind": "transport_component_with_service_and_authentication_doubles",
+  "serverSecurityValidated": false,
+  "rawOutputRetained": false,
+  "sourceSha256": {
+    "backend/src/modules/realtime/messaging.socket.ts": "35dfb79d643e2145d0b301f0d12df0c72095855ee8c4d76737f863beed912c84",
+    "backend/tests/realtime/messaging.socket.test.ts": "a3cb0655032797d5afcb85a0dd0d00b89c4e1af8f524d30800d03d3b3df0ffbf",
+    "backend/tests/security/messaging-campaign.test.ts": "96d1890a662b4bfd2ab32052bade80879bf37f291decddff24e1dd26877b4efa"
+  },
+  "beforeFix": {
+    "passed": 21,
+    "failed": 3,
+    "failedCases": [
+      "NUL_input",
+      "unpaired_high_surrogate",
+      "unpaired_low_surrogate"
+    ],
+    "observed": "Persistence port called; INTERNAL_ERROR from the incompatible canonical fixture instead of early VALIDATION_ERROR. This is a component observation, not a real-server result."
+  },
+  "afterFix": {
+    "passed": 24,
+    "failed": 0,
+    "cases": [
+      {
+        "id": "TRANSPORT-01",
+        "status": "passed",
+        "durationMs": 104.7539999999999
+      },
+      {
+        "id": "TRANSPORT-02",
+        "status": "passed",
+        "durationMs": 17.65039999999999
+      },
+      {
+        "id": "TRANSPORT-03",
+        "status": "passed",
+        "durationMs": 11.452400000000125
+      },
+      {
+        "id": "TRANSPORT-04",
+        "status": "passed",
+        "durationMs": 10.878100000000131
+      },
+      {
+        "id": "TRANSPORT-05",
+        "status": "passed",
+        "durationMs": 14.482200000000148
+      },
+      {
+        "id": "TRANSPORT-06",
+        "status": "passed",
+        "durationMs": 80.20510000000013
+      },
+      {
+        "id": "TRANSPORT-07",
+        "status": "passed",
+        "durationMs": 22.355599999999868
+      },
+      {
+        "id": "TRANSPORT-08",
+        "status": "passed",
+        "durationMs": 13.254899999999907
+      },
+      {
+        "id": "TRANSPORT-09",
+        "status": "passed",
+        "durationMs": 37.67000000000007
+      },
+      {
+        "id": "TRANSPORT-10",
+        "status": "passed",
+        "durationMs": 29.083900000000085
+      },
+      {
+        "id": "TRANSPORT-11",
+        "status": "passed",
+        "durationMs": 24.530899999999974
+      },
+      {
+        "id": "TRANSPORT-12",
+        "status": "passed",
+        "durationMs": 25.157699999999977
+      },
+      {
+        "id": "TRANSPORT-13",
+        "status": "passed",
+        "durationMs": 9.891800000000103
+      },
+      {
+        "id": "TRANSPORT-14",
+        "status": "passed",
+        "durationMs": 26.247900000000072
+      },
+      {
+        "id": "TRANSPORT-15",
+        "status": "passed",
+        "durationMs": 10.08420000000001
+      },
+      {
+        "id": "TRANSPORT-16",
+        "status": "passed",
+        "durationMs": 23.116500000000087
+      },
+      {
+        "id": "TRANSPORT-17",
+        "status": "passed",
+        "durationMs": 21.16840000000002
+      },
+      {
+        "id": "TRANSPORT-18",
+        "status": "passed",
+        "durationMs": 22.542799999999943
+      },
+      {
+        "id": "TRANSPORT-19",
+        "status": "passed",
+        "durationMs": 20.82009999999991
+      },
+      {
+        "id": "TRANSPORT-20",
+        "status": "passed",
+        "durationMs": 20.450600000000122
+      },
+      {
+        "id": "TRANSPORT-21",
+        "status": "passed",
+        "durationMs": 29.96810000000005
+      },
+      {
+        "id": "TRANSPORT-22",
+        "status": "passed",
+        "durationMs": 26.129100000000108
+      },
+      {
+        "id": "TRANSPORT-23",
+        "status": "passed",
+        "durationMs": 24.172599999999875
+      },
+      {
+        "id": "TRANSPORT-24",
+        "status": "passed",
+        "durationMs": 21.217799999999897
+      }
+    ]
+  },
+  "types": "passed_in_isolated_copy",
+  "lint": "passed_in_isolated_copy"
+}

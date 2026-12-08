@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-05T17:10:04.284Z",
+  "sourceCommit": "af0975a2cb29f7b19244cbb87fd4dcf4d799ca40",
+  "status": "automated_checks_passed_native_verification_blocked",
+  "environment": {
+    "host": "Windows",
+    "node": "v24.18.0"
+  },
+  "adb": {
+    "installed": true,
+    "checksPerformed": 2,
+    "lastDevicesCommandExitCode": 0,
+    "authorized": 0,
+    "unauthorized": 0,
+    "offline": 0,
+    "installedApplicationType": "not_inspectable_without_device",
+    "serialsRetained": false
+  },
+  "nativeBuild": {
+    "executed": false,
+    "generatedAndroidProjectPresent": false,
+    "requiredPlatform": "37",
+    "requiredBuildTools": "37.0.0",
+    "requiredNdk": "27.1.12297006",
+    "platformPresent": false,
+    "buildToolsPresent": true,
+    "ndkPresent": false,
+    "javaHomeSet": false,
+    "jdkAvailability": "not_fully_inspected"
+  },
+  "configuration": {
+    "effectiveDotEnvFilesFound": false,
+    "publicEnvironmentKeysCount": 0,
+    "testApiConfigured": false,
+    "observedListeningPorts": [],
+    "inspectedPorts": [
+      3000,
+      8081
+    ],
+    "deviceNetworkValidated": false
+  },
+  "checks": [
+    {
+      "command": "npm run typecheck",
+      "directory": "mobile",
+      "exitCode": 0
+    },
+    {
+      "command": "npm test -- --runTestsByPath src/tests/session-controller.test.ts src/tests/session-integration.test.ts src/tests/secure-storage.test.ts src/tests/storage-deadline.test.ts src/tests/authenticated-http.test.ts",
+      "directory": "mobile",
+      "exitCode": 0,
+      "suitesPassed": 5,
+      "testsPassed": 47,
+      "testsFailed": 0,
+      "usesApiAndStorageDoubles": true,
+      "nativeSecureStoreExecuted": false
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "login",
+      "nativeStatus": "not_executed",
+      "automatedStatus": "covered_with_test_doubles"
+    },
+    {
+      "id": "force_close_and_relaunch",
+      "nativeStatus": "not_executed",
+      "automatedStatus": "covered_with_test_doubles"
+    },
+    {
+      "id": "native_secure_store",
+      "nativeStatus": "not_executed",
+      "automatedStatus": "covered_with_test_doubles"
+    },
+    {
+      "id": "expiration_and_revocation",
+      "nativeStatus": "not_executed",
+      "automatedStatus": "covered_with_test_doubles"
+    },
+    {
+      "id": "online_and_offline_logout",
+      "nativeStatus": "not_executed",
+      "automatedStatus": "covered_with_test_doubles"
+    },
+    {
+      "id": "account_A_then_B",
+      "nativeStatus": "not_executed",
+      "automatedStatus": "covered_with_test_doubles"
+    }
+  ],
+  "blockers": [
+    "No device or emulator detected by ADB",
+    "No effective real test API configuration",
+    "Missing Android SDK platform and NDK for own APK"
+  ],
+  "notValidated": [
+    "Native SecureStore read/write/delete and restoration",
+    "Physical storage encryption, backup, uninstall or lock behavior",
+    "Real API session, refresh rotation and revocation from Android",
+    "Android A/B isolation and OS lifecycle",
+    "Installed APK identity, final manifest and release flags",
+    "HTTPS target and device network"
+  ],
+  "sourceDigest": {
+    "algorithm": "SHA-256",
+    "encoding": "UTF-8 with CRLF normalized to LF",
+    "files": {
+      "mobile/app.json": "e36662f0a368fe2b434b7812633b4bf680090324d99d0eb1150f8099766c0fa9",
+      "mobile/package-lock.json": "a0965abb7e6fa907b70a136360e49191f1f79d4368887f10256475d516b42ceb",
+      "mobile/src/services/sessionRuntime.ts": "e650f3c89fe26504d6a751d01da57f69fa49d8aa636971a8b5f3be736ebbe7e3",
+      "mobile/src/services/sessionController.ts": "737887cba9fbe47a2627a4699f56d8c55370bd533b8fbe095d27c440b8dd84e8",
+      "mobile/src/services/sessionTransport.ts": "ee205c4b067b3e3a6cda59e31515885c9d46957034c5a775956f2262f3628f25",
+      "mobile/src/services/secureStorage.ts": "9830f46e5fb94eb662603bbfe150f76e62b215c6d868b0b96893bd7ce38fea62",
+      "mobile/src/tests/session-controller.test.ts": "a2a0eccb268a93595213b2b100666f5e0371600d400ff27956f989b09c89af7e",
+      "mobile/src/tests/session-integration.test.ts": "20aca4c548162cb5083c8208296fca5a6e3aab191fead1b875c52679cc435673",
+      "mobile/src/tests/secure-storage.test.ts": "5ef85e70d5b36b35e69ddd2c6be6ab010491273393b094e15e2e4f1630879f59",
+      "mobile/src/tests/storage-deadline.test.ts": "b6773eb13519ff0ea1f771076f1553fae168ad18a25e729b8428be314273a54d",
+      "mobile/src/tests/authenticated-http.test.ts": "6bbe085b6d339b4358cf5d1874f9a64e00079539f3e20eb7b51a5c725881de2d"
+    }
+  },
+  "redaction": "No credentials, tokens, account identifiers, device serials, API payloads, IP addresses or raw device logs retained."
+}

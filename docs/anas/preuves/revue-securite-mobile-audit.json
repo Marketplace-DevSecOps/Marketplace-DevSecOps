@@ -1,0 +1,211 @@
+{
+  "generatedAt": "2026-12-03T11:57:52.902Z",
+  "tool": "npm audit",
+  "exitCode": 1,
+  "status": "alerts",
+  "counts": {
+    "info": 0,
+    "low": 0,
+    "moderate": 20,
+    "high": 0,
+    "critical": 0,
+    "total": 20
+  },
+  "alerts": [
+    {
+      "name": "@expo/fingerprint",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=0.11.12-canary-20250303-4dba60e",
+      "fixAvailable": {
+        "name": "expo",
+        "version": "52.0.49",
+        "isSemVerMajor": true
+      },
+      "advisories": []
+    },
+    {
+      "name": "@jest/core",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "@jest/expect",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "@jest/globals",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "@jest/reporters",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "@jest/transform",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "babel-jest",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "babel-plugin-istanbul",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=8.0.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "expo",
+      "severity": "moderate",
+      "direct": true,
+      "range": ">=53.0.0-canary-20241211-61c49bd",
+      "fixAvailable": {
+        "name": "expo",
+        "version": "52.0.49",
+        "isSemVerMajor": true
+      },
+      "advisories": []
+    },
+    {
+      "name": "glob",
+      "severity": "moderate",
+      "direct": false,
+      "range": "9.0.0 - 14.0.5",
+      "fixAvailable": true,
+      "advisories": [
+        {
+          "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+          "range": ">=9.0.0 <13.0.7"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-qxr8-q827-836c",
+          "range": ">=13.0.5 <=14.0.5"
+        }
+      ]
+    },
+    {
+      "name": "jest",
+      "severity": "moderate",
+      "direct": true,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "jest-circus",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "jest-cli",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "jest-config",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "jest-resolve-dependencies",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "jest-runner",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "jest-runtime",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "jest-snapshot",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=30.5.0",
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "minimatch",
+      "severity": "moderate",
+      "direct": false,
+      "range": "7.0.0 - 11.0.7",
+      "fixAvailable": {
+        "name": "expo",
+        "version": "52.0.49",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+          "range": ">=7.0.0 <11.0.1"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+          "range": ">=7.4.0 <=11.0.7"
+        }
+      ]
+    },
+    {
+      "name": "test-exclude",
+      "severity": "moderate",
+      "direct": false,
+      "range": ">=7.0.0",
+      "fixAvailable": true,
+      "advisories": []
+    }
+  ],
+  "limits": [
+    "Dated npm database query, not a guarantee of absence of unknown vulnerabilities",
+    "No native dependency or binary scan"
+  ],
+  "redaction": "No registry credentials, environment, raw command output or local paths included."
+}

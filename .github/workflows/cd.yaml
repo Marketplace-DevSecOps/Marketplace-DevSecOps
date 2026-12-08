@@ -1,0 +1,218 @@
+name: Continuous Delivery
+
+on:
+  workflow_run:
+    workflows: [Continuous Integration]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  publish-backend-image:
+    name: Build, DAST and publish backend image
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.head_branch == 'staging' ||
+      github.event.workflow_run.head_branch == 'production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout tested revision
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Compute image names
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+          TARGET_ENVIRONMENT: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          image_repository="ghcr.io/$(printf '%s' "$REPOSITORY/marketplace-backend" | tr '[:upper:]' '[:lower:]')"
+          {
+            echo "IMAGE_REPOSITORY=$image_repository"
+            echo "IMAGE_REVISION=$image_repository:$REVISION"
+            echo "IMAGE_ENVIRONMENT=$image_repository:$TARGET_ENVIRONMENT"
+            echo "IMAGE_CI=marketplace-backend-dast-ci:$REVISION"
+          } >> "$GITHUB_ENV"
+
+      - name: Build release and migration images
+        env:
+          RELEASE_REVISION: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          docker build --pull --target runtime \
+            --label "org.opencontainers.image.revision=$RELEASE_REVISION" \
+            --label "org.opencontainers.image.source=$SOURCE_URL" \
+            --file backend/dockerfile \
+            --tag "$IMAGE_REVISION" \
+            --tag "$IMAGE_ENVIRONMENT" \
+            backend
+          docker build --pull --target ci \
+            --tag "$IMAGE_CI" \
+            backend
+
+      - name: Prepare ephemeral DAST environment
+        env:
+          DAST_DATABASE_PASSWORD: dast-only-password
+        run: |
+          set -eu
+          docker network create marketplace-dast
+          docker run --detach \
+            --name marketplace-dast-db \
+            --network marketplace-dast \
+            --env POSTGRES_USER=marketplace \
+            --env POSTGRES_PASSWORD="$DAST_DATABASE_PASSWORD" \
+            --env POSTGRES_DB=marketplace_dast \
+            postgres:16-alpine
+
+          for attempt in $(seq 1 60); do
+            if docker exec marketplace-dast-db pg_isready -U marketplace -d marketplace_dast >/dev/null 2>&1; then
+              break
+            fi
+            if [[ "$attempt" == 60 ]]; then
+              echo '::error::The DAST PostgreSQL service did not become ready.'
+              exit 1
+            fi
+            sleep 1
+          done
+
+          dast_database_url="postgresql://marketplace:${DAST_DATABASE_PASSWORD}@marketplace-dast-db:5432/marketplace_dast"
+          docker run --rm \
+            --network marketplace-dast \
+            --env NODE_ENV=production \
+            --env DATABASE_URL="$dast_database_url" \
+            "$IMAGE_CI" \
+            npm run db:migrate:deploy
+
+          dast_jwt_secret="$(node -e 'console.log(require("crypto").randomBytes(48).toString("base64url"))')"
+          docker run --detach \
+            --name marketplace-dast-api \
+            --network marketplace-dast \
+            --publish 127.0.0.1:3001:3000 \
+            --env NODE_ENV=production \
+            --env PORT=3000 \
+            --env LOG_LEVEL=warn \
+            --env CORS_ORIGINS=http://localhost:3001 \
+            --env TRUST_PROXY=false \
+            --env BODY_LIMIT=64kb \
+            --env DATABASE_URL="$dast_database_url" \
+            --env JWT_ACCESS_SECRET="$dast_jwt_secret" \
+            --env JWT_ISSUER=marketplace-dast \
+            --env JWT_AUDIENCE=marketplace-dast \
+            "$IMAGE_REVISION"
+
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error http://127.0.0.1:3001/api/v1/health >/dev/null; then
+              exit 0
+            fi
+            if [[ "$attempt" == 60 ]]; then
+              echo '::error::The DAST API service did not become ready.'
+              docker logs marketplace-dast-api || true
+              exit 1
+            fi
+            sleep 1
+          done
+
+      - name: Run OWASP ZAP baseline DAST
+        run: |
+          docker run --rm \
+            --network marketplace-dast \
+            --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
+            --workdir /zap/wrk \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+              -t http://marketplace-dast-api:3000/api/v1/ \
+              -r dast-zap-report.html \
+              -J dast-zap-report.json \
+              -w dast-zap-report.md \
+              -l WARN \
+              -I
+
+      - name: Upload DAST reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast-zap-${{ github.event.workflow_run.head_sha }}
+          path: |
+            dast-zap-report.html
+            dast-zap-report.json
+            dast-zap-report.md
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Collect DAST service logs
+        if: always()
+        run: |
+          docker logs marketplace-dast-api > dast-api.log 2>&1 || true
+          docker logs marketplace-dast-db > dast-db.log 2>&1 || true
+
+      - name: Upload DAST service logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast-services-${{ github.event.workflow_run.head_sha }}
+          path: |
+            dast-api.log
+            dast-db.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Tear down ephemeral DAST environment
+        if: always()
+        run: |
+          docker rm --force marketplace-dast-api marketplace-dast-db >/dev/null 2>&1 || true
+          docker network rm marketplace-dast >/dev/null 2>&1 || true
+
+      - name: Log in to GitHub Container Registry
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io \
+            --username "$REGISTRY_USER" \
+            --password-stdin
+
+      - name: Publish image after DAST gate
+        run: |
+          docker push "$IMAGE_REVISION"
+          docker push "$IMAGE_ENVIRONMENT"
+
+      - name: Resolve published image digest
+        run: |
+          image_digest="$(docker buildx imagetools inspect "$IMAGE_REVISION" --format '{{.Manifest.Digest}}')"
+          if [[ ! "$image_digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::The registry did not return a valid image digest."
+            exit 1
+          fi
+          echo "IMAGE_DIGEST=$IMAGE_REPOSITORY@$image_digest" >> "$GITHUB_ENV"
+
+      - name: Write delivery summary
+        env:
+          DELIVERY_ENVIRONMENT: ${{ github.event.workflow_run.head_branch }}
+          DELIVERY_REVISION: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          {
+            echo "## Backend image delivered"
+            echo
+            echo "- Environment: \`$DELIVERY_ENVIRONMENT\`"
+            echo "- Revision: \`$DELIVERY_REVISION\`"
+            echo "- Revision tag: \`$IMAGE_REVISION\`"
+            echo "- Environment tag: \`$IMAGE_ENVIRONMENT\`"
+            echo "- Digest reference: \`$IMAGE_DIGEST\`"
+            echo
+            echo "The image is available in GHCR. Deployment to a VM or cluster is intentionally not started until a target and protected environment credentials are configured."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -23,6 +23,8 @@ function parseOrigin(value: string): string | null {
   try {
     const url = new URL(value);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    // WHATWG URL accepts `*` in a host (`https://*.example.com`); a wildcard is never an origin.
+    if (url.host.includes('*')) return null;
     // An origin has no path, query or fragment: the serialized origin must match exactly.
     return url.origin === value ? url.origin : null;
   } catch {
@@ -40,6 +42,35 @@ function isTrustedProxyEntry(entry: string): boolean {
   if (!/^\d{1,3}$/.test(prefix)) return false;
   return Number(prefix) <= (version === 4 ? 32 : 128);
 }
+
+// Production limits: a catch-all subnet (0.0.0.0/0, ::/0, or split equivalents
+// such as 0.0.0.0/1,128.0.0.0/1) or a large hop count lets clients choose
+// req.ip through X-Forwarded-For, which defeats per-IP quotas.
+const MAX_TRUSTED_HOPS = 3;
+const MIN_IPV4_PREFIX = 8;
+const MIN_IPV6_PREFIX = 16;
+
+/** Expects an entry already accepted by isTrustedProxyEntry. */
+function isOverBroadSubnet(entry: string): boolean {
+  const [address = '', prefix] = entry.split('/');
+  if (prefix === undefined) return false;
+  return Number(prefix) < (isIP(address) === 4 ? MIN_IPV4_PREFIX : MIN_IPV6_PREFIX);
+}
+
+/**
+ * Deadline of one assistant turn (API-12), both provider calls and tools included.
+ * The upper bound keeps a turn under the 20 s target of the assistant module.
+ */
+export const ASSISTANT_TIMEOUT_MIN_MS = 1000;
+export const ASSISTANT_TIMEOUT_MAX_MS = 15_000;
+export const ASSISTANT_TIMEOUT_DEFAULT_MS = 8000;
+const ASSISTANT_TIMEOUT_MESSAGE = `must be an integer between ${String(ASSISTANT_TIMEOUT_MIN_MS)} and ${String(ASSISTANT_TIMEOUT_MAX_MS)} (milliseconds)`;
+export const ASSISTANT_MODES = ['mock', 'provider'] as const;
+export type AssistantMode = (typeof ASSISTANT_MODES)[number];
+
+const MIN_JWT_SECRET_LENGTH = 32;
+// Markers used by .env.example and the test setup; production refuses them.
+const PLACEHOLDER_SECRET_MARKERS = ['change-me', 'test-only'];
 
 const corsOrigins = z
   .string({ error: 'is required (comma-separated list of origins, may be empty)' })
@@ -115,6 +146,22 @@ const configSchema = z
       .default('64kb'),
     DATABASE_URL: postgresUrl,
     DATABASE_URL_TEST: postgresUrl.optional(),
+    // HS256 key for access tokens. 32+ characters; generate with
+    // `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
+    JWT_ACCESS_SECRET: z
+      .string({ error: `is required (at least ${String(MIN_JWT_SECRET_LENGTH)} characters)` })
+      .min(MIN_JWT_SECRET_LENGTH, { error: `must be at least ${String(MIN_JWT_SECRET_LENGTH)} characters` }),
+    JWT_ISSUER: z.string().trim().min(1).max(100).default('marketplace-api'),
+    JWT_AUDIENCE: z.string().trim().min(1).max(100).default('marketplace-clients'),
+    // `provider` is accepted here but refused when the app starts unless a remote
+    // adapter is registered (src/modules/assistant/providers/registry.ts).
+    ASSISTANT_MODE: z.enum(ASSISTANT_MODES, { error: `must be one of ${ASSISTANT_MODES.join(', ')}` }).default('mock'),
+    ASSISTANT_TIMEOUT_MS: z.coerce
+      .number({ error: ASSISTANT_TIMEOUT_MESSAGE })
+      .int({ error: ASSISTANT_TIMEOUT_MESSAGE })
+      .min(ASSISTANT_TIMEOUT_MIN_MS, { error: ASSISTANT_TIMEOUT_MESSAGE })
+      .max(ASSISTANT_TIMEOUT_MAX_MS, { error: ASSISTANT_TIMEOUT_MESSAGE })
+      .default(ASSISTANT_TIMEOUT_DEFAULT_MS),
   })
   .superRefine((config, ctx) => {
     if (config.NODE_ENV === 'test' && config.DATABASE_URL_TEST === undefined) {
@@ -126,6 +173,30 @@ const configSchema = z
         code: 'custom',
         path: ['TRUST_PROXY'],
         message: 'must not be true when NODE_ENV=production (use false, a hop count or a list of trusted addresses/subnets)',
+      });
+    }
+    if (config.NODE_ENV === 'production' && typeof config.TRUST_PROXY === 'number' && config.TRUST_PROXY > MAX_TRUSTED_HOPS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TRUST_PROXY'],
+        message: `must not exceed ${String(MAX_TRUSTED_HOPS)} hops when NODE_ENV=production`,
+      });
+    }
+    if (config.NODE_ENV === 'production' && Array.isArray(config.TRUST_PROXY) && config.TRUST_PROXY.some(isOverBroadSubnet)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TRUST_PROXY'],
+        message: `must not contain subnets broader than /${String(MIN_IPV4_PREFIX)} (IPv4) or /${String(MIN_IPV6_PREFIX)} (IPv6) when NODE_ENV=production`,
+      });
+    }
+    if (
+      config.NODE_ENV === 'production' &&
+      PLACEHOLDER_SECRET_MARKERS.some((marker) => config.JWT_ACCESS_SECRET.toLowerCase().includes(marker))
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_ACCESS_SECRET'],
+        message: 'must not be a placeholder value when NODE_ENV=production',
       });
     }
     if (config.DATABASE_URL_TEST !== undefined && config.DATABASE_URL_TEST === config.DATABASE_URL) {

@@ -5,4 +5,11 @@ coverage/
 .env.*
 !.env.example
 *.log
+*.tsbuildinfo
 .agents/
+.git
+.npmrc
+coverage
+Hanane/
+tasks_Hanane.md
+.Hanane/

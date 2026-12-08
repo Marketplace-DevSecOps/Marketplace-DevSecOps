@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { ERROR_CATALOGUE, type ErrorBody, type ErrorCode, type FieldIssue } from '../contracts/errors.js';
+import { databaseErrorCode, isDatabaseUnavailable } from '../infrastructure/prismaErrors.js';
 
 export type { ErrorBody, ErrorCode, FieldIssue } from '../contracts/errors.js';
 
@@ -64,6 +65,9 @@ function toAppError(err: unknown): AppError | null {
   return null;
 }
 
+/** Refusals logged as `security.access.denied` (404s of private resources are not: they look like any 404). */
+const ACCESS_DENIED_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>(['UNAUTHORIZED', 'FORBIDDEN', 'CORS_FORBIDDEN']);
+
 export const notFoundHandler: RequestHandler = (_req, _res, next) => {
   next(new AppError('NOT_FOUND'));
 };
@@ -79,10 +83,19 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   }
 
   const known = toAppError(err);
-  const appError = known ?? new AppError('INTERNAL_ERROR');
+  const unavailable = known === null && isDatabaseUnavailable(err);
+  const appError = known ?? new AppError(unavailable ? 'SERVICE_UNAVAILABLE' : 'INTERNAL_ERROR');
 
-  if (known === null) {
+  if (unavailable) {
+    // Only the code: driver messages carry host names and ports.
+    req.log.error({ dependency: 'database', code: databaseErrorCode(err) }, 'dependency.unavailable');
+  } else if (known === null) {
     req.log.error({ err }, 'unhandled error');
+  } else if (ACCESS_DENIED_CODES.has(appError.code)) {
+    // Security events carry the code only; the request line already holds the route and correlation id.
+    req.log.warn({ code: appError.code }, 'security.access.denied');
+  } else if (appError.code === 'RATE_LIMITED') {
+    req.log.warn({ code: appError.code }, 'security.quota.exceeded');
   }
 
   const body: ErrorBody = {

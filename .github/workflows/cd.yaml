@@ -129,12 +129,16 @@ jobs:
 
       - name: Run OWASP ZAP baseline DAST
         run: |
+          docker pull ghcr.io/zaproxy/zaproxy:stable
+
           docker run --rm \
             --network marketplace-dast \
             --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
             --workdir /zap/wrk \
+            --env ZAP_JVM_OPTIONS="-Xmx1g" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py \
+              -d \
               -t http://marketplace-dast-api:3000/api/v1/ \
               -r dast-zap-report.html \
               -J dast-zap-report.json \

@@ -115,12 +115,37 @@ jobs:
             --env JWT_AUDIENCE=marketplace-dast \
             "$IMAGE_REVISION"
 
+          api_health_url='http://127.0.0.1:3001/api/v1/health'
+          network_health_script='const http = require("node:http"); const request = http.get("http://marketplace-dast-api:3000/api/v1/health", { timeout: 5000 }, response => { let body = ""; response.setEncoding("utf8"); response.on("data", chunk => { body += chunk; }); response.on("end", () => { process.exit(response.statusCode === 200 && body.includes(`"status":"ok"`) ? 0 : 1); }); }); request.on("timeout", () => request.destroy()); request.on("error", () => process.exit(1));'
+          consecutive_health_checks=0
           for attempt in $(seq 1 60); do
-            if curl --fail --silent --show-error http://127.0.0.1:3001/api/v1/health >/dev/null; then
-              exit 0
+            api_running="$(docker inspect --format '{{.State.Running}}' marketplace-dast-api 2>/dev/null || true)"
+            host_health=1
+            network_health=1
+            if [[ "$api_running" == 'true' ]] && \
+              curl --fail --silent --show-error --max-time 5 \
+                --retry 2 --retry-connrefused --retry-delay 1 \
+                "$api_health_url" | grep -Fq '"status":"ok"'; then
+              host_health=0
+            fi
+            if [[ "$host_health" -eq 0 ]] && \
+              docker run --rm --network marketplace-dast "$IMAGE_REVISION" \
+                node --eval "$network_health_script" >/dev/null 2>&1; then
+              network_health=0
+            fi
+
+            if [[ "$host_health" -eq 0 && "$network_health" -eq 0 ]]; then
+              consecutive_health_checks=$((consecutive_health_checks + 1))
+              echo "DAST API health check ${consecutive_health_checks}/5 passed."
+              if [[ "$consecutive_health_checks" -ge 5 ]]; then
+                exit 0
+              fi
+            else
+              consecutive_health_checks=0
             fi
             if [[ "$attempt" == 60 ]]; then
-              echo '::error::The DAST API service did not become ready.'
+              echo '::error::The DAST API service did not pass the repeated host and network health checks.'
+              docker inspect marketplace-dast-api || true
               docker logs marketplace-dast-api || true
               exit 1
             fi
@@ -132,32 +157,67 @@ jobs:
           zap_image='ghcr.io/zaproxy/zaproxy:2.16.1'
           docker pull "$zap_image"
 
-          set +e
-          docker run --rm \
-            --network marketplace-dast \
-            --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
-            --workdir /zap/wrk \
-            --env ZAP_JVM_OPTIONS="-Xmx1g" \
-            "$zap_image" \
-            zap-baseline.py \
-              -d \
-              -t http://marketplace-dast-api:3000/api/v1/ \
-              -r dast-zap-report.html \
-              -J dast-zap-report.json \
-              -w dast-zap-report.md \
-              -l WARN \
-              -I
-          zap_status=$?
-          set -e
+          zap_status=3
+          max_zap_attempts=3
+          for zap_attempt in $(seq 1 "$max_zap_attempts"); do
+            zap_container="marketplace-dast-zap-$zap_attempt"
+            docker rm --force "$zap_container" >/dev/null 2>&1 || true
+            echo "Starting ZAP attempt ${zap_attempt}/${max_zap_attempts}."
+
+            set +e
+            docker run \
+              --name "$zap_container" \
+              --network marketplace-dast \
+              --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
+              --workdir /zap/wrk \
+              --env ZAP_JVM_OPTIONS="-Xmx1g" \
+              --env ZAP_LOG_LEVEL=DEBUG \
+              "$zap_image" \
+              zap-baseline.py \
+                -d \
+                -t http://marketplace-dast-api:3000/api/v1/ \
+                -r dast-zap-report.html \
+                -J dast-zap-report.json \
+                -w dast-zap-report.md \
+                -l WARN \
+                -I \
+                -z '-loglevel DEBUG'
+            zap_status=$?
+            set -e
+
+            docker logs "$zap_container" > "dast-zap-attempt-${zap_attempt}.log" 2>&1 || true
+            for zap_internal_log in /home/zap/.ZAP/zap.log /home/zap/.ZAP_D/zap.log; do
+              if docker cp "$zap_container:$zap_internal_log" "dast-zap-attempt-${zap_attempt}.internal.log" >/dev/null 2>&1; then
+                break
+              fi
+            done
+            docker inspect "$zap_container" > "dast-zap-attempt-${zap_attempt}.inspect.json" 2>&1 || true
+            echo "ZAP attempt ${zap_attempt} exited with code ${zap_status}."
+
+            if [[ "$zap_status" -eq 0 ]]; then
+              break
+            fi
+            if [[ "$zap_status" -ne 3 || "$zap_attempt" -eq "$max_zap_attempts" ]]; then
+              break
+            fi
+            echo 'ZAP reported a startup failure; waiting before retry.'
+            sleep 5
+          done
 
           if [[ "$zap_status" -ne 0 ]]; then
-            echo "::error::ZAP failed with exit code $zap_status."
+            echo "::error::ZAP failed with exit code $zap_status after $zap_attempt attempt(s)."
             echo '--- API container status ---'
             docker ps -a --filter name=marketplace-dast-api
             echo '--- API container logs ---'
             docker logs marketplace-dast-api 2>&1 || true
+            echo '--- ZAP container diagnostics ---'
+            for diagnostic_file in dast-zap-attempt-*.log dast-zap-attempt-*.inspect.json; do
+              [[ -e "$diagnostic_file" ]] || continue
+              echo "--- $diagnostic_file ---"
+              sed -n '1,240p' "$diagnostic_file" || true
+            done
             echo '--- ZAP reports/files in workspace ---'
-            ls -la dast-zap-report.* 2>/dev/null || true
+            ls -la dast-zap-report.* dast-zap-attempt-* 2>/dev/null || true
           fi
 
           exit "$zap_status"
@@ -171,6 +231,9 @@ jobs:
             dast-zap-report.html
             dast-zap-report.json
             dast-zap-report.md
+            dast-zap-attempt-*.log
+            dast-zap-attempt-*.internal.log
+            dast-zap-attempt-*.inspect.json
           if-no-files-found: warn
           retention-days: 14
 
@@ -194,7 +257,7 @@ jobs:
       - name: Tear down ephemeral DAST environment
         if: always()
         run: |
-          docker rm --force marketplace-dast-api marketplace-dast-db >/dev/null 2>&1 || true
+          docker rm --force marketplace-dast-api marketplace-dast-db marketplace-dast-zap-1 marketplace-dast-zap-2 marketplace-dast-zap-3 >/dev/null 2>&1 || true
           docker network rm marketplace-dast >/dev/null 2>&1 || true
 
       - name: Log in to GitHub Container Registry

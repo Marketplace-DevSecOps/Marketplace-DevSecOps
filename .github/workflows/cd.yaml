@@ -129,18 +129,38 @@ jobs:
 
       - name: Run OWASP ZAP baseline DAST
         run: |
+          zap_image='ghcr.io/zaproxy/zaproxy:2.16.1'
+          docker pull "$zap_image"
+
+          set +e
           docker run --rm \
             --network marketplace-dast \
             --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
             --workdir /zap/wrk \
-            ghcr.io/zaproxy/zaproxy:stable \
+            --env ZAP_JVM_OPTIONS="-Xmx1g" \
+            "$zap_image" \
             zap-baseline.py \
+              -d \
               -t http://marketplace-dast-api:3000/api/v1/ \
               -r dast-zap-report.html \
               -J dast-zap-report.json \
               -w dast-zap-report.md \
               -l WARN \
               -I
+          zap_status=$?
+          set -e
+
+          if [[ "$zap_status" -ne 0 ]]; then
+            echo "::error::ZAP failed with exit code $zap_status."
+            echo '--- API container status ---'
+            docker ps -a --filter name=marketplace-dast-api
+            echo '--- API container logs ---'
+            docker logs marketplace-dast-api 2>&1 || true
+            echo '--- ZAP reports/files in workspace ---'
+            ls -la dast-zap-report.* 2>/dev/null || true
+          fi
+
+          exit "$zap_status"
 
       - name: Upload DAST reports
         if: always()

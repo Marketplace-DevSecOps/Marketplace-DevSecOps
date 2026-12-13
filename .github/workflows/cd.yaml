@@ -161,16 +161,21 @@ jobs:
           max_zap_attempts=3
           for zap_attempt in $(seq 1 "$max_zap_attempts"); do
             zap_container="marketplace-dast-zap-$zap_attempt"
+            zap_home="$RUNNER_TEMP/marketplace-dast-zap-home-$zap_attempt"
+            mkdir -p "$zap_home"
             docker rm --force "$zap_container" >/dev/null 2>&1 || true
             echo "Starting ZAP attempt ${zap_attempt}/${max_zap_attempts}."
 
             set +e
             docker run \
               --name "$zap_container" \
+              --user "$(id -u):$(id -g)" \
               --network marketplace-dast \
               --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
+              --volume "$zap_home:/tmp/zap-home:rw" \
               --workdir /zap/wrk \
-              --env ZAP_JVM_OPTIONS="-Xmx1g" \
+              --env HOME=/tmp/zap-home \
+              --env ZAP_JVM_OPTIONS="-Xmx1g -Duser.home=/tmp/zap-home" \
               --env ZAP_LOG_LEVEL=DEBUG \
               "$zap_image" \
               zap-baseline.py \
@@ -186,7 +191,12 @@ jobs:
             set -e
 
             docker logs "$zap_container" > "dast-zap-attempt-${zap_attempt}.log" 2>&1 || true
-            for zap_internal_log in /home/zap/.ZAP/zap.log /home/zap/.ZAP_D/zap.log; do
+            for zap_internal_log in \
+              /zap/wrk/zap.out \
+              /tmp/zap-home/.ZAP/zap.log \
+              /tmp/zap-home/.ZAP_D/zap.log \
+              /home/zap/.ZAP/zap.log \
+              /home/zap/.ZAP_D/zap.log; do
               if docker cp "$zap_container:$zap_internal_log" "dast-zap-attempt-${zap_attempt}.internal.log" >/dev/null 2>&1; then
                 break
               fi

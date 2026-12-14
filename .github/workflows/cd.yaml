@@ -22,7 +22,9 @@ jobs:
       (github.event.workflow_run.head_branch == 'staging' ||
       github.event.workflow_run.head_branch == 'production')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # ZAP's pinned image can take more than 20 minutes to download on a cold
+    # GitHub-hosted runner; leave enough budget for the scan after the pull.
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write

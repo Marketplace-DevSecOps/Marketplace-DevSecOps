@@ -22,7 +22,9 @@ jobs:
       (github.event.workflow_run.head_branch == 'staging' ||
       github.event.workflow_run.head_branch == 'production')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # ZAP's pinned image can take more than 20 minutes to download on a cold
+    # GitHub-hosted runner; leave enough budget for the scan after the pull.
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
@@ -161,21 +163,19 @@ jobs:
           max_zap_attempts=3
           for zap_attempt in $(seq 1 "$max_zap_attempts"); do
             zap_container="marketplace-dast-zap-$zap_attempt"
-            zap_home="$RUNNER_TEMP/marketplace-dast-zap-home-$zap_attempt"
-            mkdir -p "$zap_home"
+            zap_work="$RUNNER_TEMP/marketplace-dast-zap-work-$zap_attempt"
+            mkdir -p "$zap_work"
+            chmod 0777 "$zap_work"
             docker rm --force "$zap_container" >/dev/null 2>&1 || true
             echo "Starting ZAP attempt ${zap_attempt}/${max_zap_attempts}."
 
             set +e
             docker run \
               --name "$zap_container" \
-              --user "$(id -u):$(id -g)" \
               --network marketplace-dast \
-              --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
-              --volume "$zap_home:/tmp/zap-home:rw" \
+              --volume "$zap_work:/zap/wrk/:rw" \
               --workdir /zap/wrk \
-              --env HOME=/tmp/zap-home \
-              --env ZAP_JVM_OPTIONS="-Xmx1g -Duser.home=/tmp/zap-home" \
+              --env ZAP_JVM_OPTIONS="-Xmx1g" \
               --env ZAP_LOG_LEVEL=DEBUG \
               "$zap_image" \
               zap-baseline.py \
@@ -186,15 +186,19 @@ jobs:
                 -w dast-zap-report.md \
                 -l WARN \
                 -I \
+                -T 5 \
                 -z '-loglevel DEBUG'
             zap_status=$?
             set -e
 
+            for report_file in dast-zap-report.html dast-zap-report.json dast-zap-report.md zap.out; do
+              if [[ -f "$zap_work/$report_file" ]]; then
+                cp "$zap_work/$report_file" "$GITHUB_WORKSPACE/$report_file"
+              fi
+            done
             docker logs "$zap_container" > "dast-zap-attempt-${zap_attempt}.log" 2>&1 || true
             for zap_internal_log in \
               /zap/wrk/zap.out \
-              /tmp/zap-home/.ZAP/zap.log \
-              /tmp/zap-home/.ZAP_D/zap.log \
               /home/zap/.ZAP/zap.log \
               /home/zap/.ZAP_D/zap.log; do
               if docker cp "$zap_container:$zap_internal_log" "dast-zap-attempt-${zap_attempt}.internal.log" >/dev/null 2>&1; then

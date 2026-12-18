@@ -1,0 +1,18 @@
+title = "RetroMarket Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+# These paths contain verified non-secret evidence, test fixtures, or prose
+# that trigger only the generic-api-key detector. Other Gitleaks rules remain
+# enabled for the same files.
+[[allowlists]]
+description = "Verified generic-api-key false positives"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^docs/anas/preuves/.*\.json$''',
+  '''^docs/backend/security-register\.md$''',
+  '''^docs/responsibilities/Anas_HALLOUMI\.md$''',
+  '''^backend/tests/unit/config\.test\.ts$''',
+  '''^backend/tests/security/validation-leak\.test\.ts$''',
+]

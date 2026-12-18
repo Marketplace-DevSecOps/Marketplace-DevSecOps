@@ -220,7 +220,8 @@ jobs:
 
       - name: Record SonarQube branch policy
         if: steps.sonar.outcome == 'skipped'
-        run: echo "SonarQube: NOT RUN (branch analysis is restricted to the repository default branch)." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "SonarQube: NOT RUN (branch analysis is restricted to the repository default branch)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Download backend coverage
         if: steps.sonar.outputs.enabled == 'true'

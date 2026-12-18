@@ -255,9 +255,19 @@ jobs:
             -Dsonar.javascript.lcov.reportPaths=backend/coverage/lcov.info,mobile/coverage/lcov.info,web/coverage/lcov.info
 
   sca:
-    name: Software Composition Analysis
+    name: SCA - ${{ matrix.component.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        component:
+          - name: backend
+            path: backend
+          - name: mobile
+            path: mobile
+          - name: web
+            path: web
 
     steps:
       - name: Checkout source code
@@ -270,57 +280,29 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Prepare audit reports directory
+      - name: Prepare audit report directory
         run: mkdir -p sca-reports
 
-      - name: Install backend dependencies
-        working-directory: backend
+      - name: Install dependencies
+        working-directory: ${{ matrix.component.path }}
         run: npm ci --ignore-scripts
 
-      - name: Audit backend dependencies
-        id: audit-backend
-        continue-on-error: true
-        working-directory: backend
-        run: npm audit --audit-level=high --json > "$GITHUB_WORKSPACE/sca-reports/backend-npm-audit.json"
+      - name: Audit dependencies
+        working-directory: ${{ matrix.component.path }}
+        run: >-
+          npm audit
+          --audit-level=high
+          --json
+          > "$GITHUB_WORKSPACE/sca-reports/${{ matrix.component.name }}-npm-audit.json"
 
-      - name: Install mobile dependencies
-        working-directory: mobile
-        run: npm ci --ignore-scripts
-
-      - name: Audit mobile dependencies
-        id: audit-mobile
-        continue-on-error: true
-        working-directory: mobile
-        run: npm audit --audit-level=high --json > "$GITHUB_WORKSPACE/sca-reports/mobile-npm-audit.json"
-
-      - name: Install web dependencies
-        working-directory: web
-        run: npm ci --ignore-scripts
-
-      - name: Audit web dependencies
-        id: audit-web
-        continue-on-error: true
-        working-directory: web
-        run: npm audit --audit-level=high --json > "$GITHUB_WORKSPACE/sca-reports/web-npm-audit.json"
-
-      - name: Upload SCA audit reports
+      - name: Upload audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sca-audit-reports-${{ github.sha }}
-          path: sca-reports/
+          name: sca-${{ matrix.component.name }}-audit-${{ github.sha }}
+          path: sca-reports/${{ matrix.component.name }}-npm-audit.json
           if-no-files-found: error
           retention-days: 7
-
-      - name: Enforce SCA HIGH and CRITICAL threshold
-        if: always()
-        run: |
-          if [[ "${{ steps.audit-backend.outcome }}" == "failure" || \
-                "${{ steps.audit-mobile.outcome }}" == "failure" || \
-                "${{ steps.audit-web.outcome }}" == "failure" ]]; then
-            echo "::error::SCA found HIGH or CRITICAL vulnerabilities. See the uploaded audit reports."
-            exit 1
-          fi
 
   build:
     name: Build applications and release image

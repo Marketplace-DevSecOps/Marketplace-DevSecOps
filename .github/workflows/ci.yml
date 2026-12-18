@@ -304,6 +304,45 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  secret-scanning:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout full Git history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Prepare redacted Gitleaks report directory
+        run: mkdir -p "$RUNNER_TEMP/gitleaks"
+
+      - name: Scan Git history with Gitleaks
+        run: >-
+          docker run --rm
+          --volume "${GITHUB_WORKSPACE}:/repo:ro"
+          --volume "$RUNNER_TEMP/gitleaks:/output"
+          ghcr.io/gitleaks/gitleaks:v8.30.1
+          git
+          --redact
+          --report-format sarif
+          --report-path /output/gitleaks.sarif
+          --exit-code 1
+          /repo
+
+      - name: Upload redacted Gitleaks report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: secret-scanning-gitleaks-${{ github.sha }}
+          path: ${{ runner.temp }}/gitleaks/gitleaks.sarif
+          if-no-files-found: warn
+          retention-days: 7
+
   build:
     name: Build applications and release image
     runs-on: ubuntu-latest

@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-18T19:18:31.132Z",
+  "finishedAt": "2026-12-18T19:20:06.319Z",
+  "status": "passed",
+  "runtime": "Real local PostgreSQL, shared backend, actual mobile REST/session/socket/history code",
+  "nativeMobileValidated": false,
+  "realWebUiValidated": false,
+  "secureStoreNativeValidated": false,
+  "storage": "Injected memory store only",
+  "offlineLogoutMethod": "Planned: injected client transport failure, followed by real cleanup revocation",
+  "postgresVersion": "18.3",
+  "cases": [
+    {
+      "id": "MOBILE-REAL-01",
+      "status": "passed"
+    },
+    {
+      "id": "MOBILE-REAL-02",
+      "status": "passed"
+    },
+    {
+      "id": "MOBILE-REAL-03",
+      "status": "passed"
+    },
+    {
+      "id": "MOBILE-REAL-04",
+      "status": "passed"
+    },
+    {
+      "id": "MOBILE-REAL-05",
+      "status": "passed"
+    },
+    {
+      "id": "MOBILE-REAL-06",
+      "status": "passed"
+    },
+    {
+      "id": "MOBILE-REAL-07",
+      "status": "passed"
+    }
+  ],
+  "backendCampaigns": {
+    "passed": 27,
+    "failed": 0,
+    "cases": [
+      {
+        "id": "INT-MSG-01",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-02",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-03",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-04",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-05",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-06",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-07",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-08",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-01",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-02",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-03",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-04",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-05",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-06",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-06",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-07",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-08",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-09",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-10",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-11",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-12",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-13",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-14",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-15",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-16",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-16",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-16",
+        "status": "passed"
+      }
+    ]
+  },
+  "cleanup": [
+    {
+      "resource": "isolated_postgres",
+      "success": true
+    },
+    {
+      "resource": "private_temp_files",
+      "success": true
+    }
+  ],
+  "blocker": null,
+  "redaction": "No passwords, tokens, account identifiers, message contents, device identifiers, raw assertions or connection URLs retained.",
+  "sourceSha256": {
+    "backend/scripts/validate-mobile-local.mjs": "f7fbde633c21aafc795a89d55702dcbc1311ecea6a544c4e444d68a748244115",
+    "mobile/src/services/serviceFactory.ts": "f0a3e81ea8726d104f4e4710e9ec1d727f7573eeb606e6dbdf4a2657051b3be3",
+    "mobile/src/services/http.ts": "38f2bb1e02185a978429c292db3c7fc74e17df494d7b8e85533c6f23e8912e8e",
+    "mobile/src/services/sessionController.ts": "cb749f5adf4f0a2249be968adeb8e74a03a4a679e981a3b3ff4b91b6c2cb7485",
+    "mobile/src/services/sessionTransport.ts": "5e237dc3f5664a4ca3c9c735b89baa5801c022ca686edaed84ad4fe309dc42e9",
+    "mobile/src/services/realtime/realtimeManager.ts": "b8f023bd8f95ebaee078b63272cfc8850f3939dce08298a670d553e4b7349217",
+    "mobile/src/features/messages/conversationController.ts": "0a6b6d9b448d1e46dcd2e2c1a9d268c38d1b68fc58dbde5cc1c1a829741ad857"
+  },
+  "sourceChangedDuringRun": false
+}

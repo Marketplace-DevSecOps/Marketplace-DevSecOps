@@ -1,4 +1,4 @@
-/** Run from the repository: node backend/scripts/run-messaging-interop.ts
+/** Run from the repository: node --import ./backend/node_modules/tsx/dist/loader.mjs backend/scripts/run-messaging-interop.ts
  * Docker permission is required. Never uses or resets an existing database.
  * Uses the shared backend Dockerfile and PostgreSQL 16 on a private test network.
  */

@@ -3,11 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import type { RefreshTokenStore } from './sessionTypes';
 import type { ApiConfig } from './config';
-
-export class SecureStorageError extends Error {
-  readonly name = 'SecureStorageError';
-  constructor() { super('Le stockage sécurisé est inaccessible.'); }
-}
+import { SecureStorageError } from './storageError';
+export { SecureStorageError } from './storageError';
 const record = z.strictObject({
   version: z.literal(1), audience: z.string().max(2048),
   refreshToken: z.string().min(1).max(4096),

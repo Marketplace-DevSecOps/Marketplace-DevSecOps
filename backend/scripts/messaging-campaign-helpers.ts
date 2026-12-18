@@ -1,23 +1,32 @@
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 
 export type CampaignCheck = { stage: string; exitCode: number | null };
 type DockerRunner = (stage: string, args: string[], record?: boolean) => SpawnSyncReturns<string>;
 
-const DOCKER_BINARY = '/usr/bin/docker';
-const TRUSTED_PATH = '/usr/sbin:/usr/bin:/sbin:/bin';
+// Never resolve an executable from the working directory or caller-controlled PATH.
+export function campaignPlatform(platform: NodeJS.Platform = process.platform) {
+  if (platform === 'win32') return {
+    binary: 'C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe',
+    path: 'C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Windows\\System32;C:\\Windows',
+  };
+  if (platform === 'linux') return { binary: '/usr/bin/docker', path: '/usr/sbin:/usr/bin:/sbin:/bin' };
+  throw new Error('Unsupported campaign host platform');
+}
 
-export function createCampaignEnvironment(databaseName: string, campaignName: string): NodeJS.ProcessEnv {
-  const postgresPassword = process.env.POSTGRES_PASSWORD;
-  if (!postgresPassword) throw new Error(`POSTGRES_PASSWORD is required to run the messaging ${campaignName} campaign`);
-  return { ...process.env, PATH: TRUSTED_PATH, POSTGRES_PASSWORD: postgresPassword, NODE_ENV: 'test',
+export function createCampaignEnvironment(databaseName: string, _campaignName: string, platform: NodeJS.Platform = process.platform): NodeJS.ProcessEnv {
+  const postgresPassword = process.env.POSTGRES_PASSWORD || randomBytes(32).toString('hex');
+  // Windows environment names are case insensitive; remove all PATH aliases.
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'PATH'));
+  return { ...inherited, PATH: campaignPlatform(platform).path, POSTGRES_PASSWORD: postgresPassword, NODE_ENV: 'test',
     DATABASE_URL: `postgresql://marketplace:${encodeURIComponent(postgresPassword)}@db-dev:5432/marketplace_dev`,
     DATABASE_URL_TEST: `postgresql://marketplace:${encodeURIComponent(postgresPassword)}@db-test:5432/${databaseName}` };
 }
 
-export function createDockerRunner(cwd: string, environment: NodeJS.ProcessEnv, checks: CampaignCheck[]): DockerRunner {
+export function createDockerRunner(cwd: string, environment: NodeJS.ProcessEnv, checks: CampaignCheck[], platform: NodeJS.Platform = process.platform): DockerRunner {
   return (stage, args, record = true) => {
     process.stdout.write(stage + '\n');
-    const result = spawnSync(DOCKER_BINARY, args, { cwd, env: environment, encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
+    const result = spawnSync(campaignPlatform(platform).binary, args, { cwd, env: environment, encoding: 'utf8', windowsHide: true, shell: false, maxBuffer: 16 * 1024 * 1024 });
     if (record) checks.push({ stage, exitCode: result.status });
     return result;
   };

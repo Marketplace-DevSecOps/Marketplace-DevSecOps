@@ -1,4 +1,4 @@
-/** Run from the repository: node backend/scripts/run-messaging-security.ts
+/** Run from the repository: node --import ./backend/node_modules/tsx/dist/loader.mjs backend/scripts/run-messaging-security.ts
  * Docker permission is required. Never uses or resets an existing database.
  * Uses the shared backend Dockerfile and PostgreSQL 16 on a private test network.
  */
@@ -91,6 +91,9 @@ try {
     const rawPath = join(temporary, 'results.raw.json'); if (existsSync(rawPath)) rmSync(rawPath);
   }
   proof.finishedAt = new Date().toISOString(); mkdirSync(proofDirectory, { recursive: true });
+  if (proof.cleanup.some(item => !item.success)) {
+    proof.status = 'failed'; proof.blocker = { stage: 'Resource cleanup', code: 'cleanup_failed' };
+  }
   writeFileSync(proofPath, JSON.stringify(proof, null, 2) + '\n');
   process.stdout.write('Security campaign: ' + proof.status.toUpperCase() + '. Sanitized report: docs/anas/preuves/securite-messagerie-serveur.json\n');
   process.exitCode = proof.status === 'passed' ? 0 : proof.status === 'blocked' ? 2 : 1;

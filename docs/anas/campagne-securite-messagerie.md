@@ -84,7 +84,7 @@ Trois autres nouveaux tests du composant vérifient le retrait de la room et l'a
 Depuis un terminal Windows habituel, à la racine du dépôt, avec Docker Desktop accessible et Node 24 :
 
 ~~~powershell
-node backend/scripts/run-messaging-security.ts
+node --import ./backend/node_modules/tsx/dist/loader.mjs backend/scripts/run-messaging-security.ts
 ~~~
 
 La commande construit le backend partagé, vérifie types et lint ciblé, lance les 19 cas contre sa base isolée, nettoie ses conteneur/réseau/image et écrit docs/anas/preuves/securite-messagerie-serveur.json. Le JSON contient uniquement références de cas, statuts, durées, versions et empreintes des sources. Les identifiants de compte, jetons, mots de passe, contenus, sorties de commandes et détails bruts des assertions en sont exclus. Le rapport Vitest brut est temporaire puis supprimé. Un échec de prérequis donne BLOCKED et un code de sortie non nul ; il ne devient jamais PASSED.

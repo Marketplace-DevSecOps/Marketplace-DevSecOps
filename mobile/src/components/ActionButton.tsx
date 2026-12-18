@@ -20,7 +20,7 @@ export const ActionButton = forwardRef<ComponentRef<typeof Pressable>, Props>(fu
       disabled={disabled}
       accessibilityState={{ ...accessibilityState, disabled: Boolean(disabled) }}
       style={({ pressed }) => [
-        styles.base, styles[variant], (pressed || disabled) && styles.dimmed,
+        styles.base, styles[variant], pressed && styles.pressed, disabled && styles.dimmed,
       ]}
     >
       <AppText variant="label" style={variant === 'primary' ? styles.primaryText : styles.secondaryText}>
@@ -39,5 +39,6 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
   primaryText: { color: theme.colors.onPrimary, textAlign: 'center' },
   secondaryText: { color: theme.colors.primary, textAlign: 'center' },
+  pressed: { opacity: 0.9 },
   dimmed: { opacity: 0.65 },
 });

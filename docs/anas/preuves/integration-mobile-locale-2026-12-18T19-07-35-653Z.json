@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-18T19:07:35.656Z",
+  "finishedAt": "2026-12-18T19:11:54.901Z",
+  "status": "blocked",
+  "runtime": "Real local PostgreSQL, shared backend, actual mobile REST/session/socket/history code",
+  "nativeMobileValidated": false,
+  "realWebUiValidated": false,
+  "secureStoreNativeValidated": false,
+  "storage": "Injected memory store only",
+  "offlineLogoutMethod": "Planned: injected client transport failure, followed by real cleanup revocation",
+  "postgresVersion": "18.3",
+  "cases": [],
+  "backendCampaigns": null,
+  "cleanup": [
+    {
+      "resource": "isolated_postgres",
+      "success": true
+    },
+    {
+      "resource": "private_temp_files",
+      "success": true
+    }
+  ],
+  "blocker": {
+    "stage": "Connect and migrate isolated PostgreSQL",
+    "code": "local_validation_failed"
+  },
+  "redaction": "No passwords, tokens, account identifiers, message contents, device identifiers, raw assertions or connection URLs retained.",
+  "sourceSha256": {
+    "backend/scripts/validate-mobile-local.mjs": "06a9b7af9a284814544d17154c6f5c0aa64990f51afb3b5f496ebaa9afd17dd4",
+    "mobile/src/services/serviceFactory.ts": "f0a3e81ea8726d104f4e4710e9ec1d727f7573eeb606e6dbdf4a2657051b3be3",
+    "mobile/src/services/http.ts": "38f2bb1e02185a978429c292db3c7fc74e17df494d7b8e85533c6f23e8912e8e",
+    "mobile/src/services/sessionController.ts": "cb749f5adf4f0a2249be968adeb8e74a03a4a679e981a3b3ff4b91b6c2cb7485",
+    "mobile/src/services/sessionTransport.ts": "5e237dc3f5664a4ca3c9c735b89baa5801c022ca686edaed84ad4fe309dc42e9",
+    "mobile/src/services/realtime/realtimeManager.ts": "b8f023bd8f95ebaee078b63272cfc8850f3939dce08298a670d553e4b7349217",
+    "mobile/src/features/messages/conversationController.ts": "0a6b6d9b448d1e46dcd2e2c1a9d268c38d1b68fc58dbde5cc1c1a829741ad857"
+  }
+}

@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish-backend-image:
-    name: Build, DAST and publish backend image
+  build-image:
+    name: Build backend images
     if: >-
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion == 'success' &&
@@ -22,12 +22,14 @@ jobs:
       (github.event.workflow_run.head_branch == 'staging' ||
       github.event.workflow_run.head_branch == 'production')
     runs-on: ubuntu-latest
-    # ZAP's pinned image can take more than 20 minutes to download on a cold
-    # GitHub-hosted runner; leave enough budget for the scan after the pull.
-    timeout-minutes: 45
+    timeout-minutes: 20
+    outputs:
+      image_repository: ${{ steps.image-names.outputs.repository }}
+      image_revision: ${{ steps.image-names.outputs.revision }}
+      image_environment: ${{ steps.image-names.outputs.environment }}
+      image_ci: ${{ steps.image-names.outputs.ci }}
     permissions:
       contents: read
-      packages: write
 
     steps:
       - name: Checkout tested revision
@@ -38,6 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Compute image names
+        id: image-names
         env:
           REPOSITORY: ${{ github.repository }}
           REVISION: ${{ github.event.workflow_run.head_sha }}
@@ -45,16 +48,19 @@ jobs:
         run: |
           image_repository="ghcr.io/$(printf '%s' "$REPOSITORY/marketplace-backend" | tr '[:upper:]' '[:lower:]')"
           {
-            echo "IMAGE_REPOSITORY=$image_repository"
-            echo "IMAGE_REVISION=$image_repository:$REVISION"
-            echo "IMAGE_ENVIRONMENT=$image_repository:$TARGET_ENVIRONMENT"
-            echo "IMAGE_CI=marketplace-backend-dast-ci:$REVISION"
-          } >> "$GITHUB_ENV"
+            echo "repository=$image_repository"
+            echo "revision=$image_repository:$REVISION"
+            echo "environment=$image_repository:$TARGET_ENVIRONMENT"
+            echo "ci=marketplace-backend-dast-ci:$REVISION"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build release and migration images
         env:
           RELEASE_REVISION: ${{ github.event.workflow_run.head_sha }}
           SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+          IMAGE_REVISION: ${{ steps.image-names.outputs.revision }}
+          IMAGE_ENVIRONMENT: ${{ steps.image-names.outputs.environment }}
+          IMAGE_CI: ${{ steps.image-names.outputs.ci }}
         run: |
           docker build --pull --target runtime \
             --label "org.opencontainers.image.revision=$RELEASE_REVISION" \
@@ -66,6 +72,49 @@ jobs:
           docker build --pull --target ci \
             --tag "$IMAGE_CI" \
             backend
+
+      - name: Export images for downstream jobs
+        env:
+          IMAGE_REVISION: ${{ steps.image-names.outputs.revision }}
+          IMAGE_ENVIRONMENT: ${{ steps.image-names.outputs.environment }}
+          IMAGE_CI: ${{ steps.image-names.outputs.ci }}
+        run: |
+          docker save \
+            --output backend-images.tar \
+            "$IMAGE_REVISION" \
+            "$IMAGE_ENVIRONMENT" \
+            "$IMAGE_CI"
+
+      - name: Upload backend images
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-images-${{ github.event.workflow_run.head_sha }}
+          path: backend-images.tar
+          retention-days: 1
+
+  dast:
+    name: Dynamic application security testing
+    needs: build-image
+    runs-on: ubuntu-latest
+    # ZAP's pinned image can take more than 20 minutes to download on a cold
+    # GitHub-hosted runner; leave enough budget for the scan after the pull.
+    timeout-minutes: 45
+    env:
+      IMAGE_REPOSITORY: ${{ needs.build-image.outputs.image_repository }}
+      IMAGE_REVISION: ${{ needs.build-image.outputs.image_revision }}
+      IMAGE_ENVIRONMENT: ${{ needs.build-image.outputs.image_environment }}
+      IMAGE_CI: ${{ needs.build-image.outputs.image_ci }}
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download backend images
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-images-${{ github.event.workflow_run.head_sha }}
+
+      - name: Load backend images
+        run: docker load --input backend-images.tar
 
       - name: Prepare ephemeral DAST environment
         env:
@@ -273,6 +322,27 @@ jobs:
         run: |
           docker rm --force marketplace-dast-api marketplace-dast-db marketplace-dast-zap-1 marketplace-dast-zap-2 marketplace-dast-zap-3 >/dev/null 2>&1 || true
           docker network rm marketplace-dast >/dev/null 2>&1 || true
+
+  publish-image:
+    name: Publish backend image
+    needs: [build-image, dast]
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_REPOSITORY: ${{ needs.build-image.outputs.image_repository }}
+      IMAGE_REVISION: ${{ needs.build-image.outputs.image_revision }}
+      IMAGE_ENVIRONMENT: ${{ needs.build-image.outputs.image_environment }}
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download backend images
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-images-${{ github.event.workflow_run.head_sha }}
+
+      - name: Load backend images
+        run: docker load --input backend-images.tar
 
       - name: Log in to GitHub Container Registry
         env:

@@ -23,6 +23,11 @@ jobs:
       github.event.workflow_run.head_branch == 'production')
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      image_repository: ${{ steps.image-names.outputs.repository }}
+      image_revision: ${{ steps.image-names.outputs.revision }}
+      image_environment: ${{ steps.image-names.outputs.environment }}
+      image_ci: ${{ steps.image-names.outputs.ci }}
     permissions:
       contents: read
 
@@ -35,6 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Compute image names
+        id: image-names
         env:
           REPOSITORY: ${{ github.repository }}
           REVISION: ${{ github.event.workflow_run.head_sha }}
@@ -42,16 +48,19 @@ jobs:
         run: |
           image_repository="ghcr.io/$(printf '%s' "$REPOSITORY/marketplace-backend" | tr '[:upper:]' '[:lower:]')"
           {
-            echo "IMAGE_REPOSITORY=$image_repository"
-            echo "IMAGE_REVISION=$image_repository:$REVISION"
-            echo "IMAGE_ENVIRONMENT=$image_repository:$TARGET_ENVIRONMENT"
-            echo "IMAGE_CI=marketplace-backend-dast-ci:$REVISION"
-          } >> "$GITHUB_ENV"
+            echo "repository=$image_repository"
+            echo "revision=$image_repository:$REVISION"
+            echo "environment=$image_repository:$TARGET_ENVIRONMENT"
+            echo "ci=marketplace-backend-dast-ci:$REVISION"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build release and migration images
         env:
           RELEASE_REVISION: ${{ github.event.workflow_run.head_sha }}
           SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+          IMAGE_REVISION: ${{ steps.image-names.outputs.revision }}
+          IMAGE_ENVIRONMENT: ${{ steps.image-names.outputs.environment }}
+          IMAGE_CI: ${{ steps.image-names.outputs.ci }}
         run: |
           docker build --pull --target runtime \
             --label "org.opencontainers.image.revision=$RELEASE_REVISION" \
@@ -65,6 +74,10 @@ jobs:
             backend
 
       - name: Export images for downstream jobs
+        env:
+          IMAGE_REVISION: ${{ steps.image-names.outputs.revision }}
+          IMAGE_ENVIRONMENT: ${{ steps.image-names.outputs.environment }}
+          IMAGE_CI: ${{ steps.image-names.outputs.ci }}
         run: |
           docker save \
             --output backend-images.tar \
@@ -86,17 +99,15 @@ jobs:
     # ZAP's pinned image can take more than 20 minutes to download on a cold
     # GitHub-hosted runner; leave enough budget for the scan after the pull.
     timeout-minutes: 45
+    env:
+      IMAGE_REPOSITORY: ${{ needs.build-image.outputs.image_repository }}
+      IMAGE_REVISION: ${{ needs.build-image.outputs.image_revision }}
+      IMAGE_ENVIRONMENT: ${{ needs.build-image.outputs.image_environment }}
+      IMAGE_CI: ${{ needs.build-image.outputs.image_ci }}
     permissions:
       contents: read
 
     steps:
-      - name: Checkout tested revision
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 1
-          persist-credentials: false
-
       - name: Download backend images
         uses: actions/download-artifact@v4
         with:
@@ -104,20 +115,6 @@ jobs:
 
       - name: Load backend images
         run: docker load --input backend-images.tar
-
-      - name: Compute image names
-        env:
-          REPOSITORY: ${{ github.repository }}
-          REVISION: ${{ github.event.workflow_run.head_sha }}
-          TARGET_ENVIRONMENT: ${{ github.event.workflow_run.head_branch }}
-        run: |
-          image_repository="ghcr.io/$(printf '%s' "$REPOSITORY/marketplace-backend" | tr '[:upper:]' '[:lower:]')"
-          {
-            echo "IMAGE_REPOSITORY=$image_repository"
-            echo "IMAGE_REVISION=$image_repository:$REVISION"
-            echo "IMAGE_ENVIRONMENT=$image_repository:$TARGET_ENVIRONMENT"
-            echo "IMAGE_CI=marketplace-backend-dast-ci:$REVISION"
-          } >> "$GITHUB_ENV"
 
       - name: Prepare ephemeral DAST environment
         env:
@@ -330,6 +327,10 @@ jobs:
     name: Publish backend image
     needs: [build-image, dast]
     runs-on: ubuntu-latest
+    env:
+      IMAGE_REPOSITORY: ${{ needs.build-image.outputs.image_repository }}
+      IMAGE_REVISION: ${{ needs.build-image.outputs.image_revision }}
+      IMAGE_ENVIRONMENT: ${{ needs.build-image.outputs.image_environment }}
     permissions:
       contents: read
       packages: write
@@ -342,19 +343,6 @@ jobs:
 
       - name: Load backend images
         run: docker load --input backend-images.tar
-
-      - name: Compute image names
-        env:
-          REPOSITORY: ${{ github.repository }}
-          REVISION: ${{ github.event.workflow_run.head_sha }}
-          TARGET_ENVIRONMENT: ${{ github.event.workflow_run.head_branch }}
-        run: |
-          image_repository="ghcr.io/$(printf '%s' "$REPOSITORY/marketplace-backend" | tr '[:upper:]' '[:lower:]')"
-          {
-            echo "IMAGE_REPOSITORY=$image_repository"
-            echo "IMAGE_REVISION=$image_repository:$REVISION"
-            echo "IMAGE_ENVIRONMENT=$image_repository:$TARGET_ENVIRONMENT"
-          } >> "$GITHUB_ENV"
 
       - name: Log in to GitHub Container Registry
         env:

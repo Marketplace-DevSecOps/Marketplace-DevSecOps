@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish-backend-image:
-    name: Build, DAST and publish backend image
+  build-image:
+    name: Build backend images
     if: >-
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion == 'success' &&
@@ -22,12 +22,9 @@ jobs:
       (github.event.workflow_run.head_branch == 'staging' ||
       github.event.workflow_run.head_branch == 'production')
     runs-on: ubuntu-latest
-    # ZAP's pinned image can take more than 20 minutes to download on a cold
-    # GitHub-hosted runner; leave enough budget for the scan after the pull.
-    timeout-minutes: 45
+    timeout-minutes: 20
     permissions:
       contents: read
-      packages: write
 
     steps:
       - name: Checkout tested revision
@@ -66,6 +63,61 @@ jobs:
           docker build --pull --target ci \
             --tag "$IMAGE_CI" \
             backend
+
+      - name: Export images for downstream jobs
+        run: |
+          docker save \
+            --output backend-images.tar \
+            "$IMAGE_REVISION" \
+            "$IMAGE_ENVIRONMENT" \
+            "$IMAGE_CI"
+
+      - name: Upload backend images
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-images-${{ github.event.workflow_run.head_sha }}
+          path: backend-images.tar
+          retention-days: 1
+
+  dast:
+    name: Dynamic application security testing
+    needs: build-image
+    runs-on: ubuntu-latest
+    # ZAP's pinned image can take more than 20 minutes to download on a cold
+    # GitHub-hosted runner; leave enough budget for the scan after the pull.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout tested revision
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Download backend images
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-images-${{ github.event.workflow_run.head_sha }}
+
+      - name: Load backend images
+        run: docker load --input backend-images.tar
+
+      - name: Compute image names
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+          TARGET_ENVIRONMENT: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          image_repository="ghcr.io/$(printf '%s' "$REPOSITORY/marketplace-backend" | tr '[:upper:]' '[:lower:]')"
+          {
+            echo "IMAGE_REPOSITORY=$image_repository"
+            echo "IMAGE_REVISION=$image_repository:$REVISION"
+            echo "IMAGE_ENVIRONMENT=$image_repository:$TARGET_ENVIRONMENT"
+            echo "IMAGE_CI=marketplace-backend-dast-ci:$REVISION"
+          } >> "$GITHUB_ENV"
 
       - name: Prepare ephemeral DAST environment
         env:
@@ -273,6 +325,36 @@ jobs:
         run: |
           docker rm --force marketplace-dast-api marketplace-dast-db marketplace-dast-zap-1 marketplace-dast-zap-2 marketplace-dast-zap-3 >/dev/null 2>&1 || true
           docker network rm marketplace-dast >/dev/null 2>&1 || true
+
+  publish-image:
+    name: Publish backend image
+    needs: [build-image, dast]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download backend images
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-images-${{ github.event.workflow_run.head_sha }}
+
+      - name: Load backend images
+        run: docker load --input backend-images.tar
+
+      - name: Compute image names
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+          TARGET_ENVIRONMENT: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          image_repository="ghcr.io/$(printf '%s' "$REPOSITORY/marketplace-backend" | tr '[:upper:]' '[:lower:]')"
+          {
+            echo "IMAGE_REPOSITORY=$image_repository"
+            echo "IMAGE_REVISION=$image_repository:$REVISION"
+            echo "IMAGE_ENVIRONMENT=$image_repository:$TARGET_ENVIRONMENT"
+          } >> "$GITHUB_ENV"
 
       - name: Log in to GitHub Container Registry
         env:

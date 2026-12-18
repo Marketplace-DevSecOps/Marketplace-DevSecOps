@@ -1,5 +1,8 @@
 # Registre STRIDE — mobile et messagerie
 
+Actualisation du 18 décembre 2026 : [corrections, contrôles relancés, état des essais réels et actions restantes](finalisation-mission.md). Le Web est désormais présent ; les constats historiques ci-dessous restent datés. Aucune validation native ou interopérabilité des interfaces n’est ajoutée sans preuve.
+
+
 ## Actualisation du 3 décembre 2026
 
 Les tableaux prévisionnels conservés plus bas sont historiques. Le statut actuel est décrit ici et dans la [revue de sécurité](revue-securite-mobile.md). Les campagnes serveur précédentes attestent leurs révisions et leurs empreintes, pas un nouveau test effectué aujourd'hui. Les assertions natives restent non vérifiées. Aucun risque n'est accepté implicitement.

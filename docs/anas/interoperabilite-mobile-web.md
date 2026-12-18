@@ -1,5 +1,8 @@
 # Interopérabilité mobile / Web — relevé du 1er décembre 2026
 
+Actualisation du 18 décembre 2026 : [corrections, contrôles relancés, état des essais réels et actions restantes](finalisation-mission.md). Le Web est désormais présent ; les constats historiques ci-dessous restent datés. Aucune validation native ou interopérabilité des interfaces n’est ajoutée sans preuve.
+
+
 **L'interopérabilité réelle avec l'interface Web de Hanane n'est pas validée.** Aucune application Web, aucun package Vite/React Web autonome, composant de messagerie Web ou client Socket.IO Web n'a été trouvé dans le dossier local ni dans les arbres des branches publiées consultées. Le mobile Expo peut être exporté pour le Web ; cela ne constitue pas l'application de Hanane.
 
 ## Sources effectivement disponibles
@@ -54,7 +57,7 @@ L'exécution depuis l'environnement Codex reste bloquée au précontrôle Docker
 
 ```powershell
 # Depuis la racine MARKETPLACE DEVSECOPS
-node backend/scripts/run-messaging-interop.ts
+node --import ./backend/node_modules/tsx/dist/loader.mjs backend/scripts/run-messaging-interop.ts
 ```
 
 Il construit le backend existant, vérifie types/lint, crée une base PostgreSQL 16 sur un réseau temporaire privé sans port hôte, exécute les huit scénarios et supprime uniquement ses propres ressources. Il n'utilise ni ne réinitialise une base existante. Les mots de passe de cette base sont aléatoires, transmis par environnement et exclus des preuves. La sortie brute des assertions est supprimée ; seuls états, durées, versions et empreintes sont conservés.

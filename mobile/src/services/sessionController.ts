@@ -1,6 +1,6 @@
 import { mobileSessionSchema, type CurrentUserDto, type MobileSessionDto } from '../schemas/api';
 import { ApiError, type ServiceMode } from './errors';
-import { SecureStorageError } from './secureStorage';
+import { SecureStorageError } from './storageError';
 import type { NormalizedSessionAuth } from './sessionTransport';
 import type {
   LogoutResult, RefreshTokenStore, RequestCredential, Revocation, SessionAccess,

@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-18T19:21:45.019Z",
+  "baseCommit": "af0975a2cb29f7b19244cbb87fd4dcf4d799ca40",
+  "remoteHeadInspected": "197af419f45659fca81aee7fe07959585ebe2a65",
+  "status": "local_checks_passed_native_and_ui_interop_open",
+  "checks": {
+    "mobileTypes": {
+      "exitCode": 0
+    },
+    "mobileJest": {
+      "suitesPassed": 34,
+      "testsPassed": 478,
+      "testsFailed": 0,
+      "usesDoubles": true,
+      "files": [
+        {
+          "file": "src/tests/demo-journey.test.tsx",
+          "passed": 1
+        },
+        {
+          "file": "src/tests/navigation-flows.test.tsx",
+          "passed": 20
+        },
+        {
+          "file": "src/tests/realtime-navigation.test.tsx",
+          "passed": 4
+        },
+        {
+          "file": "src/tests/navigation.test.tsx",
+          "passed": 11
+        },
+        {
+          "file": "src/tests/contact-seller.test.tsx",
+          "passed": 13
+        },
+        {
+          "file": "src/tests/conversation-screen.test.tsx",
+          "passed": 11
+        },
+        {
+          "file": "src/tests/secure-storage.test.ts",
+          "passed": 5
+        },
+        {
+          "file": "src/tests/catalogue-search.test.tsx",
+          "passed": 10
+        },
+        {
+          "file": "src/tests/product-detail.test.tsx",
+          "passed": 14
+        },
+        {
+          "file": "src/tests/catalogue-list.test.tsx",
+          "passed": 7
+        },
+        {
+          "file": "src/tests/account-form.test.tsx",
+          "passed": 15
+        },
+        {
+          "file": "src/tests/mobile-resilience.test.tsx",
+          "passed": 29
+        },
+        {
+          "file": "src/tests/catalogue-navigation.test.tsx",
+          "passed": 1
+        },
+        {
+          "file": "src/tests/session-integration.test.ts",
+          "passed": 1
+        },
+        {
+          "file": "src/tests/conversations-list.test.tsx",
+          "passed": 7
+        },
+        {
+          "file": "src/tests/current-profile.test.tsx",
+          "passed": 13
+        },
+        {
+          "file": "src/tests/session.test.tsx",
+          "passed": 5
+        },
+        {
+          "file": "src/tests/realtime-manager.test.ts",
+          "passed": 25
+        },
+        {
+          "file": "src/tests/profile-controller.test.ts",
+          "passed": 21
+        },
+        {
+          "file": "src/tests/auth-contract.test.ts",
+          "passed": 7
+        },
+        {
+          "file": "src/tests/conversations-controller.test.ts",
+          "passed": 11
+        },
+        {
+          "file": "src/tests/authenticated-http.test.ts",
+          "passed": 7
+        },
+        {
+          "file": "src/tests/session-controller.test.ts",
+          "passed": 29
+        },
+        {
+          "file": "src/tests/catalogue-controller.test.ts",
+          "passed": 11
+        },
+        {
+          "file": "src/tests/conversation-recovery.test.ts",
+          "passed": 30
+        },
+        {
+          "file": "src/tests/api-services.test.ts",
+          "passed": 8
+        },
+        {
+          "file": "src/tests/service-mode.test.tsx",
+          "passed": 2
+        },
+        {
+          "file": "src/tests/storage-deadline.test.ts",
+          "passed": 5
+        },
+        {
+          "file": "src/tests/catalogue-filters.test.ts",
+          "passed": 23
+        },
+        {
+          "file": "src/tests/http.test.ts",
+          "passed": 28
+        },
+        {
+          "file": "src/tests/interop-contract.test.ts",
+          "passed": 20
+        },
+        {
+          "file": "src/tests/navigation-policy.test.ts",
+          "passed": 62
+        },
+        {
+          "file": "src/tests/api-config.test.ts",
+          "passed": 19
+        },
+        {
+          "file": "src/tests/realtime-transport.test.ts",
+          "passed": 3
+        }
+      ]
+    },
+    "sessionRegressionAfterExtraction": {
+      "suitesPassed": 5,
+      "passed": 47,
+      "failed": 0,
+      "subsetOfFullSuite": true
+    },
+    "screenRegressionAfterContrastFix": {
+      "suitesPassed": 4,
+      "passed": 68,
+      "failed": 0,
+      "subsetOfFullSuite": true
+    },
+    "networkAndReleasePolicies": {
+      "passed": 7,
+      "failed": 0
+    },
+    "backendTools": {
+      "typesExitCode": 0,
+      "lintExitCode": 0,
+      "passed": 6,
+      "failed": 0,
+      "databaseUsed": false
+    },
+    "expoExports": {
+      "androidExitCode": 0,
+      "webExitCode": 0,
+      "offline": true,
+      "telemetryDisabled": true,
+      "apkProduced": false
+    },
+    "sourceReview": {
+      "status": "manual_review_required",
+      "filesParsed": 125,
+      "fixtureCandidates": 17,
+      "blocks": 0,
+      "sameCandidateReferencesAsPreviousReview": true
+    },
+    "contrast": {
+      "method": "Calculated WCAG sRGB luminance from declared colors, pressed composite over white",
+      "beforePressed": 3.4163345137039536,
+      "afterPressed": 6.180900373948626,
+      "normalText": 14.40155582002345,
+      "mutedText": 6.9547048698544645,
+      "nativeRenderingMeasured": false
+    }
+  },
+  "blockers": {
+    "adbAuthorizedDevices": 0,
+    "dockerPipe": "access_denied",
+    "sandboxEscalation": "rejected_by_policy",
+    "webCleanInstall": "failed_offline_cache_and_network_attempt"
+  },
+  "notValidated": [
+    "Native SecureStore and Android lifecycle",
+    "Actual Android expiration/revocation/A-B sessions",
+    "Real Web-mobile UI interoperability",
+    "Physical accessibility, large font and keyboard",
+    "Native APK/release configuration",
+    "HTTPS target certificate",
+    "Clean mobile installation in a fresh directory"
+  ],
+  "redaction": "Counts and test filenames only; no credentials, tokens, device serials or message contents",
+  "realIntegration": {
+    "report": "docs/anas/preuves/integration-mobile-locale-2026-12-18T19-18-31-115Z.json",
+    "postgres": "18.3",
+    "backendCasesPassed": 27,
+    "mobileServiceCasesPassed": 7,
+    "sourceChangedDuringRun": false,
+    "cleanupSucceeded": true,
+    "nativeStorageUsed": false,
+    "androidUiExecuted": false,
+    "webUiExecuted": false
+  },
+  "sourceSha256": {
+    "mobile/src/components/ActionButton.tsx": "d9d5819086e9baa9a9ae109057b110d7e8259cbcf31cf1ebfb32b42d2afb5d35",
+    "mobile/src/services/storageError.ts": "f73a1052e46d0292fa73eb9abb37d2042ef8e1cd6264cf56b439801bc55181c4",
+    "mobile/src/services/secureStorage.ts": "56bde241f31964f2688a94ff9fcf701167425f8c391af39f5531539c30de3646",
+    "mobile/src/services/sessionController.ts": "cb749f5adf4f0a2249be968adeb8e74a03a4a679e981a3b3ff4b91b6c2cb7485",
+    "backend/scripts/messaging-campaign-helpers.ts": "4fc02b784609f58d0cbb4552542546ee81c156420ed434ba29dcceb5441591bb",
+    "backend/scripts/validate-mobile-local.mjs": "f7fbde633c21aafc795a89d55702dcbc1311ecea6a544c4e444d68a748244115"
+  }
+}

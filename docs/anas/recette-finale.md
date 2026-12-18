@@ -1,5 +1,8 @@
 # Recette finale de la partie Anas
 
+Actualisation du 18 décembre 2026 : [corrections, contrôles relancés, état des essais réels et actions restantes](finalisation-mission.md). Le Web est désormais présent ; les constats historiques ci-dessous restent datés. Aucune validation native ou interopérabilité des interfaces n’est ajoutée sans preuve.
+
+
 **État arrêté au 5 décembre 2026.** Cette recette confronte le [cahier individuel](../responsibilities/Anas_HALLOUMI.md) au code, aux tests et aux rapports actuellement présents. Elle ne coche un critère que lorsque la preuve correspondante existe. « Réalisé » décrit la présence du travail ; « partiel » indique qu'une partie seulement du critère est vérifiée ; « validé » signifie que le scénario nommé a été exécuté sur le système indiqué ; « bloqué » signifie qu'une dépendance manque.
 
 ## Périmètre et synthèse
@@ -133,6 +136,6 @@ Si Expo Go/USB/Metro échoue pendant la soutenance, utiliser les **captures d'é
 
 Pour refaire uniquement la suite mobile dans `mobile/` : `npm ci`, `npm run typecheck`, `npm test`. Pour lancer le mock par USB : `adb reverse tcp:8081 tcp:8081`, `npm run demo:go:mock -- --localhost`. Avec une cible réelle, renseigner l'URL HTTPS fournie par Mohamed puis suivre `demo-mobile.md` et `resilience-accessibilite-mobile.md` ; ne pas inventer une URL ou utiliser une base réelle de production.
 
-Pour rejouer les campagnes serveur, seulement lorsque Docker Desktop est disponible, suivre les scripts isolés `node backend/scripts/run-messaging-security.ts` et `node backend/scripts/run-messaging-interop.ts`. Ils créent leur base PostgreSQL temporaire et suppriment leurs propres ressources. Vérifier après exécution le statut, les cas et les empreintes ; ne pas présenter un résultat `blocked` comme un succès. Ces campagnes sont antérieures à cette recette et n'ont pas été rejouées le 5 décembre.
+Pour rejouer les campagnes serveur, seulement lorsque Docker Desktop est disponible, suivre les scripts isolés `node --import ./backend/node_modules/tsx/dist/loader.mjs backend/scripts/run-messaging-security.ts` et `node --import ./backend/node_modules/tsx/dist/loader.mjs backend/scripts/run-messaging-interop.ts`. Ils créent leur base PostgreSQL temporaire et suppriment leurs propres ressources. Vérifier après exécution le statut, les cas et les empreintes ; ne pas présenter un résultat `blocked` comme un succès. Ces campagnes sont antérieures à cette recette et n'ont pas été rejouées le 5 décembre.
 
 `git diff --check` est le contrôle documentaire à exécuter avant soumission. Les documents composant cette recette sont des synthèses de preuves existantes ; ils n'ajoutent aucun résultat de test.

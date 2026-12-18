@@ -2,7 +2,7 @@ name: Continuous Integration
 
 on:
   push:
-    branches: [staging, production, develop]
+    branches: [main, staging, production, develop]
   pull_request:
     branches: [staging, production, develop]
   workflow_dispatch:

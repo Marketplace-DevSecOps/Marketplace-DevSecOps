@@ -23,9 +23,9 @@ La référence de risque utilisée est l’[OWASP Top 10 for LLM Applications 20
 | Risque OWASP | Applicabilité à RetroMarket | Mesures recommandées / déjà présentes | Contrôles restant à implémenter |
 |---|---|---|---|
 | **LLM01 — Prompt Injection** | Élevée : message, historique et descriptions d’annonces sont contrôlables | Prompt avec séparation instructions/données ; aucune instruction issue du catalogue ; un seul outil allowlisté et lecture seule ; validation stricte des arguments | Tests adversariaux continus sur messages, descriptions, liens et texte multilingue ; revue de chaque nouveau provider |
-| **LLM02 — Sensitive Information Disclosure** | Élevée si un provider distant est ajouté | Contexte produit limité aux champs publics ; pas d’e-mail, token, message privé ou secret dans le contexte ; logs par compteurs et longueurs | Revue fournisseur de conservation des données ; classification et tests automatisés de non-divulgation ; rotation et contrôle des journaux |
+| **LLM02 — Sensitive Information Disclosure** | Élevée avec le provider Gemini | Contexte produit limité aux champs publics ; pas d’e-mail, token, message privé ou secret dans le contexte ; clé uniquement côté backend ; logs par compteurs et longueurs | Revue des conditions de conservation Gemini ; classification et tests automatisés de non-divulgation ; rotation et contrôle des journaux |
 | **LLM03 — Excessive Agency** | Faible dans la version actuelle, car l’assistant est informatif | Aucun outil d’écriture, de commande, SQL, fichier, URL ou messagerie ; deux appels outil maximum ; autorisation serveur hors modèle | Maintenir une liste d’outils minimale ; approbation humaine obligatoire pour toute nouvelle action |
-| **LLM04 — Supply Chain** | Moyenne : dépendances et futur provider externe | CI avec SCA, SAST, Gitleaks et scan d’image ; provider non enregistré par défaut ; destination distante à fixer dans l’adaptateur | Vérifier les versions et signatures des dépendances IA ; revue juridique et sécurité du fournisseur ; SBOM et provenance du modèle |
+| **LLM04 — Supply Chain** | Moyenne : dépendance au provider Gemini | CI avec SCA, SAST, Gitleaks et scan d’image ; adaptateur Gemini à destination HTTPS fixe | Vérifier les versions et signatures des dépendances IA ; revue des conditions du fournisseur ; SBOM et provenance du modèle |
 | **LLM05 — Data and Model Poisoning** | Moyenne : des annonces peuvent contenir du texte hostile | Pas de mémoire persistante ni RAG ; description tronquée ; outil public ; le texte est rendu comme donnée | Contrôles de contenu et modération métier si des données externes sont ingérées ; tests d’injection indirecte à chaque changement |
 | **LLM06 — Unbounded Consumption** | Élevée pour un endpoint conversationnel | Limite message 2 000, historique 10 tours, contexte 8 000, réponse 4 000 ; quota IP/utilisateur ; un tour simultané ; deadline bornée ; au plus deux appels provider | Budget coût/tokens pour le provider distant ; quotas distribués si plusieurs instances ; alertes sur abus et dérives de coût |
 | **LLM07 — Misinformation** | Élevée : un assistant peut inventer une disponibilité ou une règle | Réponses limitées au contexte ; résultats produits provenant du catalogue courant ; distinction démo/réel ; message d’incertitude obligatoire | Évaluation de factualité sur parcours réels ; date de version du contexte ; mécanisme de signalement utilisateur |
@@ -82,7 +82,7 @@ La référence de risque utilisée est l’[OWASP Top 10 for LLM Applications 20
 - Produits renvoyés : 10 maximum par réponse.
 - Timeout de tour : entre 1 et 15 secondes, valeur actuelle par défaut 8 secondes.
 - Quotas actuels : 30 requêtes/minute/IP, 10 requêtes/minute/utilisateur, un tour simultané par utilisateur.
-- Pour un provider distant : ajouter un plafond de tokens, un plafond de coût, une limite de retry et une destination HTTPS fixe.
+- Pour le provider Gemini : conserver un plafond de tokens, un plafond de coût, aucune URL configurable par l’utilisateur et une limite de retry compatible avec la deadline.
 
 ## 6. État des contrôles
 
@@ -94,12 +94,12 @@ La référence de risque utilisée est l’[OWASP Top 10 for LLM Applications 20
 - Filtrage des références produit et neutralisation des liens.
 - Réponses et logs sans contenu sensible côté orchestrateur.
 - Quotas, deadline, annulation à la déconnexion et limitation des appels.
-- Mode mock déterministe ; aucun provider distant enregistré.
+- Mode mock déterministe et adaptateur Gemini disponible en mode `provider` ; la clé reste dans l’environnement backend et n’est jamais transmise au client.
 - CI avec tests, SAST, SCA, secret scanning et scan de conteneur.
 
 ### À implémenter avant une mise en production LLM distante
 
-- Enregistrer un adaptateur provider avec destination fixe, timeout, signal d’annulation et retry limité.
+- Tester le provider Gemini réel dans un environnement contrôlé avec une clé dédiée, des quotas et un budget confirmés.
 - Définir la politique de conservation et d’utilisation des données du fournisseur.
 - Ajouter un budget tokens/coût et un suivi de consommation.
 - Versionner les prompts dans un emplacement contrôlé et les tester contre un corpus d’injections.

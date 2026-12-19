@@ -30,11 +30,12 @@ describe('resolveAssistantProvider', () => {
       received = arg;
       return remote;
     });
-    expect(Object.keys(received as object).sort()).toEqual(['ASSISTANT_MODE', 'ASSISTANT_TIMEOUT_MS', 'NODE_ENV']);
+    expect(Object.keys(received as object).sort()).toEqual(['ASSISTANT_MODE', 'ASSISTANT_TIMEOUT_MS', 'GEMINI_MODEL', 'NODE_ENV']);
     expect(received).toEqual({
       NODE_ENV: config.NODE_ENV,
       ASSISTANT_MODE: 'provider',
       ASSISTANT_TIMEOUT_MS: config.ASSISTANT_TIMEOUT_MS,
+      GEMINI_MODEL: config.GEMINI_MODEL,
     });
     const serialized = JSON.stringify(received);
     expect(serialized).not.toContain(config.JWT_ACCESS_SECRET);

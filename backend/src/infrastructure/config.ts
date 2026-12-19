@@ -67,6 +67,8 @@ export const ASSISTANT_TIMEOUT_DEFAULT_MS = 8000;
 const ASSISTANT_TIMEOUT_MESSAGE = `must be an integer between ${String(ASSISTANT_TIMEOUT_MIN_MS)} and ${String(ASSISTANT_TIMEOUT_MAX_MS)} (milliseconds)`;
 export const ASSISTANT_MODES = ['mock', 'provider'] as const;
 export type AssistantMode = (typeof ASSISTANT_MODES)[number];
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+const GEMINI_MODEL_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
 
 const MIN_JWT_SECRET_LENGTH = 32;
 // Markers used by .env.example and the test setup; production refuses them.
@@ -153,9 +155,17 @@ const configSchema = z
       .min(MIN_JWT_SECRET_LENGTH, { error: `must be at least ${String(MIN_JWT_SECRET_LENGTH)} characters` }),
     JWT_ISSUER: z.string().trim().min(1).max(100).default('marketplace-api'),
     JWT_AUDIENCE: z.string().trim().min(1).max(100).default('marketplace-clients'),
-    // `provider` is accepted here but refused when the app starts unless a remote
-    // adapter is registered (src/modules/assistant/providers/registry.ts).
+    // `provider` activates the registered Gemini adapter; it requires GEMINI_API_KEY
+    // in the backend environment when the application starts.
     ASSISTANT_MODE: z.enum(ASSISTANT_MODES, { error: `must be one of ${ASSISTANT_MODES.join(', ')}` }).default('mock'),
+    // The key is optional in mock mode and is read only by the Gemini adapter.
+    // It is never returned to clients or included in the adapter configuration object.
+    GEMINI_API_KEY: z.string().min(1, { error: 'must not be empty when set' }).optional(),
+    GEMINI_MODEL: z
+      .string()
+      .trim()
+      .regex(GEMINI_MODEL_PATTERN, { error: 'must contain only letters, numbers, dots, underscores or hyphens' })
+      .default(DEFAULT_GEMINI_MODEL),
     ASSISTANT_TIMEOUT_MS: z.coerce
       .number({ error: ASSISTANT_TIMEOUT_MESSAGE })
       .int({ error: ASSISTANT_TIMEOUT_MESSAGE })

@@ -1117,6 +1117,9 @@ paths:
         timeout, provider failure, malformed provider output and a catalogue failure
         all answer the same `503 SERVICE_UNAVAILABLE`, with no partial reply.
         `Cache-Control: no-store` on every answer.
+        The backend composes its versioned system prompt, compact RetroMarket context,
+        question and bounded history before calling the configured provider. Clients
+        never submit a prompt, model, provider URL or Gemini API key.
       x-api-ref: API-12
       x-status: implemented
       security:

@@ -81,7 +81,7 @@ sont ignorés dans le conteneur CI faute d'arbre `docs/` (voir [owasp-mapping.md
 ## 4. Écarts connus à ne pas masquer
 
 - **Test POSIX ignoré sous Windows** : `tests/integration/shutdown.test.ts`, « real SIGTERM to src/server.ts: same guarantees, exit code 0 », est exécuté seulement si `process.platform !== 'win32'`. Il est ignoré sur le poste Windows de développement. D'après le relevé de la phase 7, il passe dans la CI Linux ; ce document ne l'a pas revérifié.
-- **Assistant en mode `mock` uniquement** : `ASSISTANT_MODE=provider` est refusé au démarrage tant qu'aucun adaptateur n'est enregistré (`tests/assistant/integration/chat-route.test.ts`). Aucun fournisseur réel n'est validé ; aucun succès en `mock` ne doit être présenté comme validation du fournisseur réel (section 16 de la spécification).
+- **Assistant en mode `mock` par défaut** : un adaptateur Gemini est enregistré pour `ASSISTANT_MODE=provider` et exige `GEMINI_API_KEY`. Aucun appel réel Gemini n'est exécuté par la suite de tests ; un succès en `mock` ne doit donc pas être présenté comme validation du fournisseur réel.
 - **Pratiques Tier 1 en attente** : sans la source exacte, aucune correspondance n'est produite (voir D7).
 - **CI non terminée sur la tête de `develop`** au moment du relevé (section 1).
 - **Tests de synchronisation de documents** ignorés dans le conteneur CI (deux tests).

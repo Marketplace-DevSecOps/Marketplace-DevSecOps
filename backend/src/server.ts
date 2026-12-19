@@ -21,8 +21,8 @@ const config = loadConfigOrExit();
 const logger = createLogger(config);
 const prisma = getPrisma(config);
 
-// startServer builds the app (ASSISTANT_MODE=provider without a registered
-// adapter is a ConfigError, like an invalid env), the HTTP server and Socket.IO,
+// startServer builds the app (ASSISTANT_MODE=provider without GEMINI_API_KEY
+// is a ConfigError, like an invalid env), the HTTP server and Socket.IO,
 // then listens. SIGTERM/SIGINT close Socket.IO, the HTTP server, then Prisma.
 startServer({ config, logger, prisma }).then(
   (running) => {

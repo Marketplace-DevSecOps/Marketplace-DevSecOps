@@ -58,8 +58,12 @@ jobs:
             -e NODE_ENV=test \
             -v "${GITHUB_WORKSPACE}/backend/coverage:/app/coverage-export" \
             backend sh -ceu '
-              npm test -- --coverage --coverage.reporter=lcov --coverage.reportsDirectory=/app/coverage
-              cp /app/coverage/lcov.info /app/coverage-export/lcov.info
+              test_status=0
+              npm test -- --coverage --coverage.reporter=lcov --coverage.reportsDirectory=/app/coverage || test_status=$?
+              if [ -f /app/coverage/lcov.info ]; then
+                cp /app/coverage/lcov.info /app/coverage-export/lcov.info
+              fi
+              exit "$test_status"
             '
 
       - name: Upload backend coverage
@@ -355,7 +359,7 @@ jobs:
   build:
     name: Build applications and release image
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     needs: [test-backend, test-mobile, test-web]
 
     steps:
@@ -388,14 +392,25 @@ jobs:
       - name: Build production backend image
         run: docker build --pull --target runtime --tag marketplace-backend:release ./backend
 
-      - name: Export backend image
-        run: docker save marketplace-backend:release --output marketplace-backend.tar
+      - name: Build production web image
+        run: docker build --pull --tag marketplace-web:release ./web
 
-      - name: Upload backend image
+      - name: Build production mobile image
+        run: docker build --pull --tag marketplace-mobile:release ./mobile
+
+      - name: Export application images
+        run: |
+          docker save \
+            marketplace-backend:release \
+            marketplace-web:release \
+            marketplace-mobile:release \
+            --output marketplace-images.tar
+
+      - name: Upload application images
         uses: actions/upload-artifact@v4
         with:
-          name: marketplace-backend-image
-          path: marketplace-backend.tar
+          name: marketplace-application-images
+          path: marketplace-images.tar
           retention-days: 1
 
   container-security:
@@ -403,22 +418,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - name: backend
+            ref: marketplace-backend:release
+          - name: web
+            ref: marketplace-web:release
+          - name: mobile
+            ref: marketplace-mobile:release
 
     steps:
-      - name: Download backend image
+      - name: Download application images
         uses: actions/download-artifact@v4
         with:
-          name: marketplace-backend-image
+          name: marketplace-application-images
 
-      - name: Load backend image
-        run: docker load --input marketplace-backend.tar
+      - name: Load application images
+        run: docker load --input marketplace-images.tar
 
-      - name: Trivy backend image scan
+      - name: Trivy ${{ matrix.image.name }} image scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: marketplace-backend:release
+          image-ref: ${{ matrix.image.ref }}
           format: table
-          output: trivy-backend.txt
+          output: trivy-${{ matrix.image.name }}.txt
           exit-code: '1'
           severity: HIGH,CRITICAL
           scanners: vuln
@@ -426,8 +451,8 @@ jobs:
       - name: Display image scan report
         if: always()
         run: |
-          if [[ -f trivy-backend.txt ]]; then
-            cat trivy-backend.txt
+          if [[ -f "trivy-${{ matrix.image.name }}.txt" ]]; then
+            cat "trivy-${{ matrix.image.name }}.txt"
           else
             echo "::warning::Trivy did not produce a report. Check the scan step logs."
           fi
@@ -436,7 +461,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: trivy-backend-${{ github.sha }}
-          path: trivy-backend.txt
+          name: trivy-${{ matrix.image.name }}-${{ github.sha }}
+          path: trivy-${{ matrix.image.name }}.txt
           if-no-files-found: warn
           retention-days: 7

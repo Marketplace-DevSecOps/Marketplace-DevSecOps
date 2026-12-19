@@ -16,6 +16,14 @@ RUN npm run build
 FROM node:24.23.0-alpine3.24 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080 STATIC_ROOT=/srv
+RUN apk upgrade --no-cache && \
+    rm -rf /usr/local/lib/node_modules/npm \
+           /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm \
+           /usr/local/bin/npm-cli.js \
+           /usr/local/bin/npx \
+           /usr/local/bin/corepack \
+           /usr/local/bin/corepack.js
 COPY --from=build /app/dist /srv
 COPY server.mjs ./server.mjs
 EXPOSE 8080

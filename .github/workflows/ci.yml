@@ -21,6 +21,12 @@ jobs:
     timeout-minutes: 30
     env:
       COMPOSE_PROJECT_NAME: marketplace
+      POSTGRES_USER: marketplace
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_DB: marketplace_dev
+      POSTGRES_TEST_DB: marketplace_test
+      POSTGRES_PORT: 55432
+      POSTGRES_TEST_PORT: 55433
 
     steps:
       - name: Checkout source code

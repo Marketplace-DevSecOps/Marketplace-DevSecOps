@@ -16,7 +16,7 @@ export function createRealtimeSocket(): Socket {
   let url: URL;
   try { url = new URL(raw); } catch { throw new Error('Configuration API invalide.'); }
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (url.username || url.password || url.search || url.hash || url.pathname.replace(/\/$/, '') !== '/api/v1' || (url.protocol !== 'https:' && !(import.meta.env.DEV && local && url.protocol === 'http:'))) throw new Error('Configuration API invalide.');
+  if (url.username || url.password || url.search || url.hash || url.pathname.replace(/\/$/, '') !== '/api/v1' || (url.protocol !== 'https:' && !(local && url.protocol === 'http:'))) throw new Error('Configuration API invalide.');
   return io(url.origin, { path: '/socket.io', auth: { accessToken: token }, autoConnect: false, forceNew: true, multiplex: false, reconnection: false, retries: 0, withCredentials: false, timeout: 10000 });
 }
 

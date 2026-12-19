@@ -164,7 +164,7 @@ jobs:
           retention-days: 1
 
   sast:
-    name: SAST and optional SonarQube analysis
+    name: SAST and SonarQube analysis
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [test-backend, test-mobile, test-web]

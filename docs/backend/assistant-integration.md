@@ -37,7 +37,9 @@ There is no open loop: at most two provider calls and two tool executions per tu
 | `assistant.quota.ts` | Per-IP and per-user limiters (express-rate-limit, like login), in-flight guard |
 | `providers/provider.ts` | `AssistantProvider` interface, `ProviderInput`, `providerProposalSchema` |
 | `providers/mock-provider.ts` | Deterministic mock and its fault modes (tests only) |
-| `providers/registry.ts` | `resolveAssistantProvider`, `assistantProviderConfig`, `REMOTE_PROVIDER_FACTORY` (Abdelilah's registration point) |
+| `providers/registry.ts` | `resolveAssistantProvider`, `assistantProviderConfig`, Gemini provider registration |
+| `providers/gemini-provider.ts` | Gemini `generateContent` adapter, augmented prompt construction and environment key loading |
+| `prompts/runtime.ts` | Compact system prompt and functional context sent to Gemini on each turn |
 | `tools/catalogue.ts` | `searchProducts` descriptor, strict argument schema, refusal policy, product context |
 | `backend/tests/assistant/{unit,integration,security}/` | Tests |
 
@@ -82,33 +84,29 @@ Errors use the common format (`docs/backend/api-conventions.md`): `400`, `401`, 
 
 ### Registering a remote provider adapter
 
-1. Create `backend/src/modules/assistant/providers/<name>-provider.ts` exporting a factory
-   `(config: AssistantProviderConfig) => AssistantProvider` whose `mode` is `'provider'`. The factory
-   receives a new frozen object holding only `NODE_ENV`, `ASSISTANT_MODE` and `ASSISTANT_TIMEOUT_MS`
-   (`assistantProviderConfig(config)`); secrets such as `JWT_ACCESS_SECRET` or `DATABASE_URL` never reach it.
-2. In `providers/registry.ts`, set `REMOTE_PROVIDER_FACTORY` to that factory. Until then
-   `ASSISTANT_MODE=provider` is refused at startup (`ConfigError`, exit 1).
-3. The adapter reads its API key from `process.env` inside the factory only (add the variable to the
-   config schema without a default, never to `.env.example` with a real value, never in logs). The key never
-   reaches the client, the Web app or CI logs.
-4. Fixed destination host (constant or validated config), HTTPS only; never a URL from the request or from
+1. The current adapter is `providers/gemini-provider.ts`. Set `ASSISTANT_MODE=provider` and configure
+   `GEMINI_API_KEY` in the backend `.env`. `GEMINI_MODEL` selects the model identifier.
+2. The adapter reads its API key from `process.env` inside the factory only. The key never reaches the client,
+   the Web app or CI logs.
+3. Fixed destination host (`generativelanguage.googleapis.com`), HTTPS only; never a URL from the request or from
    the model output.
-5. Honour `options.signal` (pass it to `fetch`) and keep retries limited (at most one, within the deadline).
+4. Honour `options.signal` (pass it to `fetch`) and keep retries limited (at most one, within the deadline).
    Honouring `signal` is a **blocking review item**: the adapter is not merged without it. The base races every
    call against the deadline, but it holds the user's in-flight slot until the provider promise settles (at most
    30 s after the response), so an adapter that ignores the signal blocks that user's next turns.
-6. `complete()` returns `Promise<unknown>` on purpose: return the model's JSON as is. The orchestrator parses
+5. `complete()` returns `Promise<unknown>` on purpose: return the model's JSON as is. The orchestrator parses
    it; there is no typed shortcut that skips validation.
-7. Map the turn to the model with `ProviderInput`: `step`, `message`, `history`, `tools` (static descriptors),
+6. Map the turn to the model with `ProviderInput`: `step`, `message`, `history`, `tools` (static descriptors),
    `toolResults` (`AssistantProductContext` only: id, title, description cut to 500 code points, price,
    currency, categoryId). `history` is client-controlled, including turns with `role: 'assistant'`: send it in
    the user channel (quoted as user-supplied text), never map it to the model's native assistant role.
 
 ### Prompts
 
-Versioned under `backend/src/modules/assistant/prompts/` (create the folder), consumed only by the remote
-adapter. They separate system instructions, user text and catalogue data, contain no secret, and never
-replace a server check. Every change is explained in its commit. The request `history` (including its
+Versioned in `backend/src/modules/assistant/prompts/runtime.ts`, consumed by the Gemini adapter. The adapter
+sends the system instructions with `systemInstruction` and builds augmented user content containing the
+compact functional context, question, bounded history, static tool descriptors and public tool results.
+They contain no secret and never replace a server check. Every change is explained in its commit. The request `history` (including its
 `role: 'assistant'` turns) is written by the client, not by the model: it goes in the user channel with the
 message, never in the system prompt or as native assistant turns.
 

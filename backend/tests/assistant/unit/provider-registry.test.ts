@@ -14,8 +14,8 @@ describe('resolveAssistantProvider', () => {
 
   it('refuses provider mode when no remote adapter is registered', () => {
     const config = parseConfig({ ...TEST_ENV, ASSISTANT_MODE: 'provider' });
-    expect(() => resolveAssistantProvider(config)).toThrow(ConfigError);
-    expect(() => resolveAssistantProvider(config)).toThrow(/requires a registered remote provider adapter/);
+    expect(() => resolveAssistantProvider(config, undefined, null)).toThrow(ConfigError);
+    expect(() => resolveAssistantProvider(config, undefined, null)).toThrow(/requires a registered remote provider adapter/);
   });
 
   it('uses a registered remote adapter in provider mode', () => {
@@ -30,11 +30,12 @@ describe('resolveAssistantProvider', () => {
       received = arg;
       return remote;
     });
-    expect(Object.keys(received as object).sort()).toEqual(['ASSISTANT_MODE', 'ASSISTANT_TIMEOUT_MS', 'NODE_ENV']);
+    expect(Object.keys(received as object).sort()).toEqual(['ASSISTANT_MODE', 'ASSISTANT_TIMEOUT_MS', 'GEMINI_MODEL', 'NODE_ENV']);
     expect(received).toEqual({
       NODE_ENV: config.NODE_ENV,
       ASSISTANT_MODE: 'provider',
       ASSISTANT_TIMEOUT_MS: config.ASSISTANT_TIMEOUT_MS,
+      GEMINI_MODEL: config.GEMINI_MODEL,
     });
     const serialized = JSON.stringify(received);
     expect(serialized).not.toContain(config.JWT_ACCESS_SECRET);

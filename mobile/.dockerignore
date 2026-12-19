@@ -1,0 +1,10 @@
+node_modules
+.expo
+dist
+coverage
+web-build
+android
+ios
+.env*
+.git
+*.log

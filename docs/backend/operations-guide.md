@@ -94,7 +94,7 @@ Noms uniquement. Source : `backend/src/infrastructure/config.ts` et `backend/.en
 | `JWT_ACCESS_SECRET` | Clé HS256 des jetons d'accès | oui | 32 caractères minimum; les valeurs contenant `change-me` ou `test-only` sont refusées en production |
 | `JWT_ISSUER` | Émetteur des jetons | non | `marketplace-api` |
 | `JWT_AUDIENCE` | Audience des jetons | non | `marketplace-clients` |
-| `ASSISTANT_MODE` | Fournisseur de l'assistant | non | `mock` (défaut); `provider` est refusé au démarrage tant qu'aucun adaptateur n'est enregistré dans `src/modules/assistant/providers/registry.ts` |
+| `ASSISTANT_MODE` | Fournisseur de l'assistant | non | `mock` (défaut) ou `provider` pour l'adaptateur Gemini ; le mode `provider` exige `GEMINI_API_KEY` côté backend |
 | `ASSISTANT_TIMEOUT_MS` | Délai d'un tour d'assistant | non | `8000`; entier de 1000 à 15000 |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_TEST_DB` | Création des conteneurs PostgreSQL | oui pour Docker Compose | utilisées par `docker-compose.yml` |
 | `POSTGRES_PORT`, `POSTGRES_TEST_PORT` | Ports hôte des deux bases | oui pour Docker Compose | `5432` et `5433` dans `.env.example` |

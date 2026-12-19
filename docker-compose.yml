@@ -2,6 +2,41 @@ name: marketplace
 
 services:
 
+  web:
+    image: retromarket-web:local
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${WEB_API_BASE_URL:-http://localhost:3000/api/v1}
+        VITE_DEMO_MODE: "false"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Expo development server: browser preview and development builds, not a
+  # native Android/iOS image. Public EXPO_* values are embedded by Metro.
+  mobile:
+    image: retromarket-mobile:local
+    build:
+      context: ./mobile
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      EXPO_PUBLIC_API_MODE: real
+      EXPO_PUBLIC_API_URL: ${MOBILE_API_URL:-http://localhost:3000/api/v1}
+      EXPO_PUBLIC_API_TIMEOUT_MS: "15000"
+      EXPO_PUBLIC_ALLOW_LOCAL_HTTP: "true"
+      EXPO_NO_TELEMETRY: "1"
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      backend:
+        condition: service_healthy
+
   backend:
     build:
       context: ./backend
@@ -16,6 +51,15 @@ services:
     environment:
       NODE_ENV: development
       PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8081}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      BODY_LIMIT: ${BODY_LIMIT:-64kb}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is required}
+      JWT_ISSUER: ${JWT_ISSUER:-marketplace-api}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-marketplace-clients}
+      ASSISTANT_MODE: ${ASSISTANT_MODE:-mock}
+      ASSISTANT_TIMEOUT_MS: ${ASSISTANT_TIMEOUT_MS:-8000}
       DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db-dev:5432/${POSTGRES_DB}"
       DATABASE_URL_TEST: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db-test:5432/${POSTGRES_TEST_DB}"
 
@@ -27,6 +71,13 @@ services:
         condition: service_healthy
       db-test:
         condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
 
   db-dev:
     image: postgres:16-alpine

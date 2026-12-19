@@ -65,7 +65,7 @@ export function createApiRouter({
   router.use(createProductsRouter(prisma, requireAuth, abuse));
   router.use(createConversationsRouter(messaging.conversations, requireAuth, abuse.conversationOpen));
   router.use(createMessagesRouter(messaging, requireAuth));
-  // API-12. Throws ConfigError when ASSISTANT_MODE=provider has no registered adapter.
+  // API-12. In provider mode, the Gemini adapter reads its key from the backend environment.
   const assistantService = createAssistantService({
     provider: resolveAssistantProvider(config, assistant.provider),
     // Same public-visibility search as GET /products.

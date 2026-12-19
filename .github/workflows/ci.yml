@@ -187,6 +187,9 @@ jobs:
 
       - name: Check optional SonarQube configuration
         id: sonar
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
@@ -214,6 +217,11 @@ jobs:
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Record SonarQube branch policy
+        if: steps.sonar.outcome == 'skipped'
+        run: |
+          echo "SonarQube: NOT RUN (branch analysis is restricted to the repository default branch)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Download backend coverage
         if: steps.sonar.outputs.enabled == 'true'

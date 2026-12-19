@@ -36,3 +36,10 @@ La commande racine `node backend/scripts/validate-mobile-local.mjs --team` teste
 Depuis `web/` : `npm.cmd run build`, `npm.cmd test` et `npm.cmd run security:audit`. Les captures d'interface se reproduisent avec `npm.cmd run evidence:capture` après lancement du serveur Vite. Les parcours qui exigent une base partagée et deux comptes doivent être validés sur l'environnement d'intégration de l'équipe.
 
 Les scans Semgrep et Gitleaks actuellement archivés dans `docs/backend/evidence/` couvrent le backend, pas le nouveau client Web. Un scan client ciblé, une revue clavier/lecteur d'écran/zoom/contraste, ainsi qu'un DAST OWASP ZAP contre un backend de test restent à exécuter avant la validation finale.
+
+
+## Serveur statique et captures locales
+
+Le serveur de fichiers (`server.mjs`) applique une CSP et des en-t?tes navigateur. `API_ORIGIN` doit ?tre d?fini ? l?origine HTTPS exacte de l?API lors du d?ploiement ; sa valeur locale par d?faut est `http://localhost:3000` et doit correspondre ? `VITE_API_BASE_URL`. La terminaison TLS et HSTS rel?vent de l?infrastructure de d?ploiement.
+
+Le script `npm run evidence:capture` ?crit dans un nouveau dossier de session sous `Hanane/captures/application/`, sans remplacer d?images existantes. Ses dimensions PNG sont en pixels et ne constituent pas une mesure du viewport CSS. Il ne cr?e pas de preuves de s?curit? ni de r?sultats de scan.

@@ -170,4 +170,77 @@ describe('Marketplace web journeys', () => {
     messages.mockRestore();
     me.mockRestore();
   });
+
+  // Restored UI regression cases from the saved Web work.
+  it('opens the responsive navigation, follows a link and closes the menu', async () => {
+    const user = userEvent.setup();
+    mount('/');
+    const toggle = screen.getByRole('button', { name: 'Ouvrir la navigation principale' });
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Explorer' }));
+    expect(await screen.findByRole('heading', { name: /À la recherche de/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ouvrir la navigation principale' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('link', { name: 'Explorer' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('closes the responsive navigation with Escape and restores focus', async () => {
+    const user = userEvent.setup();
+    mount('/');
+    const toggle = screen.getByRole('button', { name: 'Ouvrir la navigation principale' });
+    await user.click(toggle);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+  });
+
+  it('closes the responsive navigation when the backdrop is selected', async () => {
+    const user = userEvent.setup();
+    mount('/');
+    await user.click(screen.getByRole('button', { name: 'Ouvrir la navigation principale' }));
+    await user.click(screen.getByRole('button', { name: 'Fermer le menu de navigation' }));
+    expect(screen.getByRole('button', { name: 'Ouvrir la navigation principale' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('uses accessible local photos only for the illustrative demo listings', () => {
+    mount('/catalogue');
+    const photo = screen.getByRole('img', { name: /Appareils photo anciens.*visuel de démonstration/ });
+    expect(photo).toHaveAttribute('src', '/images/camera.jpg');
+    expect(screen.getAllByText('Photo de démonstration').length).toBeGreaterThan(0);
+  });
+
+  it('filters demo listings by category and price, then resets all catalogue filters', async () => {
+    const user = userEvent.setup();
+    mount('/catalogue?categorie=Sport&minPrice=1000');
+    expect(await screen.findByText('Vélo de ville')).toBeInTheDocument();
+    expect(screen.queryByText('Appareil photo argentique')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Réinitialiser les filtres/ }));
+    expect(await screen.findByText('4 annonces · Démonstration locale')).toBeInTheDocument();
+    expect(screen.getByText('Chaise en bois vintage')).toBeInTheDocument();
+  });
+
+  it('shows API catalogue errors without presenting them as empty results', async () => {
+    const request = vi.spyOn(api, 'products').mockRejectedValue(new Error('API temporairement indisponible'));
+    render(<MemoryRouter><Catalog products={[]} demo={false} categories={[]} /></MemoryRouter>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('API temporairement indisponible');
+    expect(screen.queryByText('Rien ne correspond à cette recherche.')).not.toBeInTheDocument();
+    request.mockRestore();
+  });
+
+  it('renders the editorial homepage and working category entry points', () => {
+    mount('/');
+    expect(screen.getByRole('heading', { name: /Les belles trouvailles.*seconde vie/i })).toBeInTheDocument();
+    expect(document.querySelector('a.category-card')).toHaveAttribute('href', '/catalogue?categorie=%C3%89lectronique');
+    expect(screen.getByRole('link', { name: /Explorer les annonces/ })).toHaveAttribute('href', '/catalogue');
+  });
+
+  it('renders a product detail with seller and contact action', () => {
+    mount('/produit/p1');
+    expect(screen.getByRole('heading', { name: 'Appareil photo argentique' })).toBeInTheDocument();
+    expect(screen.getByText('Yasmine')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Contacter le vendeur/ })).toBeInTheDocument();
+    expect(screen.getByAltText(/Appareils photo anciens/)).toBeInTheDocument();
+  });
+
 });

@@ -21,7 +21,7 @@ export const RETROMARKET_FUNCTIONAL_CONTEXT = [
   'Accès : le visiteur consulte le catalogue public ; le membre connecté gère son profil, ses annonces, ses conversations et l’assistant ; seul le propriétaire modifie/retire une annonce ; seuls les participants lisent une conversation.',
   'Annonces : titre 1–120 caractères, description 1–5000, catégorie active, prix MAD 0,01–1000000,00 avec deux décimales. Recherche par texte, catégorie, prix et tri ; pagination.',
   'Messages : 1–2000 caractères ; aucun message automatique à l’ouverture d’un produit ; le temps réel peut être rattrapé par REST.',
-  'Non disponible : paiement, commande, livraison, réservation, favoris, avis, notifications, images, géolocalisation, administration et assistant mobile.',
+  'Non disponible : paiement, commande, livraison, réservation, favoris, avis, notifications, images, géolocalisation, administration.',
   'Le Web a un mode démo local et un mode réel. Les données de démo ne sont pas des données de production.',
   'Les catégories, produits et références utilisables doivent venir des résultats publics fournis par le serveur, jamais être inventés.',
 ].join('\n');

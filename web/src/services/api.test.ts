@@ -9,7 +9,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 describe('web API session transport', () => {
   beforeEach(() => { clearSession(); document.cookie = 'mp_csrf=csrf%2Bvalue; path=/'; });
-  afterEach(() => { vi.unstubAllGlobals(); document.cookie = 'mp_csrf=; Max-Age=0; path=/'; clearSession(); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); document.cookie = 'mp_csrf=; Max-Age=0; path=/'; clearSession(); });
 
   it('keeps access tokens in memory and rejects whitespace-bearing tokens', () => {
     setAccessToken('opaque-token');
@@ -17,6 +17,20 @@ describe('web API session transport', () => {
     expect(localStorage.length).toBe(0);
     setAccessToken('bad token');
     expect(getAccessToken()).toBeNull();
+  });
+
+  it('requires explicit loopback HTTP opt-in in a compiled build and always rejects remote HTTP', async () => {
+    vi.stubEnv('DEV', false); vi.stubEnv('VITE_ALLOW_LOCAL_HTTP', 'false');
+    vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:3000/api/v1');
+    const fetcher = vi.fn(async () => json({ items: [] }));
+    vi.stubGlobal('fetch', fetcher);
+    await expect(api.categories()).rejects.toThrow('Configuration API invalide');
+    expect(fetcher).not.toHaveBeenCalled();
+    vi.stubEnv('VITE_ALLOW_LOCAL_HTTP', 'true');
+    await expect(api.categories()).resolves.toEqual({ items: [] });
+    vi.stubEnv('VITE_API_BASE_URL', 'http://example.test/api/v1');
+    await expect(api.categories()).rejects.toThrow('Configuration API invalide');
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it('coalesces parallel 401 renewals and retries with the new access token', async () => {
@@ -39,5 +53,34 @@ describe('web API session transport', () => {
     expect(calls.filter((call) => call.path.endsWith('/auth/refresh'))).toHaveLength(1);
     expect(calls.find((call) => call.path.endsWith('/auth/refresh'))?.csrf).toBe('csrf+value');
     expect(calls.filter((call) => call.authorization === 'Bearer fresh-token')).toHaveLength(2);
+  });
+
+  it('does not restore an old refresh response after logout or clear the new account', async () => {
+    setAccessToken('account-a');
+    let finish!: (response: Response) => void;
+    const delayed = new Promise<Response>(resolve => { finish = resolve; });
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input)).pathname;
+      if (path.endsWith('/auth/refresh')) return delayed;
+      if (path.endsWith('/auth/login')) return json({ accessToken: 'account-b', expiresIn: 300, user });
+      return json({ error: { code: 'UNAUTHORIZED', correlationId: 'test' } }, 401);
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const old = api.me();
+    const refusal = expect(old).rejects.toMatchObject({ name: 'AbortError' });
+    await vi.waitFor(() => expect(fetcher.mock.calls.some(([input]) => String(input).endsWith('/auth/refresh'))).toBe(true));
+    clearSession();
+    await api.login({ email: user.email, password: 'Fictitious test input only' });
+    finish(json({ accessToken: 'late-account-a', expiresIn: 300 }));
+    await refusal;
+    expect(getAccessToken()).toBe('account-b');
+  });
+
+  it('does not automatically replay non-idempotent assistant mutations after 401', async () => {
+    setAccessToken('expired-token');
+    const fetcher = vi.fn(async () => json({ error: { code: 'UNAUTHORIZED' } }, 401));
+    vi.stubGlobal('fetch', fetcher);
+    await expect(api.assistant('Fictitious question')).rejects.toMatchObject({ status: 401 });
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });

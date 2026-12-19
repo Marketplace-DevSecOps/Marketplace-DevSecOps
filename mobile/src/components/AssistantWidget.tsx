@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useOptionalSession } from '../features/auth/SessionProvider';
 import { getApiServices } from '../services';
@@ -32,6 +32,13 @@ function CloseIcon() {
 
 export function AssistantWidget() {
   const session = useOptionalSession();
+  return <SessionAssistant key={`${session?.state.generation ?? 0}:${session?.state.user?.id ?? 'public'}`} />;
+}
+
+function SessionAssistant() {
+  const session = useOptionalSession();
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,8 +52,8 @@ export function AssistantWidget() {
   }, [session?.state.user]);
 
   const send = async () => {
-    const message = draft.trim().slice(0, 2000);
-    if (!message || busy) return;
+    const message = draft.trim();
+    if (!message || [...message].length > 2000 || request.current) return;
     setDraft('');
     setItems((current) => [...current, { role: 'user', text: message }]);
     if (!session?.state.user) {
@@ -54,14 +61,19 @@ export function AssistantWidget() {
       return;
     }
     setBusy(true);
+    const controller = new AbortController();
+    request.current = controller;
     try {
-      const history = items.slice(-10).map((item) => ({ role: item.role, content: item.text }));
-      const result = await services.assistant.chat(message, history);
+      const history = items.filter((item) => item.role === 'user' || item.result).slice(-10)
+        .map((item) => ({ role: item.role, content: item.text }));
+      const result = await services.assistant.chat(message, history, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       setItems((current) => [...current, { role: 'assistant', text: result.reply, result }]);
     } catch {
+      if (controller.signal.aborted) return;
       setItems((current) => [...current, { role: 'assistant', text: 'L’assistant est momentanément indisponible.' }]);
     } finally {
-      setBusy(false);
+      if (!controller.signal.aborted) { request.current = null; setBusy(false); }
     }
   };
 
@@ -79,6 +91,7 @@ export function AssistantWidget() {
             {items.map((item, index) => (
               <View key={`${item.role}-${index}`} style={[styles.message, item.role === 'user' && styles.userMessage]}>
                 <AppText style={[styles.messageText, item.role === 'user' && styles.userText]}>{item.text}</AppText>
+                {item.result?.mode === 'mock' ? <AppText variant="label">SIMULATION DU FOURNISSEUR IA</AppText> : null}
                 {item.result?.products.length ? <View style={styles.references}>{item.result.products.map((product) => <AppText key={product.id} variant="label" style={styles.reference}>{product.title}</AppText>)}</View> : null}
               </View>
             ))}
@@ -102,7 +115,7 @@ const styles = StyleSheet.create({
   panel: { width: 350, maxWidth: '92%', maxHeight: 500, overflow: 'hidden', borderRadius: theme.radius, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, elevation: 8 },
   header: { minHeight: 52, paddingHorizontal: theme.space.md, backgroundColor: theme.colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerText: { color: theme.colors.onPrimary },
-  close: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   closeIcon: { width: 18, height: 18, alignItems: 'center', justifyContent: 'center' },
   closeLine: { position: 'absolute', width: 18, height: 2, borderRadius: 1, backgroundColor: theme.colors.onPrimary },
   closeLineFirst: { transform: [{ rotate: '45deg' }] },

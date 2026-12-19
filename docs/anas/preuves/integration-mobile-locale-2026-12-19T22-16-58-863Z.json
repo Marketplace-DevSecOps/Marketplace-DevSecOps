@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-19T22:16:58.963Z",
+  "finishedAt": "2026-12-19T22:18:18.819Z",
+  "status": "failed",
+  "runtime": "Real local PostgreSQL, shared backend, actual mobile REST/session/socket/history code",
+  "nativeMobileValidated": false,
+  "realWebUiValidated": false,
+  "secureStoreNativeValidated": false,
+  "storage": "Injected memory store only",
+  "offlineLogoutMethod": "Planned: injected client transport failure, followed by real cleanup revocation",
+  "postgresVersion": "18.3",
+  "cases": [
+    {
+      "id": "MOBILE-REAL-01",
+      "status": "passed"
+    },
+    {
+      "id": "MOBILE-REAL-02",
+      "status": "passed"
+    },
+    {
+      "id": "MOBILE-REAL-03",
+      "status": "passed"
+    },
+    {
+      "id": "MOBILE-REAL-04",
+      "status": "passed"
+    },
+    {
+      "id": "MOBILE-REAL-05",
+      "status": "passed"
+    },
+    {
+      "id": "TEAM-RUN",
+      "status": "failed"
+    }
+  ],
+  "backendCampaigns": {
+    "passed": 27,
+    "failed": 0,
+    "cases": [
+      {
+        "id": "INT-MSG-01",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-02",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-03",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-04",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-05",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-06",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-07",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-08",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-01",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-02",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-03",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-04",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-05",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-06",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-06",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-07",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-08",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-09",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-10",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-11",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-12",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-13",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-14",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-15",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-16",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-16",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-16",
+        "status": "passed"
+      }
+    ]
+  },
+  "cleanup": [
+    {
+      "resource": "isolated_postgres",
+      "success": true
+    },
+    {
+      "resource": "private_temp_files",
+      "success": true
+    }
+  ],
+  "blocker": {
+    "stage": "TEAM-RUN",
+    "code": "assertion_failed"
+  },
+  "redaction": "No passwords, tokens, account identifiers, message contents, device identifiers, raw assertions or connection URLs retained.",
+  "webServiceCampaign": {
+    "passed": 0,
+    "failed": 0,
+    "transport": "Actual Web services under Node with an in-memory cookie adapter; no browser UI or native cookie validation",
+    "assistantProvider": "mock only; no external paid provider called",
+    "cases": []
+  },
+  "sourceSha256": {
+    "backend/scripts/validate-mobile-local.mjs": "a3465e347339fd32481bfd60c72f0ed3dafca3a57f564a72a6ffeb340948b0e2",
+    "mobile/src/services/serviceFactory.ts": "c43cf66e941ff2110f813da618c0841245c339842735807228c11d8a412c0f58",
+    "mobile/src/services/http.ts": "38f2bb1e02185a978429c292db3c7fc74e17df494d7b8e85533c6f23e8912e8e",
+    "mobile/src/services/sessionController.ts": "cb749f5adf4f0a2249be968adeb8e74a03a4a679e981a3b3ff4b91b6c2cb7485",
+    "mobile/src/services/sessionTransport.ts": "5e237dc3f5664a4ca3c9c735b89baa5801c022ca686edaed84ad4fe309dc42e9",
+    "mobile/src/services/realtime/realtimeManager.ts": "b8f023bd8f95ebaee078b63272cfc8850f3939dce08298a670d553e4b7349217",
+    "mobile/src/features/messages/conversationController.ts": "0a6b6d9b448d1e46dcd2e2c1a9d268c38d1b68fc58dbde5cc1c1a829741ad857",
+    "web/src/services/api.ts": "f1e982adfa577558b5cb6f83f7209415cdbaca96f6de4b1498dce01cbc0f8100",
+    "web/src/services/realtime.ts": "45b34962cac987c5e79c3cdfb04f45aff8a715607e018de780e192feaaf38ae6",
+    "web/src/services/messageHistory.ts": "b628df9f652a0f3b56d7b28b106cffbb9b641bd9fceb55fc8a6d56239281bc36",
+    "web/integration/shared-backend.test.ts": "23267c45363fb4efbb26ce41eef625899596b7bd07d3250445c942d2ef74c560"
+  },
+  "sourceChangedDuringRun": false
+}

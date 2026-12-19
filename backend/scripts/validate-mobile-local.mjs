@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync, realpathSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -16,7 +16,7 @@ import pg from 'pg';
 const backend = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repository = resolve(backend, '..');
 const flags = process.argv.slice(2);
-if (flags.some(flag => flag !== '--serve')) throw new Error('Only --serve is supported');
+if (flags.some(flag => !['--serve', '--team'].includes(flag))) throw new Error('Only --serve and --team are supported');
 const pgBin = process.platform === 'win32' ? 'C:/Program Files/PostgreSQL/18/bin' : '/usr/lib/postgresql/16/bin';
 const executable = name => join(pgBin, name + (process.platform === 'win32' ? '.exe' : ''));
 const stamp = new Date().toISOString().replaceAll(/[:.]/g, '-');
@@ -24,6 +24,8 @@ const output = join(repository, 'docs/anas/preuves', 'integration-mobile-locale-
 const sourceFiles = ['backend/scripts/validate-mobile-local.mjs', 'mobile/src/services/serviceFactory.ts',
   'mobile/src/services/http.ts', 'mobile/src/services/sessionController.ts', 'mobile/src/services/sessionTransport.ts',
   'mobile/src/services/realtime/realtimeManager.ts', 'mobile/src/features/messages/conversationController.ts'];
+if (flags.includes('--team')) sourceFiles.push('web/src/services/api.ts', 'web/src/services/realtime.ts',
+  'web/src/services/messageHistory.ts', 'web/integration/shared-backend.test.ts');
 const hash = file => createHash('sha256').update(readFileSync(join(repository, file))).digest('hex');
 const sourceSha256 = Object.fromEntries(sourceFiles.map(file => [file, hash(file)]));
 const proof = { schemaVersion: 1, startedAt: new Date().toISOString(), finishedAt: '', status: 'blocked',
@@ -141,10 +143,11 @@ try {
     assert.equal(restored.session.getSnapshot().user, null); await restored.session.restore();
     assert.equal(restored.session.getSnapshot().user.id, accounts[0].id); a = restored;
   });
-  let conversation;
+  let conversation, productId;
   await check('MOBILE-REAL-03', async () => {
     const category = await createCategory(prisma);
     const product = await createProduct(prisma, { sellerId: accounts[1].id, categoryId: category.id }, { price: '120.50' });
+    productId = product.id;
     assert.equal((await a.api.products.get(product.id)).price, '120.50');
     assert.equal((await a.api.products.list({ categoryId: category.id, limit: 1 })).items[0].id, product.id);
     assert.ok((await a.api.categories.list()).items.some(item => item.id === category.id));
@@ -189,6 +192,48 @@ try {
     assert.equal(new Set(canonical.map(m => m.id)).size, 25);
     const persisted = await prisma.message.findMany({ where: { conversationId: conversation }, orderBy: { seq: 'asc' } });
     assert.deepEqual(persisted.map(m => m.id), canonical.map(m => m.id));
+  });
+  if (flags.includes('--team')) await check('TEAM-RUN', async () => {
+    const raw = join(temporary, 'web-campaign.raw.json');
+    const web = join(repository, 'web');
+    if (!existsSync(join(web, 'node_modules/vitest/vitest.mjs'))) throw new Error('Web test dependencies missing');
+    // Asynchronous child: the backend lives in this event loop and must keep serving.
+    let diagnostic = '';
+    const status = await new Promise(resolve => {
+      const child = spawn(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--config',
+        'vitest.integration.config.ts', '--reporter=json', '--outputFile=' + raw], {
+        cwd: web, windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000,
+        env: { ...env, VITE_API_BASE_URL: config.baseURL, VITE_ALLOW_LOCAL_HTTP: 'true',
+          TEAM_TEST_PASSWORD: passwordInput, TEAM_TEST_A_EMAIL: accounts[0].email,
+          TEAM_TEST_B_EMAIL: accounts[1].email, TEAM_TEST_C_EMAIL: accounts[2].email,
+          TEAM_TEST_PRODUCT_ID: productId, TEAM_TEST_CONVERSATION_ID: conversation },
+      });
+      const collect = chunk => { if (diagnostic.length < 20000) diagnostic += chunk.toString(); };
+      child.stdout.on('data', collect); child.stderr.on('data', collect);
+      child.once('error', () => resolve(-1)); child.once('close', code => resolve(code));
+    });
+    if (existsSync(raw)) {
+      const result = JSON.parse(readFileSync(raw, 'utf8'));
+      diagnostic += result.testResults.map(file => [file.message ?? '', ...file.assertionResults.flatMap(test => test.failureMessages ?? [])].join('\n')).join('\n');
+      proof.webServiceCampaign = { passed: result.numPassedTests, failed: result.numFailedTests,
+        transport: 'Actual Web services under Node with an in-memory cookie adapter; no browser UI or native cookie validation',
+        assistantProvider: 'mock only; no external paid provider called',
+        cases: result.testResults.flatMap(file => file.assertionResults.map(test => ({
+          id: test.fullName.match(/TEAM-REAL-\d+/)?.[0], status: test.status,
+        }))) };
+      rmSync(raw);
+    }
+    if (status !== 0) {
+      // Console diagnostics are redacted too; never retain child request data.
+      const safe = diagnostic.replaceAll(passwordInput, '[REDACTED]')
+        .replace(/postgres(?:ql)?:\/\/[^\s]+/gi, '[DATABASE]')
+        .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
+        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[EMAIL]')
+        .replace(/[A-Za-z0-9_-]{32,}(?:\.[A-Za-z0-9_-]+)*/g, '[REDACTED]');
+      process.stdout.write(safe.slice(-6000) + '\n');
+    }
+    assert.equal(status, 0); assert.equal(proof.webServiceCampaign?.passed, 6);
+    assert.equal(proof.webServiceCampaign?.failed, 0);
   });
   await check('MOBILE-REAL-06', async () => {
     const old = await a.session.authorize(a.session.scope());

@@ -7,6 +7,17 @@ import { api } from '../services/api';
 
 function mount(path = '/') { return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>); }
 
+it('offers an explicit retry when the first real conversation list fails', async () => {
+  const list = vi.spyOn(api, 'conversations').mockRejectedValueOnce(new Error('Fictitious network failure'))
+    .mockResolvedValue({ items: [], nextCursor: null });
+  render(<MemoryRouter><LiveMessages user={demoUser} /></MemoryRouter>);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Fictitious network failure');
+  await userEvent.click(screen.getByRole('button', { name: 'Reprendre la connexion' }));
+  await waitFor(() => expect(screen.getByText(/Aucune conversation pour le moment/)).toBeInTheDocument());
+  expect(list).toHaveBeenCalledTimes(2);
+  list.mockRestore();
+});
+
 const demoUser = { id: '11111111-1111-4111-8111-111111111111', name: 'Samira', displayName: 'Samira', email: 'samira@example.test', role: 'USER', createdAt: '2026-12-01T10:00:00.000Z' };
 
 beforeEach(() => {

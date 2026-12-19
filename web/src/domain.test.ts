@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loginSchema, productSchema, productResponseSchema, registrationSchema } from './domain';
+import { loginSchema, messagePageSchema, productSchema, productResponseSchema, registrationSchema } from './domain';
 
 describe('client input and DTO schemas', () => {
   it('requires a long password and matching confirmation at registration', () => {
@@ -20,5 +20,18 @@ describe('client input and DTO schemas', () => {
     expect(productResponseSchema.safeParse(good).success).toBe(true);
     expect(productResponseSchema.safeParse({ ...good, currency: 'USD' }).success).toBe(false);
     expect(loginSchema.safeParse({ email: 'bad', password: 'x' }).success).toBe(false);
+  });
+
+  it('rejects message history with duplicate or descending sequence numbers', () => {
+    const message = (seq: number) => ({
+      id: `9d2e4c61-3a5b-4f7c-8e9d-${String(seq).padStart(12, '0')}`,
+      conversationId: '0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b',
+      senderId: '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e',
+      body: `message ${seq}`, clientMessageId: `2b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a${String(seq).padStart(2, '0')}`,
+      seq, createdAt: '2026-01-01T12:00:00.000Z',
+    });
+    expect(messagePageSchema.safeParse({ items: [message(2), message(3)], nextCursor: null }).success).toBe(true);
+    expect(messagePageSchema.safeParse({ items: [message(2), message(2)], nextCursor: null }).success).toBe(false);
+    expect(messagePageSchema.safeParse({ items: [message(3), message(2)], nextCursor: null }).success).toBe(false);
   });
 });

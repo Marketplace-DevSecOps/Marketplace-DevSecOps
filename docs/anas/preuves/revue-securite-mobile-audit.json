@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-03T11:57:52.902Z",
+  "generatedAt": "2026-12-19T22:21:51.686Z",
   "tool": "npm audit",
   "exitCode": 1,
   "status": "alerts",
   "counts": {
     "info": 0,
     "low": 0,
-    "moderate": 20,
+    "moderate": 22,
     "high": 0,
     "critical": 0,
-    "total": 20
+    "total": 22
   },
   "alerts": [
     {
@@ -60,24 +60,44 @@
       "name": "@jest/transform",
       "severity": "moderate",
       "direct": false,
-      "range": ">=30.5.0",
+      "range": ">=25.1.0",
       "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "@react-native/jest-preset",
+      "severity": "moderate",
+      "direct": true,
+      "range": "*",
+      "fixAvailable": {
+        "name": "jest-expo",
+        "version": "56.0.0",
+        "isSemVerMajor": true
+      },
       "advisories": []
     },
     {
       "name": "babel-jest",
       "severity": "moderate",
       "direct": false,
-      "range": ">=30.5.0",
-      "fixAvailable": true,
+      "range": ">=25.1.0",
+      "fixAvailable": {
+        "name": "jest-expo",
+        "version": "56.0.0",
+        "isSemVerMajor": true
+      },
       "advisories": []
     },
     {
       "name": "babel-plugin-istanbul",
       "severity": "moderate",
       "direct": false,
-      "range": ">=8.0.0",
-      "fixAvailable": true,
+      "range": ">=5.1.2",
+      "fixAvailable": {
+        "name": "jest-expo",
+        "version": "56.0.0",
+        "isSemVerMajor": true
+      },
       "advisories": []
     },
     {
@@ -96,8 +116,12 @@
       "name": "glob",
       "severity": "moderate",
       "direct": false,
-      "range": "9.0.0 - 14.0.5",
-      "fixAvailable": true,
+      "range": "<=14.0.5",
+      "fixAvailable": {
+        "name": "jest-expo",
+        "version": "56.0.0",
+        "isSemVerMajor": true
+      },
       "advisories": [
         {
           "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
@@ -106,6 +130,10 @@
         {
           "url": "https://github.com/advisories/GHSA-qxr8-q827-836c",
           "range": ">=13.0.5 <=14.0.5"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+          "range": "<=14.0.5"
         }
       ]
     },
@@ -139,6 +167,18 @@
       "direct": false,
       "range": ">=30.5.0",
       "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "jest-expo",
+      "severity": "moderate",
+      "direct": true,
+      "range": ">=56.0.1",
+      "fixAvailable": {
+        "name": "jest-expo",
+        "version": "56.0.0",
+        "isSemVerMajor": true
+      },
       "advisories": []
     },
     {
@@ -179,8 +219,8 @@
       "direct": false,
       "range": "7.0.0 - 11.0.7",
       "fixAvailable": {
-        "name": "expo",
-        "version": "52.0.49",
+        "name": "jest-expo",
+        "version": "56.0.0",
         "isSemVerMajor": true
       },
       "advisories": [
@@ -198,8 +238,12 @@
       "name": "test-exclude",
       "severity": "moderate",
       "direct": false,
-      "range": ">=7.0.0",
-      "fixAvailable": true,
+      "range": ">=5.2.0",
+      "fixAvailable": {
+        "name": "jest-expo",
+        "version": "56.0.0",
+        "isSemVerMajor": true
+      },
       "advisories": []
     }
   ],

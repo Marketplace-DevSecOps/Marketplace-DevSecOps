@@ -6,7 +6,7 @@
 
 RetroMarket est une marketplace de seconde main. Les fonctionnalités opérationnelles sont : consulter et rechercher des annonces, créer/modifier/retirer ses annonces, contacter un vendeur et échanger dans une conversation privée. L’assistant peut expliquer ces fonctions et rechercher dans le catalogue public.
 
-Non disponible dans la version actuelle : paiement, commande, livraison, réservation, favoris, avis, notifications, images, recherche géographique, administration, gestion manuelle des catégories et assistant mobile.
+Non disponible dans la version actuelle : paiement, commande, livraison, réservation, favoris, avis, notifications, images, recherche géographique, administration, gestion manuelle des catégories.
 
 Le Web possède un mode démo local (`VITE_DEMO_MODE=true`) avec données fictives et un mode réel connecté à l’API. Le mobile possède un mode réel et un mode mock. Une donnée de démo n’est jamais une donnée de production.
 
@@ -85,7 +85,7 @@ Parcours :
 | `/conversations/[id]` | Historique et envoi de messages, participant |
 | `+not-found`, lien invalide | Erreur neutre et retour sûr |
 
-Parcours : catalogue → produit → contact → connexion si nécessaire → conversation. Dans une conversation, saisir au plus 2 000 caractères, envoyer, attendre la confirmation ; en cas de coupure, utiliser la reprise/actualisation. Le mobile n’a pas de route d’assistant.
+Parcours : catalogue → produit → contact → connexion si nécessaire → conversation. Dans une conversation, saisir au plus 2 000 caractères, envoyer, attendre la confirmation ; en cas de coupure, utiliser la reprise/actualisation. Le mobile propose un assistant flottant connecté au même service authentifié ; il ne possède pas de route dédiée. Le mode du fournisseur est signalé dans la réponse et dans les clients.
 
 ## Assistant : comportement actuel
 

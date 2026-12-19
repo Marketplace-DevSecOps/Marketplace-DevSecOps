@@ -18,6 +18,16 @@ afterEach(() => {
 });
 
 describe('Marketplace web journeys', () => {
+  it('opens the assistant as a floating widget', async () => {
+    const user = userEvent.setup(); mount('/catalogue');
+    const toggle = screen.getByRole('button', { name: 'Ouvrir l’assistant' });
+    expect(screen.queryByRole('dialog', { name: 'Assistant RetroMarket' })).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.getByRole('dialog', { name: 'Assistant RetroMarket' })).toBeInTheDocument();
+    await user.click(document.querySelector('.assistant-widget-close') as HTMLButtonElement);
+    expect(screen.queryByRole('dialog', { name: 'Assistant RetroMarket' })).not.toBeInTheDocument();
+  });
+
   it('shows local product listings and filters them by a bounded search query', async () => {
     const user = userEvent.setup(); mount('/catalogue');
     expect(screen.getByText('Appareil photo argentique')).toBeInTheDocument();

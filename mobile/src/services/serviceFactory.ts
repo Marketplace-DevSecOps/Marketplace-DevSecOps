@@ -1,5 +1,6 @@
 import type { AxiosAdapter } from 'axios';
 import { createAuthService } from './auth';
+import { createAssistantService } from './assistant';
 import { createCategoriesService } from './categories';
 import type { ApiConfig } from './config';
 import { createConversationsService } from './conversations';
@@ -17,7 +18,7 @@ export function createServices(config: ApiConfig, dependencies: {
     ...dependencies, adapter: dependencies.adapter ?? (config.mode === 'mock' ? createMockAdapter() : undefined),
   });
   return {
-    mode: http.mode, auth: createAuthService(http), users: createUsersService(http),
+    mode: http.mode, auth: createAuthService(http), assistant: createAssistantService(http), users: createUsersService(http),
     products: createProductsService(http), categories: createCategoriesService(http),
     conversations: createConversationsService(http), messages: createMessagesService(http),
   } as const;

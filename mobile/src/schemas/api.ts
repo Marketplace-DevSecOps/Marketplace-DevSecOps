@@ -53,6 +53,10 @@ export const messageSchema = z.strictObject({
   id: uuid, conversationId: uuid, senderId: uuid, body: messageText,
   clientMessageId: uuid, seq: z.number().int().min(1).max(2147483647), createdAt: utcDate,
 });
+export const assistantResponseSchema = z.strictObject({
+  reply: text(4000), products: z.array(productSchema).max(10),
+  requestId: z.string().min(1).max(128), mode: z.enum(['mock', 'provider']),
+});
 export const conversationSchema = z.strictObject({
   id: uuid, productId: uuid, buyer: publicSellerSchema, seller: publicSellerSchema,
   lastMessageSeq: z.number().int().min(0).max(2147483647), lastMessage: messageSchema.nullable(),
@@ -110,6 +114,7 @@ export type MobileSessionDto = z.infer<typeof mobileSessionSchema>;
 export type MobileTokensDto = z.infer<typeof mobileTokensSchema>;
 export type ConversationDto = z.infer<typeof conversationSchema>;
 export type MessageDto = z.infer<typeof messageSchema>;
+export type AssistantResponseDto = z.infer<typeof assistantResponseSchema>;
 export type Page<T> = { items: T[]; nextCursor: string | null };
 export type PaginationQuery = z.input<typeof paginationQuery>;
 export type ProductsQuery = z.input<typeof productsQuery>;

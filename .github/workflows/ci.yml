@@ -31,7 +31,7 @@ jobs:
 
       - name: Prepare isolated CI environment
         run: |
-          cp backend/.env.example .env
+          cp .env.example .env
           cp backend/.env.example backend/.env
           docker compose config --quiet
 
@@ -164,7 +164,7 @@ jobs:
           retention-days: 1
 
   sast:
-    name: SAST and optional SonarQube analysis
+    name: SAST and SonarQube analysis
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [test-backend, test-mobile, test-web]

@@ -14,8 +14,8 @@ describe('resolveAssistantProvider', () => {
 
   it('refuses provider mode when no remote adapter is registered', () => {
     const config = parseConfig({ ...TEST_ENV, ASSISTANT_MODE: 'provider' });
-    expect(() => resolveAssistantProvider(config)).toThrow(ConfigError);
-    expect(() => resolveAssistantProvider(config)).toThrow(/requires a registered remote provider adapter/);
+    expect(() => resolveAssistantProvider(config, undefined, null)).toThrow(ConfigError);
+    expect(() => resolveAssistantProvider(config, undefined, null)).toThrow(/requires a registered remote provider adapter/);
   });
 
   it('uses a registered remote adapter in provider mode', () => {

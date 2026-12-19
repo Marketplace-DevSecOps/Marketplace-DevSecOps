@@ -9,9 +9,11 @@ ARG VITE_DEMO_MODE=false
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} VITE_DEMO_MODE=${VITE_DEMO_MODE}
 RUN npm run build
 
-FROM caddy:2.10.2-alpine AS runtime
-ENV XDG_DATA_HOME=/tmp XDG_CONFIG_HOME=/tmp
+FROM node:24.23.0-alpine3.24 AS runtime
+WORKDIR /app
+ENV NODE_ENV=production PORT=8080 STATIC_ROOT=/srv
 COPY --from=build /app/dist /srv
-COPY Caddyfile /etc/caddy/Caddyfile
+COPY server.mjs ./server.mjs
 EXPOSE 8080
-USER 10001:10001
+USER node
+CMD ["node", "server.mjs"]

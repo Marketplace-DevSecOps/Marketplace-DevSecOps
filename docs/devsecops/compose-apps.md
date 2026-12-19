@@ -1,6 +1,6 @@
 # Applications Web et Mobile avec Docker Compose
 
-À la racine du dépôt, préparer `.env` pour l’interpolation PostgreSQL et `backend/.env` pour la configuration du backend en partant des exemples locaux. Ne pas committer ces fichiers. Ajouter `http://localhost:5173,http://localhost:8081` à `CORS_ORIGINS` dans `backend/.env` pour les deux clients navigateur.
+À la racine du dépôt, copier `.env.example` vers `.env` pour l’interpolation PostgreSQL et préparer `backend/.env` à partir de son exemple. Ne pas committer ces fichiers. Ajouter `http://localhost:5173,http://localhost:8081` à `CORS_ORIGINS` dans `backend/.env` pour les deux clients navigateur.
 
 ```sh
 docker compose config --quiet

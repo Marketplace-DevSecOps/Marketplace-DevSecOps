@@ -8,6 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit
 COPY tsconfig*.json vite.config.ts index.html ./
 COPY src ./src
+COPY public ./public
 ARG VITE_API_BASE_URL=http://localhost:3000/api/v1
 ARG VITE_DEMO_MODE=false
 ARG VITE_ALLOW_LOCAL_HTTP=false

@@ -1,6 +1,28 @@
 # Marketplace DevSecOps
 
-Un backend partagé, deux clients et un module IA côté serveur. Il n'y a pas de `package.json` racine : les trois applications gardent leurs dépendances et lockfiles npm séparés.
+Un backend partagé, deux clients et un module IA côté serveur. Le `package.json` racine orchestre le projet sans dépendance ni workspace : les trois applications gardent leurs dépendances et lockfiles npm séparés.
+
+## Point d'entrée commun
+
+Depuis la racine, avec Node 24 et Docker Desktop prêt :
+
+```powershell
+npm run setup
+npm run configure:local
+npm run dev
+```
+
+`setup` installe les trois applications depuis leurs lockfiles. `configure:local` crée uniquement les fichiers locaux absents, avec des secrets aléatoires jamais affichés. Les fichiers existants sont conservés. Les deux clients utilisent l'API réelle `http://localhost:3000/api/v1` ; le fournisseur IA local est explicitement `mock`, indépendamment du mode de l'API.
+
+`dev` construit et démarre le backend et PostgreSQL dans Docker, applique les migrations et prépare les catégories publiques absentes, puis lance le Web sur 5173 et Expo sur 8081 sur l'hôte. Aucun compte ni mot de passe prédéfini n'est créé ; les données et statuts existants sont conservés. Créer les comptes fictifs depuis l'interface. Ctrl+C arrête ces deux clients ; `npm run stack:down` arrête les conteneurs sans supprimer les volumes. `npm run stack:up` propose le lancement des trois applications en conteneurs de développement. Ces commandes ne publient ni image, ni site, ni application.
+
+```powershell
+npm test                 # Types, builds et tests des trois applications
+npm run test:integration # Backend et services Web/mobile réels, PostgreSQL temporaire
+npm run test:browser     # Ajoute l'interface compilée dans un navigateur réel
+```
+
+La dernière commande utilise Edge installé sous Windows, Chromium sous Linux, avec sandbox activé. Elle désactive captures, traces et vidéos ; seules des preuves expurgées sont conservées. Elle ne teste pas un appareil mobile natif. Voir [la validation commune](docs/validation-projet-commun.md) pour les résultats et limites.
 
 | Partie | Responsable | Point de liaison |
 |---|---|---|

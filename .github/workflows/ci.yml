@@ -15,6 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  iac-security:
+    name: Shared infrastructure security checks
+    uses: ./.github/workflows/iac-security.yml
+
   test-backend:
     name: Backend types, tests and coverage
     runs-on: ubuntu-latest
@@ -68,7 +72,7 @@ jobs:
 
       - name: Upload backend coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
         with:
           name: backend-coverage
           path: backend/coverage/lcov.info
@@ -119,7 +123,7 @@ jobs:
 
       - name: Upload mobile coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
         with:
           name: mobile-coverage
           path: mobile/coverage/lcov.info
@@ -156,10 +160,100 @@ jobs:
 
       - name: Upload web coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
         with:
           name: web-coverage
           path: web/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
+
+  integration:
+    name: Shared Web-mobile-backend protocol integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: [test-backend, test-mobile, test-web]
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_TELEMETRY_DETACH: '1'
+      MARKETPLACE_PG_BIN: /usr/lib/postgresql/16/bin
+    steps:
+      - name: Checkout shared revision
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up shared Node runtime
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            web/package-lock.json
+            mobile/package-lock.json
+      - name: Install each application from its own lockfile
+        run: npm run setup
+      - name: Install local isolated PostgreSQL tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes postgresql-16
+      - name: Verify the exact-revision deployment gate without cloud access
+        run: node --test .github/scripts/wait-for-ci.test.mjs
+      - name: Verify the DAST report gate with fictional reports
+        run: python3 -m unittest discover -s .github/zap -p 'test_*.py'
+      - name: Exercise actual shared client services and backend
+        env:
+          MARKETPLACE_VALIDATION_REPORT_DIR: ${{ runner.temp }}/marketplace-integration
+        run: npm run test:integration
+      - name: Upload sanitized integration evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
+        with:
+          name: shared-protocol-integration-${{ github.sha }}
+          path: ${{ runner.temp }}/marketplace-integration/*.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  test-operations:
+    name: Offline operational scripts and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Prepare operational coverage directory
+        run: mkdir -p coverage/ops
+      - name: Test CI gate and coverage path handling
+        run: >-
+          node --experimental-test-coverage
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=coverage/ops/lcov.info
+          --test .github/scripts/wait-for-ci.test.mjs .github/scripts/normalize-coverage.test.mjs
+      - name: Test the DAST gate and measure Python coverage
+        run: |
+          python -m pip install coverage==7.11.0
+          python -m coverage run --include='*/.github/zap/check-alerts.py' -m unittest discover -s .github/zap -p 'test_*.py'
+          python -m coverage xml -o coverage/ops/python.xml
+      - name: Install the PowerShell test framework
+        shell: pwsh
+        run: Install-Module Pester -RequiredVersion 4.10.1 -Scope CurrentUser -Force -Repository PSGallery
+      - name: Test teardown with mocked AWS and Terraform commands
+        shell: pwsh
+        run: ./infra/scripts/teardown.coverage.test.ps1
+      - name: Upload operational coverage
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
+        with:
+          name: operational-coverage
+          path: coverage/ops/
           if-no-files-found: error
           retention-days: 1
 
@@ -167,7 +261,7 @@ jobs:
     name: SAST and SonarQube analysis
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [test-backend, test-mobile, test-web]
+    needs: [test-backend, test-mobile, test-web, test-operations]
 
     steps:
       - name: Checkout source code
@@ -188,6 +282,11 @@ jobs:
       - name: Run mobile source SAST review
         working-directory: mobile
         run: npm run security:source
+
+      - name: Install backend and Web type dependencies for complete analysis
+        run: |
+          npm --prefix backend ci --ignore-scripts
+          npm --prefix web ci --ignore-scripts
 
       - name: Check optional SonarQube configuration
         id: sonar
@@ -229,24 +328,35 @@ jobs:
 
       - name: Download backend coverage
         if: steps.sonar.outputs.enabled == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
         with:
           name: backend-coverage
           path: backend/coverage
 
       - name: Download mobile coverage
         if: steps.sonar.outputs.enabled == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
         with:
           name: mobile-coverage
           path: mobile/coverage
 
       - name: Download web coverage
         if: steps.sonar.outputs.enabled == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
         with:
           name: web-coverage
           path: web/coverage
+
+      - name: Download operational coverage
+        if: steps.sonar.outputs.enabled == 'true'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
+        with:
+          name: operational-coverage
+          path: coverage/ops
+
+      - name: Resolve all LCOV paths against this checkout
+        if: steps.sonar.outputs.enabled == 'true'
+        run: node .github/scripts/normalize-coverage.mjs
 
       - name: SonarQube analysis and quality gate
         if: steps.sonar.outputs.enabled == 'true'
@@ -260,11 +370,6 @@ jobs:
             -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
-            -Dsonar.sources=backend/src,mobile/src,mobile/app,web/src
-            -Dsonar.tests=backend/tests,mobile/src/tests
-            -Dsonar.exclusions=backend/src/generated/**,backend/prisma/migrations/**,backend/scripts/**,backend/tests/**,mobile/src/tests/**,web/src/**/*.test.ts,web/src/**/*.test.tsx,web/src/test/**
-            -Dsonar.test.inclusions=backend/tests/**/*.ts,mobile/src/tests/**/*.ts,web/src/**/*.test.ts,web/src/**/*.test.tsx,web/src/test/**
-            -Dsonar.javascript.lcov.reportPaths=backend/coverage/lcov.info,mobile/coverage/lcov.info,web/coverage/lcov.info
 
   sca:
     name: SCA - ${{ matrix.component.name }}
@@ -309,7 +414,7 @@ jobs:
 
       - name: Upload audit report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
         with:
           name: sca-${{ matrix.component.name }}-audit-${{ github.sha }}
           path: sca-reports/${{ matrix.component.name }}-npm-audit.json
@@ -349,7 +454,7 @@ jobs:
 
       - name: Upload redacted Gitleaks report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
         with:
           name: secret-scanning-gitleaks-${{ github.sha }}
           path: ${{ runner.temp }}/gitleaks/gitleaks.sarif
@@ -395,7 +500,7 @@ jobs:
       - name: Build production web image
         run: docker build --pull --tag marketplace-web:release ./web
 
-      - name: Build production mobile image
+      - name: Build Expo development server image
         run: docker build --pull --tag marketplace-mobile:release ./mobile
 
       - name: Export application images
@@ -407,7 +512,7 @@ jobs:
             --output marketplace-images.tar
 
       - name: Upload application images
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
         with:
           name: marketplace-application-images
           path: marketplace-images.tar
@@ -431,7 +536,7 @@ jobs:
 
     steps:
       - name: Download application images
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
         with:
           name: marketplace-application-images
 
@@ -459,7 +564,7 @@ jobs:
 
       - name: Upload image scan report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
         with:
           name: trivy-${{ matrix.image.name }}-${{ github.sha }}
           path: trivy-${{ matrix.image.name }}.txt

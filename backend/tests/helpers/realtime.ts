@@ -23,6 +23,8 @@ import { RELAXED_QUOTAS, TEST_ENV } from './testApp.js';
 
 export interface TestServerOptions {
   prisma: PrismaClient;
+  /** Exact additional local origins for a real browser integration harness. */
+  browserOrigins?: readonly string[];
   /** When true, logs are captured in memory instead of being discarded. */
   captureLogs?: boolean;
   /** Quota limits and clock of the shared Messaging. */
@@ -50,11 +52,13 @@ const openClients = new Set<Socket>();
 
 export async function startTestServer({
   prisma,
+  browserOrigins = [],
   captureLogs = false,
   quota,
   quotas = RELAXED_QUOTAS,
 }: TestServerOptions): Promise<TestServer> {
-  const config = parseConfig({ ...TEST_ENV, ...(captureLogs ? { LOG_LEVEL: 'info' } : {}) });
+  const config = parseConfig({ ...TEST_ENV, CORS_ORIGINS: [TEST_ENV.CORS_ORIGINS, ...browserOrigins].join(','),
+    ...(captureLogs ? { LOG_LEVEL: 'info' } : {}) });
   const lines: string[] = [];
   const stream = new Writable({
     write(chunk: Buffer, _encoding, callback) {

@@ -1,5 +1,6 @@
 /** Real shared backend + actual mobile services/controllers on an isolated local
- * PostgreSQL cluster. This does NOT exercise native storage or either UI.
+ * PostgreSQL cluster. --browser also exercises the compiled Web UI when available.
+ * Native mobile UI and native storage are never claimed by this runner.
  * Run from the repository: node backend/scripts/validate-mobile-local.mjs
  */
 import assert from 'node:assert/strict';
@@ -12,20 +13,24 @@ import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tsImport } from 'tsx/esm/api';
 import pg from 'pg';
+import { runBrowserIntegration } from './browser-integration.mjs';
 
 const backend = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repository = resolve(backend, '..');
 const flags = process.argv.slice(2);
-if (flags.some(flag => !['--serve', '--team'].includes(flag))) throw new Error('Only --serve and --team are supported');
-const pgBin = process.platform === 'win32' ? 'C:/Program Files/PostgreSQL/18/bin' : '/usr/lib/postgresql/16/bin';
+if (flags.some(flag => !['--serve', '--team', '--browser'].includes(flag))) throw new Error('Only --serve, --team and --browser are supported');
+if (flags.includes('--browser') && !flags.includes('--team')) flags.push('--team');
+const pgBin = process.env.MARKETPLACE_PG_BIN || (process.platform === 'win32' ? 'C:/Program Files/PostgreSQL/18/bin' : '/usr/lib/postgresql/16/bin');
 const executable = name => join(pgBin, name + (process.platform === 'win32' ? '.exe' : ''));
 const stamp = new Date().toISOString().replaceAll(/[:.]/g, '-');
-const output = join(repository, 'docs/anas/preuves', 'integration-mobile-locale-' + stamp + '.json');
-const sourceFiles = ['backend/scripts/validate-mobile-local.mjs', 'mobile/src/services/serviceFactory.ts',
+const output = join(process.env.MARKETPLACE_VALIDATION_REPORT_DIR || join(repository, 'docs/anas/preuves'), 'integration-mobile-locale-' + stamp + '.json');
+const sourceFiles = ['backend/scripts/validate-mobile-local.mjs', 'backend/scripts/init-local-categories.ts', 'mobile/src/services/serviceFactory.ts',
   'mobile/src/services/http.ts', 'mobile/src/services/sessionController.ts', 'mobile/src/services/sessionTransport.ts',
   'mobile/src/services/realtime/realtimeManager.ts', 'mobile/src/features/messages/conversationController.ts'];
 if (flags.includes('--team')) sourceFiles.push('web/src/services/api.ts', 'web/src/services/realtime.ts',
   'web/src/services/messageHistory.ts', 'web/integration/shared-backend.test.ts');
+if (flags.includes('--browser')) sourceFiles.push('backend/scripts/browser-integration.mjs', 'backend/tests/helpers/realtime.ts',
+  'web/src/app/App.tsx', 'web/server.mjs', 'web/vite.config.ts', 'web/playwright.integration.config.ts', 'web/integration/browser/shared-project.spec.ts');
 const hash = file => createHash('sha256').update(readFileSync(join(repository, file))).digest('hex');
 const sourceSha256 = Object.fromEntries(sourceFiles.map(file => [file, hash(file)]));
 const proof = { schemaVersion: 1, startedAt: new Date().toISOString(), finishedAt: '', status: 'blocked',
@@ -73,8 +78,10 @@ try {
   await new Promise(ok => reservation.close(ok));
   stage = 'Start isolated PostgreSQL';
   pgStarted = true;
+  // All clients use loopback TCP. Linux packages may default Unix sockets to a
+  // system-owned directory, unlike Windows; this private cluster needs none.
   command(executable('pg_ctl'), ['-D', data, '-l', join(temporary, 'postgres.log'), '-w', '-t', '20',
-    '-o', '-h 127.0.0.1 -p ' + port + ' -c log_statement=none -c log_min_error_statement=panic -c log_min_messages=panic', 'start'], env, true);
+    '-o', '-h 127.0.0.1 -p ' + port + ' -c unix_socket_directories= -c log_statement=none -c log_min_error_statement=panic -c log_min_messages=panic', 'start'], env, true);
   stage = 'Create isolated test database';
   command(executable('createdb'), ['-h', '127.0.0.1', '-p', String(port), '-U', 'marketplace', 'marketplace_anas_test'], env);
   env.DATABASE_URL_TEST = 'postgresql://marketplace:' + password + '@127.0.0.1:' + port + '/marketplace_anas_test';
@@ -111,8 +118,27 @@ try {
   const { createSocketTransport } = await load('mobile/src/services/realtime/socketTransport.ts');
   const { createConversationController } = await load('mobile/src/features/messages/conversationController.ts');
   const { ApiError } = await load('mobile/src/services/errors.ts');
+  const { initializeLocalCategories } = await load('backend/scripts/init-local-categories.ts');
   prisma = createTestPrisma(); await prisma.$connect(); await truncateAll(prisma);
-  server = await startTestServer({ prisma });
+  await check('PROJECT-BOOTSTRAP-01', async () => {
+    const target = { NODE_ENV: 'test', DATABASE_URL: env.DATABASE_URL_TEST };
+    await initializeLocalCategories(prisma, target); await initializeLocalCategories(prisma, target);
+    assert.equal(await prisma.category.count(), 3);
+    const category = await prisma.category.findFirst();
+    await prisma.category.update({ where: { id: category.id }, data: { isActive: false } });
+    await initializeLocalCategories(prisma, target);
+    assert.equal((await prisma.category.findUnique({ where: { id: category.id } })).isActive, false);
+    await prisma.category.update({ where: { id: category.id }, data: { isActive: true } });
+    assert.equal(await prisma.user.count(), 0);
+  });
+  let browserPort;
+  if (flags.includes('--browser')) {
+    const reservation = createServer();
+    await new Promise((ok, no) => { reservation.once('error', no); reservation.listen(0, '127.0.0.1', ok); });
+    browserPort = reservation.address().port;
+    await new Promise(ok => reservation.close(ok));
+  }
+  server = await startTestServer({ prisma, browserOrigins: browserPort ? [`http://localhost:${browserPort}`] : [] });
   const config = { mode: 'real', baseURL: server.url + '/api/v1', timeoutMs: 10000 };
   const bare = createServices(config); const passwordInput = randomBytes(24).toString('hex');
   const accounts = [], sessions = [];
@@ -253,6 +279,13 @@ try {
     // The injection above does not assert offline radio behavior. Revoke the real session now.
     await bare.auth.logout({ refreshToken: savedProof });
   });
+  if (flags.includes('--browser')) await check('BROWSER-RUN', async () => {
+    process.stdout.write('Run actual compiled Web and mobile service browser campaign\n');
+    proof.browserCampaign = await runBrowserIntegration({ repository, temporary, apiURL: config.baseURL, port: browserPort,
+      accounts, password: passwordInput, productId, conversationId: conversation, env });
+    proof.realWebUiValidated = proof.browserCampaign.status === 'passed';
+    assert.equal(proof.browserCampaign.status, 'passed');
+  });
   for (const item of sessions) if (item.session.getSnapshot().user) await item.session.logout();
   proof.status = 'passed';
   if (flags.includes('--serve')) {
@@ -294,7 +327,7 @@ try {
   }
   mkdirSync(dirname(output), { recursive: true }); writeFileSync(output, JSON.stringify(proof, null, 2) + '\n');
   process.stdout.write(JSON.stringify({ status: proof.status, casesPassed: proof.cases.filter(item => item.status === 'passed').length,
-    blocker: proof.blocker, report: 'docs/anas/preuves/' + basename(output) }) + '\n');
+    blocker: proof.blocker, report: process.env.MARKETPLACE_VALIDATION_REPORT_DIR ? basename(output) : 'docs/anas/preuves/' + basename(output) }) + '\n');
   process.exitCode = proof.status === 'passed' ? 0 : 1;
 }
 

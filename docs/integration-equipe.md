@@ -1,5 +1,7 @@
 # Rassemblement de l'équipe — 19 décembre 2026
 
+Actualisation du 20 décembre : les branches restantes sont toutes dans develop. Voir [la validation du projet commun](validation-projet-commun.md) pour le point d'entrée racine, les corrections de contrats, la CI commune et les résultats actuels. Le présent document reste le relevé daté du rassemblement initial.
+
 ## Base et conservation du travail
 
 La base commune examinée est `develop` à `6d30b860b1f2cb30bf9731b32de6bc79cea6ba8a`. Les métadonnées Git locales indiquaient encore `af0975a`, soit 66 commits de retard. Les 27 modifications locales préexistantes ont été comparées au contenu GitHub : elles étaient déjà publiées. Les 49 autres fichiers nécessaires à la synchronisation ont été sauvegardés hors dépôt dans un répertoire temporaire privé, puis actualisés. Aucun `.env` privé n'a été copié sur GitHub.

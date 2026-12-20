@@ -1,0 +1,19 @@
+{
+  "name": "marketplace-devsecops",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared entry points for the backend, Web and Expo applications",
+  "engines": { "node": ">=24.3.0 <25" },
+  "scripts": {
+    "setup": "node backend/scripts/project.mjs install",
+    "configure:local": "node backend/scripts/project.mjs configure",
+    "dev": "node backend/scripts/project.mjs dev",
+    "dev:web": "npm --prefix web run dev",
+    "dev:mobile": "npm --prefix mobile start",
+    "test": "node backend/scripts/project.mjs check",
+    "test:integration": "node backend/scripts/validate-mobile-local.mjs --team",
+    "test:browser": "node backend/scripts/validate-mobile-local.mjs --team --browser",
+    "stack:up": "node backend/scripts/project.mjs stack",
+    "stack:down": "docker compose down"
+  }
+}

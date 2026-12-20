@@ -1,0 +1,29 @@
+# Reverse proxy with the web client (used when image web-<tag> exists).
+{
+	auto_https off
+	admin off
+	servers {
+		# The security group admits only CloudFront (origin-facing prefix list),
+		# so the proxy keeps X-Forwarded-For and appends the CloudFront address.
+		# The backend then trusts exactly two hops (TRUST_PROXY=2).
+		trusted_proxies static 0.0.0.0/0 ::/0
+	}
+}
+
+:80 {
+	log {
+		output stdout
+		format json
+	}
+	header -Server
+
+	handle /api/* {
+		reverse_proxy backend:3000
+	}
+	handle /socket.io/* {
+		reverse_proxy backend:3000
+	}
+	handle {
+		reverse_proxy web:8080
+	}
+}

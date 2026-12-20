@@ -1,0 +1,391 @@
+name: Deploy AWS (staging)
+
+# Build, scan, push to ECR, deploy through SSM, smoke test, roll back on
+# failure, then authenticated DAST against the deployed CloudFront URL.
+#
+# AWS access is keyless: GitHub OIDC -> role marketplace-deploy, whose trust
+# policy only accepts the branch `staging` of this repository. Runs from any
+# other branch (workflow_dispatch) execute build-scan only and never touch AWS.
+#
+# Repository variables (non-secret, from `terraform output`):
+#   AWS_DEPLOY_ROLE_ARN, AWS_REGION (eu-north-1), STAGING_INSTANCE_ID,
+#   STAGING_URL (https://<id>.cloudfront.net)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [staging]
+    paths:
+      - "backend/**"
+      - "web/**"
+      - "infra/deploy/**"
+      - ".github/scripts/ssm-deploy.sh"
+      - ".github/scripts/wait-for-ci*"
+      - ".github/zap/**"
+      - ".github/workflows/deploy-aws.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-aws-staging
+  cancel-in-progress: false
+
+env:
+  ECR_REPOSITORY: marketplace-backend
+  SSM_DOCUMENT: marketplace-staging-deploy
+  SSM_PREFIX: /marketplace/staging
+  TRIVY_IMAGE: aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.16.1@sha256:7840969c7c9fead565bf9734b12f49f6886db90b1d35b1f74d79710bbd081dab
+
+jobs:
+  build-scan:
+    name: Build, scan, SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6 (Node.js 24)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build backend images (runtime and migrate targets)
+        run: |
+          docker build -f backend/dockerfile --target runtime -t "marketplace-backend:${GITHUB_SHA}" backend
+          docker build -f backend/dockerfile --target ci -t "marketplace-backend:migrate-${GITHUB_SHA}" backend
+
+      - name: Build web image
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          if [[ -z "${STAGING_URL}" ]]; then
+            echo "STAGING_URL is not set: the web image is skipped (the proxy serves the API-only placeholder)."
+            exit 0
+          fi
+          docker build -f web/Dockerfile \
+            --build-arg "VITE_API_BASE_URL=${STAGING_URL%/}/api/v1" \
+            -t "marketplace-backend:web-${GITHUB_SHA}" web
+
+      - name: Save images
+        run: |
+          mkdir -p "${RUNNER_TEMP}/images" reports
+          for tag in "${GITHUB_SHA}" "migrate-${GITHUB_SHA}" "web-${GITHUB_SHA}"; do
+            if docker image inspect "marketplace-backend:${tag}" >/dev/null 2>&1; then
+              docker save "marketplace-backend:${tag}" -o "${RUNNER_TEMP}/images/${tag}.tar"
+            fi
+          done
+          ls -l "${RUNNER_TEMP}/images"
+
+      - name: Trivy image scan (HIGH and CRITICAL fail the build)
+        run: |
+          mkdir -p "${RUNNER_TEMP}/trivy-cache" reports
+          for tar in "${RUNNER_TEMP}"/images/*.tar; do
+            name="$(basename "${tar}" .tar)"
+            common=(docker run --rm
+              -v "${RUNNER_TEMP}/images:/images:ro"
+              -v "${RUNNER_TEMP}/trivy-cache:/root/.cache"
+              -v "${GITHUB_WORKSPACE}/reports:/reports"
+              "${TRIVY_IMAGE}")
+            # Report first (never fails), then the gate on the same database.
+            "${common[@]}" image --input "/images/${name}.tar" --scanners vuln --severity HIGH,CRITICAL \
+              --ignore-unfixed --format json --output "/reports/trivy-${name}.json" --exit-code 0
+            "${common[@]}" image --input "/images/${name}.tar" --scanners vuln --severity HIGH,CRITICAL \
+              --ignore-unfixed --format table --exit-code 1 | tee "reports/trivy-${name}.txt"
+          done
+
+      - name: SBOM (CycloneDX)
+        run: |
+          for tar in "${RUNNER_TEMP}"/images/*.tar; do
+            name="$(basename "${tar}" .tar)"
+            docker run --rm \
+              -v "${RUNNER_TEMP}/images:/images:ro" \
+              -v "${RUNNER_TEMP}/trivy-cache:/root/.cache" \
+              -v "${GITHUB_WORKSPACE}/reports:/reports" \
+              "${TRIVY_IMAGE}" image --input "/images/${name}.tar" --format cyclonedx \
+              --output "/reports/sbom-${name}.cdx.json"
+          done
+
+      - name: Gitleaks report (history, redacted, evidence only)
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/reports:/output" \
+            "${GITLEAKS_IMAGE}" git /repo --config /repo/.gitleaks.toml --redact \
+            --report-format json --report-path /output/gitleaks.json --exit-code 0
+
+      - name: Upload build reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
+        with:
+          name: build-reports
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload scanned images
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
+        with:
+          name: scanned-images
+          path: ${{ runner.temp }}/images/*.tar
+          retention-days: 1
+          compression-level: 0
+
+  ci-gate:
+    name: Require shared CI for the exact staging revision
+    needs: build-scan
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6 (Node.js 24)
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify CI gate logic without network or cloud access
+        run: node --test .github/scripts/wait-for-ci.test.mjs
+      - name: Wait for all shared CI checks before any AWS operation
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/wait-for-ci.mjs
+
+  deploy:
+    name: Push to ECR and deploy
+    needs: [build-scan, ci-gate]
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      id-token: write # OIDC token for the AWS role
+      contents: read
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      INSTANCE_ID: ${{ vars.STAGING_INSTANCE_ID }}
+      STAGING_URL: ${{ vars.STAGING_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6 (Node.js 24)
+        with:
+          persist-credentials: false
+
+      - name: Download scanned images
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
+        with:
+          name: scanned-images
+          path: ${{ runner.temp }}/images
+
+      - name: Download build reports
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
+        with:
+          name: build-reports
+          path: reports
+
+      - name: Load images
+        run: |
+          for tar in "${RUNNER_TEMP}"/images/*.tar; do docker load -i "${tar}"; done
+
+      - name: Configure AWS credentials (OIDC, no stored keys)
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-deploy-${{ github.run_id }}
+
+      - name: Resolve account and check the public URL
+        run: |
+          account="$(aws sts get-caller-identity --query Account --output text)"
+          echo "::add-mask::${account}"
+          {
+            echo "ACCOUNT_ID=${account}"
+            echo "REGISTRY=${account}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+            echo "EVIDENCE_BUCKET=marketplace-staging-evidence-${account}-${AWS_REGION}"
+          } >> "${GITHUB_ENV}"
+          aws sts get-caller-identity --query Arn --output text
+          # The web image bakes STAGING_URL in at build time: it must be the real CloudFront URL.
+          deployed_url="$(aws ssm get-parameter --name "${SSM_PREFIX}/PUBLIC_URL" --query Parameter.Value --output text)"
+          [[ "${deployed_url%/}" == "${STAGING_URL%/}" ]] || { echo "STAGING_URL does not match the PUBLIC_URL parameter" >&2; exit 1; }
+
+      - name: Log in to ECR
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REGISTRY}"
+
+      - name: Record the previously deployed tag
+        run: |
+          chmod +x .github/scripts/ssm-deploy.sh infra/deploy/*.sh
+          .github/scripts/ssm-deploy.sh status | tee previous-deploy.txt
+
+      - name: Push images to ECR (immutable tags)
+        run: |
+          for tag in "${GITHUB_SHA}" "migrate-${GITHUB_SHA}" "web-${GITHUB_SHA}"; do
+            docker image inspect "marketplace-backend:${tag}" >/dev/null 2>&1 || continue
+            if aws ecr describe-images --repository-name "${ECR_REPOSITORY}" --image-ids "imageTag=${tag}" >/dev/null 2>&1; then
+              echo "tag ${tag} already in ECR (immutable): not pushed again"
+              continue
+            fi
+            docker tag "marketplace-backend:${tag}" "${REGISTRY}/${ECR_REPOSITORY}:${tag}"
+            docker push "${REGISTRY}/${ECR_REPOSITORY}:${tag}"
+          done
+
+      - name: Install cosign
+        continue-on-error: true
+        uses: sigstore/cosign-installer@d58896d6a1865668819e1d91763c7751a165e159 # v3.9.2
+
+      - name: Sign image and attach SBOM (keyless, best effort)
+        continue-on-error: true
+        run: |
+          digest="$(aws ecr describe-images --repository-name "${ECR_REPOSITORY}" \
+            --image-ids "imageTag=${GITHUB_SHA}" --query 'imageDetails[0].imageDigest' --output text)"
+          ref="${REGISTRY}/${ECR_REPOSITORY}@${digest}"
+          cosign sign --yes "${ref}"
+          cosign attest --yes --type cyclonedx --predicate "reports/sbom-${GITHUB_SHA}.cdx.json" "${ref}"
+
+      - name: Deploy through SSM
+        id: deploy
+        run: .github/scripts/ssm-deploy.sh "${GITHUB_SHA}" | tee deploy-output.txt
+
+      - name: Smoke test through CloudFront
+        id: smoke
+        env:
+          BASE_URL: ${{ vars.STAGING_URL }}
+        run: infra/deploy/smoke-test.sh | tee smoke-output.txt
+
+      - name: Roll back to the previous tag
+        if: failure() && steps.deploy.outcome == 'success' && steps.smoke.outcome == 'failure'
+        run: .github/scripts/ssm-deploy.sh rollback | tee rollback-output.txt
+
+      - name: Upload deploy evidence to S3
+        if: always() && env.EVIDENCE_BUCKET != ''
+        run: |
+          mkdir -p evidence
+          cp -f reports/* previous-deploy.txt deploy-output.txt smoke-output.txt rollback-output.txt evidence/ 2>/dev/null || true
+          aws s3 cp evidence "s3://${EVIDENCE_BUCKET}/${GITHUB_SHA}/deploy/" --recursive --no-progress
+
+      - name: Upload deploy logs
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
+        with:
+          name: deploy-logs
+          path: |
+            previous-deploy.txt
+            deploy-output.txt
+            smoke-output.txt
+            rollback-output.txt
+          if-no-files-found: ignore
+          retention-days: 30
+
+  dast:
+    name: DAST (authenticated ZAP)
+    needs: deploy
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      STAGING_URL: ${{ vars.STAGING_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6 (Node.js 24)
+        with:
+          persist-credentials: false
+
+      - name: Create the fictional test user
+        run: |
+          chmod +x infra/deploy/create-test-user.sh
+          BASE_URL="${STAGING_URL}" OUT_FILE="${RUNNER_TEMP}/zap-user.env" infra/deploy/create-test-user.sh
+
+      - name: Prepare the ZAP work directory
+        run: |
+          mkdir -p zap-wrk
+          cp backend/src/contracts/openapi.yaml .github/zap/hooks.py zap-wrk/
+          # ZAP's image runs as uid 1000; only it and the runner group may write.
+          sudo chown 1000:"$(id -g)" zap-wrk
+          chmod 0770 zap-wrk
+
+      # Active scan of the endpoints in the OpenAPI contract, authenticated.
+      # Non-flooding: 2 threads per host, bounded duration. The hook limits the
+      # scope to the staging URL.
+      - name: ZAP API scan (authenticated, OpenAPI contract)
+        run: |
+          docker run --rm --env-file "${RUNNER_TEMP}/zap-user.env" -e STAGING_URL \
+            -v "${GITHUB_WORKSPACE}/zap-wrk:/zap/wrk:rw" "${ZAP_IMAGE}" \
+            zap-api-scan.py -t /zap/wrk/openapi.yaml -f openapi -O "${STAGING_URL}" \
+            -r api-scan.html -J api-scan.json -I -T 10 --hook /zap/wrk/hooks.py \
+            -z "-config scanner.threadPerHost=2 -config scanner.maxScanDurationInMins=15 -config scanner.maxRuleDurationInMins=2"
+
+      # DAST validity check: the WAF rate rule is per IP and the runner has one IP.
+      # Right after a scan the trailing 5-minute window still counts its traffic, so a
+      # 403 from CloudFront here means the scan was (partly) blocked and proves nothing.
+      # Fix: raise waf_rate_limit before the scan (docs/aws/RUNBOOK.md), then re-run.
+      - name: DAST validity (runner not blocked by the WAF rate rule) after the API scan
+        run: |
+          code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "${STAGING_URL}/api/health" || true)"
+          echo "Probe after scan: HTTP ${code}"
+          if [ "${code}" = "403" ]; then
+            echo "::error::CloudFront/WAF returned 403 to the runner IP after the scan: the scan was rate-limited, the DAST result is not valid. Raise waf_rate_limit and re-run."
+            exit 1
+          fi
+      # Spider + active scan of the deployed site, restricted to the staging URL.
+      - name: ZAP active scan (staging URL only)
+        run: |
+          docker run --rm --env-file "${RUNNER_TEMP}/zap-user.env" -e STAGING_URL \
+            -v "${GITHUB_WORKSPACE}/zap-wrk:/zap/wrk:rw" "${ZAP_IMAGE}" \
+            zap-full-scan.py -t "${STAGING_URL}" -m 3 -r full-scan.html -J full-scan.json -I -T 10 \
+            --hook /zap/wrk/hooks.py \
+            -z "-config scanner.threadPerHost=2 -config scanner.maxScanDurationInMins=15 -config scanner.maxRuleDurationInMins=2"
+
+      # DAST validity check: the WAF rate rule is per IP and the runner has one IP.
+      # Right after a scan the trailing 5-minute window still counts its traffic, so a
+      # 403 from CloudFront here means the scan was (partly) blocked and proves nothing.
+      # Fix: raise waf_rate_limit before the scan (docs/aws/RUNBOOK.md), then re-run.
+      - name: DAST validity (runner not blocked by the WAF rate rule) after the active scan
+        run: |
+          code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "${STAGING_URL}/api/health" || true)"
+          echo "Probe after scan: HTTP ${code}"
+          if [ "${code}" = "403" ]; then
+            echo "::error::CloudFront/WAF returned 403 to the runner IP after the scan: the scan was rate-limited, the DAST result is not valid. Raise waf_rate_limit and re-run."
+            exit 1
+          fi
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
+        with:
+          name: zap-reports
+          path: |
+            zap-wrk/*.html
+            zap-wrk/*.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Configure AWS credentials (OIDC, no stored keys)
+        if: always()
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-dast-${{ github.run_id }}
+
+      - name: Upload ZAP reports to the evidence bucket
+        if: always()
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: |
+          account="$(aws sts get-caller-identity --query Account --output text)"
+          echo "::add-mask::${account}"
+          mkdir -p evidence
+          cp -f zap-wrk/*.html zap-wrk/*.json evidence/ 2>/dev/null || true
+          rm -f evidence/openapi.yaml
+          aws s3 cp evidence "s3://marketplace-staging-evidence-${account}-${AWS_REGION}/${GITHUB_SHA}/zap/" --recursive --no-progress
+
+      # Fails on HIGH alerts that are not in .github/zap/allowlist.json.
+      - name: DAST gate (HIGH alerts outside the allowlist)
+        run: python3 .github/zap/check-alerts.py .github/zap/allowlist.json zap-wrk/api-scan.json zap-wrk/full-scan.json

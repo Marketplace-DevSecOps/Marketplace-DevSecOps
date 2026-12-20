@@ -18,6 +18,7 @@ RUN apk upgrade --no-cache && \
 COPY --chown=node:node app ./app
 COPY --chown=node:node src ./src
 COPY --chown=node:node app.json tsconfig.json ./
+RUN chown node:node /app
 USER node
 EXPOSE 8081
 CMD ["./node_modules/.bin/expo", "start", "--web", "--port", "8081"]

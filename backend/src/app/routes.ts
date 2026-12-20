@@ -56,7 +56,7 @@ export function createApiRouter({
   // One instance shared by every protected route (Phase 4+ modules reuse it).
   const requireAuth = createRequireAuth({ tokens, sessions });
   // One store per app: registration, listings, conversations and public search.
-  const abuse = createAbuseLimiters(quotas);
+  const abuse = createAbuseLimiters(quotas, config.QUOTA_MULTIPLIER);
   const router = Router();
   router.use(createHealthRouter());
   router.use(createAuthRouter({ prisma, config, sessions, tokens, registerLimiter: abuse.register }));
@@ -76,7 +76,7 @@ export function createApiRouter({
     createAssistantRouter({
       requireAuth,
       service: assistantService,
-      limiters: createAssistantLimiters(assistant.quota),
+      limiters: createAssistantLimiters({ multiplier: config.QUOTA_MULTIPLIER, ...assistant.quota }),
       inFlight: createInFlightGuard({
         ...(assistant.quota?.inFlightCeilingMs !== undefined ? { ceilingMs: assistant.quota.inFlightCeilingMs } : {}),
       }),

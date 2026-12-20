@@ -86,7 +86,7 @@ jobs:
             "$IMAGE_CI"
 
       - name: Upload backend images
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
         with:
           name: backend-images-${{ github.event.workflow_run.head_sha }}
           path: backend-images.tar
@@ -109,7 +109,7 @@ jobs:
 
     steps:
       - name: Download backend images
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
         with:
           name: backend-images-${{ github.event.workflow_run.head_sha }}
 
@@ -287,7 +287,7 @@ jobs:
 
       - name: Upload DAST reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
         with:
           name: dast-zap-${{ github.event.workflow_run.head_sha }}
           path: |
@@ -308,7 +308,7 @@ jobs:
 
       - name: Upload DAST service logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
         with:
           name: dast-services-${{ github.event.workflow_run.head_sha }}
           path: |
@@ -337,7 +337,7 @@ jobs:
 
     steps:
       - name: Download backend images
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
         with:
           name: backend-images-${{ github.event.workflow_run.head_sha }}
 

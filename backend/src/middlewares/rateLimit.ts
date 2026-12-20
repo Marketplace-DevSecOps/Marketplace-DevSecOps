@@ -25,7 +25,7 @@ export interface LoginLimiters {
  * several API instances needs a shared store (e.g. rate-limit-redis).
  * The email is hashed in the key so the store never holds addresses.
  */
-export function createLoginLimiters(): LoginLimiters {
+export function createLoginLimiters(multiplier = 1): LoginLimiters {
   const common = {
     windowMs: LOGIN_WINDOW_MS,
     skipSuccessfulRequests: true,
@@ -39,14 +39,14 @@ export function createLoginLimiters(): LoginLimiters {
   return {
     perIp: rateLimit({
       ...common,
-      limit: LOGIN_FAILURES_PER_IP,
+      limit: LOGIN_FAILURES_PER_IP * multiplier,
       identifier: 'login-ip',
       // ipKeyGenerator groups an IPv6 /56, so one host cannot rotate addresses.
       keyGenerator: (req) => ipKeyGenerator(req.ip ?? 'unknown'),
     }),
     perAccountIp: rateLimit({
       ...common,
-      limit: LOGIN_FAILURES_PER_ACCOUNT_IP,
+      limit: LOGIN_FAILURES_PER_ACCOUNT_IP * multiplier,
       identifier: 'login-account-ip',
       keyGenerator: (req) => {
         const body: unknown = req.body;

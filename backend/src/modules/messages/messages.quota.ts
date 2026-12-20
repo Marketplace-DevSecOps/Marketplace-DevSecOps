@@ -17,6 +17,8 @@ export interface MessageQuotaOptions {
   perUser?: number;
   perConversation?: number;
   windowMs?: number;
+  /** Scales the default limits (QUOTA_MULTIPLIER); explicit perUser/perConversation win. */
+  multiplier?: number;
 }
 
 export interface MessageQuota {
@@ -28,8 +30,9 @@ export interface MessageQuota {
 
 export function createMessageQuota({
   now = Date.now,
-  perUser = MESSAGES_PER_USER_PER_MINUTE,
-  perConversation = MESSAGES_PER_CONVERSATION_PER_MINUTE,
+  multiplier = 1,
+  perUser = MESSAGES_PER_USER_PER_MINUTE * multiplier,
+  perConversation = MESSAGES_PER_CONVERSATION_PER_MINUTE * multiplier,
   windowMs = MESSAGE_QUOTA_WINDOW_MS,
 }: MessageQuotaOptions = {}): MessageQuota {
   const log = new Map<string, number[]>();

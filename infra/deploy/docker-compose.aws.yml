@@ -1,0 +1,155 @@
+# Staging stack on the single EC2 instance (task I6). Rendered by deploy.sh,
+# which writes /opt/marketplace/runtime.env (mode 0600, values read from SSM
+# Parameter Store) and runs:
+#   docker compose --env-file runtime.env -f docker-compose.aws.yml up -d --wait
+# Only the reverse proxy publishes a port (80, reachable from CloudFront only
+# through the security group). The database has no published port and sits on
+# an internal network.
+name: marketplace
+
+x-logging: &logging
+  driver: awslogs
+  options:
+    awslogs-region: ${AWS_REGION:?AWS_REGION is required}
+    awslogs-group: ${LOG_GROUP:?LOG_GROUP is required}
+    tag: "{{.Name}}-{{.ID}}"
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  pids_limit: 256
+
+services:
+  caddy:
+    <<: *hardening
+    image: caddy:2.10-alpine
+    user: "65532:65532"
+    # Non-root bind on port 80: lower the unprivileged port floor inside the
+    # container network namespace instead of adding a capability.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    ports:
+      - "80:80"
+    volumes:
+      - ./${CADDYFILE:?CADDYFILE is required}:/etc/caddy/Caddyfile:ro
+    tmpfs:
+      - /data:uid=65532,gid=65532,mode=0700,size=16m
+      - /config:uid=65532,gid=65532,mode=0700,size=16m
+    networks: [edge]
+    mem_limit: 96m
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/api/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    logging: *logging
+
+  backend:
+    <<: *hardening
+    image: ${BACKEND_IMAGE:?BACKEND_IMAGE is required}
+    # The runtime image already runs as the unprivileged "node" user.
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      LOG_LEVEL: info
+      CORS_ORIGINS: ${PUBLIC_URL:?PUBLIC_URL is required}
+      # CloudFront -> Caddy -> backend: two trusted hops (see deploy/README.md).
+      TRUST_PROXY: "2"
+      BODY_LIMIT: 64kb
+      DATABASE_URL: ${APP_DATABASE_URL:?APP_DATABASE_URL is required}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is required}
+      JWT_ISSUER: marketplace-api
+      JWT_AUDIENCE: marketplace-clients
+      ASSISTANT_MODE: ${ASSISTANT_MODE:-mock}
+      ASSISTANT_TIMEOUT_MS: "8000"
+      # Accepted risk (staging only): abuse quotas x50 so the authenticated ZAP active scan is not
+      # answered with 429. The production default is 1. See docs/backend/operations-guide.md.
+      QUOTA_MULTIPLIER: ${QUOTA_MULTIPLIER:-50}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    networks: [edge, data]
+    mem_limit: 384m
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    logging: *logging
+
+  # Optional web client (image web-<tag>); started only with COMPOSE_PROFILES=web.
+  web:
+    <<: *hardening
+    profiles: [web]
+    image: ${WEB_IMAGE:-scratch}
+    environment:
+      PORT: "8080"
+      API_ORIGIN: ${PUBLIC_URL:?PUBLIC_URL is required}
+    networks: [edge]
+    mem_limit: 96m
+    logging: *logging
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    read_only: true
+    # The entrypoint starts as root, fixes ownership of the data directory and
+    # drops to the postgres user, so these four capabilities are the minimum.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    environment:
+      POSTGRES_USER: marketplace
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?DB_OWNER_PASSWORD is required}
+      POSTGRES_DB: marketplace
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    tmpfs:
+      - /tmp:size=32m
+      - /run/postgresql:size=8m
+    networks: [data]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketplace -d marketplace"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    logging: *logging
+
+  # One-off job: docker compose --profile migrate run --rm migrate
+  # Uses the owner credentials; the application never receives them.
+  migrate:
+    profiles: [migrate]
+    image: ${MIGRATE_IMAGE:-scratch}
+    command: ["npx", "prisma", "migrate", "deploy"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      DATABASE_URL_MIGRATE: ${MIGRATE_DATABASE_URL:-}
+    networks: [data]
+    mem_limit: 384m
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  edge: {}
+  # No route out of the host: the database is only reachable from the backend.
+  data:
+    internal: true
+
+volumes:
+  db-data: {}

@@ -1,0 +1,5 @@
+# Scripts and templates run on Linux: keep LF on Windows checkouts.
+*.sh text eol=lf
+*.tftpl text eol=lf
+Caddyfile* text eol=lf
+deploy/*.yml text eol=lf

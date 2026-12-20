@@ -1,0 +1,4 @@
+{
+  "_comment": "ZAP alerts of risk HIGH that are accepted for the staging DAST gate. Every entry needs pluginId, alert, justification and expires (YYYY-MM-DD). Expired entries stop being honoured. Empty on purpose: a first finding must be fixed or justified here in a reviewed commit.",
+  "allowed": []
+}

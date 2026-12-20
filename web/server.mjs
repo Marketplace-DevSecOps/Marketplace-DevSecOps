@@ -1,9 +1,10 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = process.env.STATIC_ROOT || fileURLToPath(new URL('./dist/', import.meta.url));
+const defaultRoot = resolve(process.env.STATIC_ROOT || join(process.cwd(), 'dist'));
 const contentTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],
@@ -11,44 +12,103 @@ const contentTypes = new Map([
   ['.json', 'application/json; charset=utf-8'],
   ['.svg', 'image/svg+xml'],
   ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.webp', 'image/webp'],
   ['.ico', 'image/x-icon'],
+  ['.woff2', 'font/woff2'],
+  ['.txt', 'text/plain; charset=utf-8'],
 ]);
 
-function safePath(urlPath) {
-  const decoded = decodeURIComponent(urlPath.split('?')[0] || '/');
-  const candidate = normalize(join(root, decoded));
-  return relative(root, candidate).startsWith('..') ? null : candidate;
+function securityHeaders(apiOrigin) {
+  const api = new URL(apiOrigin);
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(api.hostname);
+  if (api.username || api.password || api.pathname !== '/' || api.search || api.hash
+    || (api.protocol !== 'https:' && !(local && api.protocol === 'http:'))) {
+    throw new Error('API_ORIGIN must be an HTTPS origin, or a local HTTP origin.');
+  }
+  const socketProtocol = api.protocol === 'https:' ? 'wss:' : 'ws:';
+  const socketOrigin = `${socketProtocol}//${api.host}`;
+  return {
+    'Content-Security-Policy': `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ${api.origin} ${socketOrigin}`,
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+  };
 }
 
-async function serve(res, path) {
+function resolveStaticPath(root, urlPath) {
+  const decoded = decodeURIComponent(urlPath);
+  if (decoded.includes('\0')) return null;
+  const candidate = resolve(root, `.${decoded}`);
+  const pathFromRoot = relative(root, candidate);
+  if (pathFromRoot === '..' || pathFromRoot.startsWith(`..${sep}`) || isAbsolute(pathFromRoot)) return null;
+  return candidate;
+}
+
+async function sendFile(res, headers, path) {
   try {
     const body = await readFile(path);
-    res.writeHead(200, {
-      'Content-Type': contentTypes.get(extname(path)) || 'application/octet-stream',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-    });
+    res.writeHead(200, { ...headers, 'Content-Type': contentTypes.get(extname(path).toLowerCase()) || 'application/octet-stream' });
     res.end(body);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR' || error?.code === 'EISDIR') return false;
+    throw error;
   }
 }
 
-createServer(async (req, res) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { Allow: 'GET, HEAD' });
-    res.end();
-    return;
-  }
+function configuredApiOrigin(root) {
+  if (process.env.API_ORIGIN) return process.env.API_ORIGIN;
   try {
-    const requested = safePath(req.url || '/');
-    if (requested && await serve(res, requested)) return;
-    if (requested && await serve(res, join(root, 'index.html'))) return;
-    res.writeHead(404);
-    res.end('Not found');
-  } catch {
-    res.writeHead(400);
-    res.end('Bad request');
+    const config = JSON.parse(readFileSync(join(root, 'api-config.json'), 'utf8'));
+    if (typeof config.apiOrigin !== 'string') throw new Error('Invalid public API configuration');
+    return config.apiOrigin;
+  } catch (error) {
+    if (error?.code === 'ENOENT') return 'http://localhost:3000';
+    throw new Error('Invalid public API configuration');
   }
-}).listen(Number(process.env.PORT || 8080), '0.0.0.0');
+}
+
+export function createStaticServer(root = process.env.STATIC_ROOT || defaultRoot, apiOrigin = configuredApiOrigin(root)) {
+  const staticRoot = resolve(root);
+  const headers = securityHeaders(apiOrigin);
+
+  return createServer(async (req, res) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { ...headers, Allow: 'GET, HEAD' });
+      res.end();
+      return;
+    }
+
+    try {
+      const pathname = new URL(req.url || '/', 'http://localhost').pathname;
+      const requested = resolveStaticPath(staticRoot, pathname);
+      if (!requested) {
+        res.writeHead(400, headers);
+        res.end('Bad request');
+        return;
+      }
+      if (await sendFile(res, headers, requested)) return;
+
+      const acceptsHtml = (req.headers.accept || '').includes('text/html');
+      const isRoute = !extname(pathname);
+      if (req.method === 'GET' && acceptsHtml && isRoute
+        && await sendFile(res, headers, join(staticRoot, 'index.html'))) return;
+
+      res.writeHead(404, headers);
+      res.end('Not found');
+    } catch {
+      res.writeHead(400, headers);
+      res.end('Bad request');
+    }
+  });
+}
+
+const entry = process.argv[1] ? resolve(process.argv[1]) : '';
+const modulePath = import.meta.url.startsWith('file:') ? resolve(fileURLToPath(import.meta.url)) : '';
+if (modulePath && entry === modulePath) {
+  createStaticServer().listen(Number(process.env.PORT || 8080), '0.0.0.0');
+}

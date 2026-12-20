@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ASSISTANT_SYSTEM_PROMPT, RETROMARKET_FUNCTIONAL_CONTEXT } from '../../../src/modules/assistant/prompts/runtime.js';
-import { buildAugmentedPrompt, createGeminiAssistantProvider } from '../../../src/modules/assistant/providers/gemini-provider.js';
+import { buildAugmentedPrompt, createGeminiAssistantProvider, createGeminiAssistantProviderFromEnv } from '../../../src/modules/assistant/providers/gemini-provider.js';
 import type { ProviderInput } from '../../../src/modules/assistant/providers/provider.js';
 
 const input: ProviderInput = {
@@ -11,6 +11,41 @@ const input: ProviderInput = {
 };
 
 describe('Gemini assistant provider', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('requires a private server credential and keeps the configured provider mode explicit', () => {
+    expect(() => createGeminiAssistantProvider({ apiKey: ' ', model: 'fixture-model' })).toThrow(/GEMINI_API_KEY/);
+    vi.stubEnv('GEMINI_API_KEY', '');
+    expect(() => createGeminiAssistantProviderFromEnv({ GEMINI_MODEL: 'fixture-model' })).toThrow(/GEMINI_API_KEY/);
+    vi.stubEnv('GEMINI_API_KEY', 'fictional-test-key');
+    expect(createGeminiAssistantProviderFromEnv({ GEMINI_MODEL: 'fixture-model' }).mode).toBe('provider');
+  });
+
+  it.each([undefined, [], [{ content: {} }], [{ content: { parts: [] } }], [{ content: { parts: [{ text: 1 }] } }]])(
+    'refuses a provider response without usable text (%j)', async candidates => {
+      const provider = createGeminiAssistantProvider({ apiKey: 'fixture', model: 'fixture',
+        fetchImpl: vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ candidates }))) });
+      await expect(provider.complete(input, { signal: new AbortController().signal, timeoutMs: 8000 })).rejects.toThrow(/candidate text|text is empty/);
+    });
+
+  it.each(['```json\n{"text":"ok"}\n```', '```JSON {"text":"ok"}```', '```\n{"text":"ok"}\n```'])('accepts bounded JSON fences (%s)', async text => {
+    const provider = createGeminiAssistantProvider({ apiKey: 'fixture', model: 'fixture',
+      fetchImpl: vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }))) });
+    await expect(provider.complete(input, { signal: new AbortController().signal, timeoutMs: 8000 })).resolves.toEqual({ text: 'ok' });
+  });
+
+  it('refuses malformed JSON and HTTP failures without returning provider error content', async () => {
+    const complete = (response: Response) => createGeminiAssistantProvider({ apiKey: 'fixture', model: 'fixture',
+      fetchImpl: vi.fn<typeof fetch>(async () => response) }).complete(input, { signal: new AbortController().signal, timeoutMs: 8000 });
+    await expect(complete(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '```json\n' + ' '.repeat(10000) + 'broken```' }] } }] })))).rejects.toThrow('gemini response is not valid JSON');
+    await expect(complete(new Response('internal fixture detail', { status: 503 }))).rejects.toThrow('gemini request failed');
+  });
+
+  it('includes the answer step, public results and no undefined JSON fields in the prompt', () => {
+    const prompt = buildAugmentedPrompt({ ...input, step: 'answer', tools: [], history: [], toolResults: [] });
+    expect(prompt).toContain('productIds');
+    expect(prompt).not.toContain('undefined');
+  });
   it('builds an augmented prompt from the server prompt, context and user question', () => {
     const prompt = buildAugmentedPrompt(input);
     expect(prompt).toContain(RETROMARKET_FUNCTIONAL_CONTEXT);

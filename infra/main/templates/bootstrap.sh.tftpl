@@ -1,0 +1,36 @@
+#!/bin/bash
+# Instance bootstrap (rendered by Terraform templatefile). Contains NO secrets:
+# secrets are read at deploy time from SSM Parameter Store (${ssm_prefix}/*)
+# with the instance role. Runs once as root through cloud-init.
+set -euo pipefail
+exec > >(tee -a /var/log/marketplace-bootstrap.log) 2>&1
+
+dnf -y update --security
+dnf -y install docker
+systemctl enable --now docker
+
+# Docker Compose plugin, checksum verified against the release's own digest file.
+plugin_dir=/usr/local/lib/docker/cli-plugins
+mkdir -p "$plugin_dir"
+base="https://github.com/docker/compose/releases/download/${compose_version}"
+curl -fsSL -o "$plugin_dir/docker-compose" "$base/docker-compose-linux-x86_64"
+curl -fsSL -o /tmp/docker-compose.sha256 "$base/docker-compose-linux-x86_64.sha256"
+expected="$(cut -d' ' -f1 /tmp/docker-compose.sha256)"
+echo "$expected  $plugin_dir/docker-compose" | sha256sum -c -
+chmod 0755 "$plugin_dir/docker-compose"
+rm -f /tmp/docker-compose.sha256
+
+# Working directory used by the deploy scripts (task I6, pushed through SSM).
+install -d -m 0750 /opt/marketplace
+cat > /opt/marketplace/instance.env <<'EOF'
+AWS_REGION=${region}
+SSM_PREFIX=${ssm_prefix}
+PROJECT=${project}
+ENVIRONMENT=${environment}
+EOF
+chmod 0640 /opt/marketplace/instance.env
+
+# Session Manager agent ships with Amazon Linux 2023; make sure it runs.
+systemctl enable --now amazon-ssm-agent || true
+
+echo "bootstrap done"

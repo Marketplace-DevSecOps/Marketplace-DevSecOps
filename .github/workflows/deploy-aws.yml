@@ -31,6 +31,13 @@ concurrency:
   group: deploy-aws-staging
   cancel-in-progress: false
 
+# Explicit bash = `bash -eo pipefail`. Without it, `cmd | tee file` returns tee's
+# exit code, so a failed Trivy gate, deploy or smoke test was reported as success
+# (seen on run 50658520849: smoke test got 504 and the step still passed).
+defaults:
+  run:
+    shell: bash
+
 env:
   ECR_REPOSITORY: marketplace-backend
   SSM_DOCUMENT: marketplace-staging-deploy

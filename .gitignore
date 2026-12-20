@@ -30,3 +30,7 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 .terraform.tfstate.lock.info
+
+# Python checks used by the shared DAST gate
+__pycache__/
+*.py[cod]

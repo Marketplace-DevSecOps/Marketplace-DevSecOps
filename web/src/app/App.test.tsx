@@ -9,6 +9,30 @@ import type { Product } from '../domain';
 function mount(path = '/') { return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>); }
 function CurrentPath() { return <p>Destination: {useLocation().pathname}</p>; }
 
+it('keeps contact errors visible and permits an explicit retry before navigating', async () => {
+  const product: Product = { id: '99999999-9999-4999-8999-999999999999', title: 'Fictitious listing',
+    description: 'Public fictional text', price: '12.00', currency: 'MAD', category: 'Maison',
+    seller: 'Fictitious B', sellerId: '22222222-2222-4222-8222-222222222222', active: true };
+  const open = vi.spyOn(api, 'openConversation').mockRejectedValueOnce(new Error('Fictitious refusal'))
+    .mockResolvedValue({ id: '33333333-3333-4333-8333-333333333333', productId: product.id,
+      buyer: { id: demoUser.id, displayName: demoUser.displayName },
+      seller: { id: product.sellerId!, displayName: product.seller }, lastMessage: null, lastMessageSeq: 0,
+      createdAt: demoUser.createdAt, updatedAt: demoUser.createdAt });
+  try {
+    render(<MemoryRouter initialEntries={['/produit/' + product.id]}><Routes>
+      <Route path="/produit/:id" element={<Detail products={[product]} user={demoUser} demo={false} categories={[]} />} />
+      <Route path="/messages" element={<CurrentPath />} />
+    </Routes></MemoryRouter>);
+    await userEvent.click(screen.getByRole('button', { name: /Contacter le vendeur/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Fictitious refusal');
+    expect(screen.queryByText('Destination: /messages')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Contacter le vendeur/ })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: /Contacter le vendeur/ }));
+    expect(await screen.findByText('Destination: /messages')).toBeInTheDocument();
+    expect(open).toHaveBeenCalledTimes(2);
+  } finally { open.mockRestore(); }
+});
+
 it('offers an explicit retry when the first real conversation list fails', async () => {
   const list = vi.spyOn(api, 'conversations').mockRejectedValueOnce(new Error('Fictitious network failure'))
     .mockResolvedValue({ items: [], nextCursor: null });

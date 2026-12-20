@@ -198,6 +198,8 @@ jobs:
           sudo apt-get install --yes postgresql-16
       - name: Verify the exact-revision deployment gate without cloud access
         run: node --test .github/scripts/wait-for-ci.test.mjs
+      - name: Verify the DAST report gate with fictional reports
+        run: python3 -m unittest discover -s .github/zap -p 'test_*.py'
       - name: Exercise actual shared client services and backend
         env:
           MARKETPLACE_VALIDATION_REPORT_DIR: ${{ runner.temp }}/marketplace-integration

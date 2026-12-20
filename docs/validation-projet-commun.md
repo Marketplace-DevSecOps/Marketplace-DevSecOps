@@ -2,6 +2,8 @@
 
 ## Suivi de la publication commune
 
+Le [run du correctif Linux](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50650116427), sur `3ebeb5a`, valide désormais l'intégration commune, les trois suites applicatives, les constructions et les scans des trois images. **La CI globale reste en échec sur Sonar** : 77,15 % de couverture du nouveau code, fiabilité C et sécurité E avant les corrections suivantes. Les neuf constats Web/DAST sont corrigés dans le code et testés localement ; leur fermeture Sonar reste à constater. Six constats AWS demandent une décision ou une revue fondée sur des preuves : voir la [liste précise pour Mohamed et Abdelilah](sonar-integration-2026-12-20.md). Les choix d'infrastructure n'ont pas été masqués par des exclusions.
+
 L'intégration est publiée sur `develop` au commit `508e78fcf03173e4ba62efaa0d2fff628e6b1ce0`, en conservant les ajouts AWS reçus jusqu'à `57813cb`. Le commit de documentation suivant `65e1220` est également conservé.
 
 Le [premier run commun](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50648831706) prouve : 1 248 tests backend réussis et 2 ignorés, tests Web/mobile réussis, analyses de dépendances et secrets réussies, ainsi que Terraform/Trivy réussis. Checkov conserve son mode non bloquant explicite. Le job d'intégration s'est arrêté au démarrage du PostgreSQL temporaire sous Linux, avant tout scénario ; Sonar et la construction des images ont ensuite été annulés par l'arrivée du commit suivant. Ce run ne valide donc pas la CI globale.
@@ -94,8 +96,8 @@ Ces commandes constituent une procédure, pas une preuve de test natif. Ne pas r
 | Qualité backend `npm run lint` | Réussie | Pas un scanner de binaire |
 | Backend unitaires/contrats/transports avec doubles | 376 tests, 26 fichiers réussis après intégration des derniers quotas | Pas la suite complète avec base dans cette commande |
 | Mobile Jest Expo | 480 tests, 35 suites réussis | Stockage et interfaces testés sous Jest, sans téléphone |
-| Web build et Vitest | 64 tests, 7 fichiers réussis | JSDOM et doubles pour les parcours d'interface |
-| Couverture Web locale | 84,75 % des lignes, 69,23 % des branches | Mesure locale globale Web, distincte de la couverture du nouveau code Sonar |
+| Web build et Vitest | 65 tests, 7 fichiers réussis après correction des navigations | JSDOM et doubles pour les parcours d'interface |
+| Couverture Web locale | 84,96 % des lignes, 69,70 % des branches | Mesure locale globale Web, distincte de la couverture du nouveau code Sonar |
 | Campagne réelle commune | 27 tests serveur, 7 scénarios de services/contrôleurs mobiles et 6 scénarios Web-mobile réussis | PostgreSQL 18.3 temporaire ; transport cookies Web adapté en mémoire sous Node |
 | Interface Web dans Edge | Lancement tenté, Edge se ferme avant le premier scénario | Aucun des six parcours navigateur n'est validé ; sandbox conservé, aucun contournement |
 | Android | ADB renvoie une liste vide dans cet environnement | Pas de test natif, pas de validation SecureStore ou APK |

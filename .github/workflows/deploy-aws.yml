@@ -307,7 +307,9 @@ jobs:
         run: |
           mkdir -p zap-wrk
           cp backend/src/contracts/openapi.yaml .github/zap/hooks.py zap-wrk/
-          chmod 0777 zap-wrk
+          # ZAP's image runs as uid 1000; only it and the runner group may write.
+          sudo chown 1000:"$(id -g)" zap-wrk
+          chmod 0770 zap-wrk
 
       # Active scan of the endpoints in the OpenAPI contract, authenticated.
       # Non-flooding: 2 threads per host, bounded duration. The hook limits the

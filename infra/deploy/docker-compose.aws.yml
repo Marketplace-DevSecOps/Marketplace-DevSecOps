@@ -27,9 +27,14 @@ services:
     image: caddy:2.10-alpine
     user: "65532:65532"
     # Non-root bind on port 80: lower the unprivileged port floor inside the
-    # container network namespace instead of adding a capability.
+    # container network namespace.
     sysctls:
       net.ipv4.ip_unprivileged_port_start: "0"
+    # The official caddy binary carries the file capability cap_net_bind_service.
+    # With cap_drop ALL it is outside the bounding set, so the kernel refuses to
+    # exec the binary ("exec /usr/bin/caddy: operation not permitted"). Keep only
+    # this one capability in the bounding set; no-new-privileges stays on.
+    cap_add: [NET_BIND_SERVICE]
     ports:
       - "80:80"
     volumes:

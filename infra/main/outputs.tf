@@ -54,6 +54,21 @@ output "waf_web_acl_arn" {
   value       = one(aws_wafv2_web_acl.cloudfront[*].arn)
 }
 
+output "ecr_repository_url" {
+  description = "ECR repository URL of the backend image."
+  value       = aws_ecr_repository.backend.repository_url
+}
+
+output "deploy_role_arn" {
+  description = "ARN of the GitHub OIDC deploy role (value of the AWS_DEPLOY_ROLE_ARN repository variable)."
+  value       = aws_iam_role.deploy.arn
+}
+
+output "deploy_ssm_document" {
+  description = "Name of the SSM command document CI runs to deploy."
+  value       = aws_ssm_document.deploy.name
+}
+
 output "waf_log_group" {
   description = "WAF log group in us-east-1 (null when enable_waf is false)."
   value       = one(aws_cloudwatch_log_group.waf[*].name)

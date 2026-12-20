@@ -12,14 +12,14 @@ export const MOCK_PRODUCTS: ProductDto[] = [
   {
     id: '33333333-3333-4333-8333-333333333333', title: 'Clavier fictif',
     description: 'Annonce de démonstration, sans vendeur réel.', price: '250.00', currency: 'MAD',
-    categoryId: MOCK_CATEGORY.id,
+    categoryId: MOCK_CATEGORY.id, images: [],
     seller: { id: '22222222-2222-4222-8222-222222222222', displayName: 'Vendeur fictif' },
     createdAt: '2026-11-25T10:00:00.000Z', updatedAt: '2026-11-25T10:00:00.000Z',
   },
   {
     id: '33333333-3333-4333-8333-333333333334', title: 'Souris fictive',
     description: 'Deuxième annonce fictive pour la pagination.', price: '125.50', currency: 'MAD',
-    categoryId: MOCK_CATEGORY.id,
+    categoryId: MOCK_CATEGORY.id, images: [],
     seller: { id: '22222222-2222-4222-8222-222222222222', displayName: 'Vendeur fictif' },
     createdAt: '2026-11-25T11:00:00.000Z', updatedAt: '2026-11-25T11:00:00.000Z',
   },

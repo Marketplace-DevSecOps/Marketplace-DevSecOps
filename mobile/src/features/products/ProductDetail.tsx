@@ -1,6 +1,7 @@
 import { ActionButton } from '../../components/ActionButton';
 import { ActionLink } from '../../components/ActionLink';
 import { AppText } from '../../components/AppText';
+import { ProductImages } from '../../components/ProductImages';
 import { ErrorState, LoadingState } from '../../components/AsyncState';
 import { LogoutButton } from '../../components/LogoutButton';
 import { Screen } from '../../components/Screen';
@@ -49,6 +50,7 @@ export function ProductDetail({ id, load = loadConfiguredProduct, loadCategories
     </> : null}
     {product ? <>
       <AppText variant="title">{product.title}</AppText>
+      <ProductImages images={product.images} title={product.title} />
       <AppText variant="label" accessibilityLabel={'Prix : ' + product.price + ' ' + product.currency}>
         {product.price + ' ' + product.currency}
       </AppText>

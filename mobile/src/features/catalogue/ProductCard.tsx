@@ -3,6 +3,7 @@ import { Link } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { ProductDto } from '../../schemas/api';
 import { AppText } from '../../components/AppText';
+import { ProductImages } from '../../components/ProductImages';
 import { routeHref, safeLink } from '../../navigation/destinations';
 import { theme } from '../../theme/theme';
 
@@ -17,6 +18,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
         accessibilityHint="Ouvre le détail du produit."
         style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
         <View style={styles.content}>
+          <ProductImages images={product.images} first title={product.title} />
           <AppText variant="label" style={styles.title}>{product.title}</AppText>
           <AppText variant="label" style={styles.price}>{price}</AppText>
           <AppText variant="muted">Vendeur : {product.seller.displayName}</AppText>

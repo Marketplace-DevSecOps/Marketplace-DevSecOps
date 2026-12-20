@@ -26,9 +26,14 @@ export const categorySchema = z.strictObject({ id: uuid, label: text(60) });
 // Backend CategoryList is a bounded reference list, not Page<CategoryDto>.
 export const categoryListSchema = z.strictObject({ items: z.array(categorySchema).max(100) })
   .refine(({ items }) => new Set(items.map((item) => item.id.toLowerCase())).size === items.length);
+export const productImageSchema = z.strictObject({
+  id: uuid, url: z.string().min(1).max(2048),
+  width: z.number().int().min(1).max(20000), height: z.number().int().min(1).max(20000),
+});
 export const productSchema = z.strictObject({
   id: uuid, title: text(120), description: text(5000), price: priceSchema,
   currency: z.literal('MAD'), categoryId: uuid, seller: publicSellerSchema,
+  images: z.array(productImageSchema).max(20).default([]),
   createdAt: utcDate, updatedAt: utcDate,
 }).refine((product) => product.updatedAt >= product.createdAt);
 // Keep only the identity used by the UI; backend role/createdAt and additive fields are stripped.
@@ -108,6 +113,7 @@ export function input<T extends z.ZodType>(schema: T, value: unknown, source: Se
   return parsed.data;
 }
 export type CategoryDto = z.infer<typeof categorySchema>;
+export type ProductImageDto = z.infer<typeof productImageSchema>;
 export type ProductDto = z.infer<typeof productSchema>;
 export type CurrentUserDto = z.infer<typeof currentUserSchema>;
 export type MobileSessionDto = z.infer<typeof mobileSessionSchema>;

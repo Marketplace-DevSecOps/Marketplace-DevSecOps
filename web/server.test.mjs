@@ -56,7 +56,14 @@ describe('production static server', () => {
     expect(response.headers['content-type']).toBe('image/jpeg');
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['x-frame-options']).toBe('DENY');
+    expect(response.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(response.headers['cross-origin-opener-policy']).toBe('same-origin');
+    expect(response.headers['permissions-policy']).toContain('camera=()');
+    expect(response.headers['content-security-policy']).toContain("default-src 'self'");
+    expect(response.headers['content-security-policy']).toContain("object-src 'none'");
     expect(response.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(response.headers['content-security-policy']).toContain("script-src 'self'");
+    expect(response.headers['content-security-policy']).not.toMatch(/'unsafe-(?:inline|eval)'/);
     expect(response.headers['content-security-policy']).toContain('https://api.example.test wss://api.example.test');
   });
 
@@ -73,10 +80,10 @@ describe('production static server', () => {
   });
 
   it('rejects unsupported methods and malformed or escaping paths', async () => {
-    const post = await request('/', 'POST', 'text/html');
+    const unsupported = await request('/', 'OPTIONS', 'text/html');
     const traversal = await request('/%2e%2e%2foutside.txt');
-    expect(post.status).toBe(405);
-    expect(post.headers.allow).toBe('GET, HEAD');
+    expect(unsupported.status).toBe(405);
+    expect(unsupported.headers.allow).toBe('GET, HEAD');
     expect(traversal.status).toBe(400);
   });
 });

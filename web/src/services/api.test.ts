@@ -19,6 +19,19 @@ describe('web API session transport', () => {
     expect(getAccessToken()).toBeNull();
   });
 
+  it('does not send logout or refresh requests when the CSRF cookie is absent or malformed', async () => {
+    const fetcher = vi.fn(async () => json(undefined, 204));
+    vi.stubGlobal('fetch', fetcher);
+
+    document.cookie = 'mp_csrf=; Max-Age=0; path=/';
+    await expect(api.logout()).rejects.toThrow('jeton CSRF est absent');
+    expect(fetcher).not.toHaveBeenCalled();
+
+    document.cookie = 'mp_csrf=%; path=/';
+    await expect(api.logout()).rejects.toThrow('jeton CSRF est invalide');
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it('requires explicit loopback HTTP opt-in in a compiled build and always rejects remote HTTP', async () => {
     vi.stubEnv('DEV', false); vi.stubEnv('VITE_ALLOW_LOCAL_HTTP', 'false');
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:3000/api/v1');

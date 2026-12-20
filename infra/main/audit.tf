@@ -230,13 +230,15 @@ resource "aws_iam_role_policy" "cloudtrail_logs" {
   policy = data.aws_iam_policy_document.cloudtrail_logs.json
 }
 
-# Single-region trail (first management-event trail is free) that still records
-# global service events (IAM, CloudFront, root activity) in its home region.
+# Multi-region trail created in eu-north-1 (first management-event trail is free).
+# IAM, root and console sign-in events are emitted in us-east-1, so a single-region
+# trail would not receive them. Multi-region makes the CIS alarms below able to fire.
+# Terraform makes no call to us-east-1 for this.
 resource "aws_cloudtrail" "main" {
   name                          = local.trail_name
   s3_bucket_name                = aws_s3_bucket.audit.id
   s3_key_prefix                 = "cloudtrail"
-  is_multi_region_trail         = false
+  is_multi_region_trail         = true
   include_global_service_events = true
   enable_log_file_validation    = true
   cloud_watch_logs_group_arn    = "${aws_cloudwatch_log_group.cloudtrail.arn}:*"

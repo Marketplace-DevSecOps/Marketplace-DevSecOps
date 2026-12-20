@@ -140,6 +140,6 @@ Limite : SNS est bloqué en `us-east-1`. Les métriques CloudFront et WAF n'ont 
 
 - Compte AWS : MFA racine et MFA de l'utilisateur IAM désactivés au moment de la rédaction ; à corriger avant `terraform apply` (`infra/scripts/preflight.ps1` le vérifie).
 - Le journal CloudTrail est chiffré par SSE-S3 (pas par KMS client) pour limiter la complexité et le coût.
-- Le trail est à région unique : l'activité hors `eu-north-1` n'est pas journalisée. Elle est de toute façon bloquée par la SCP, mais ce n'est pas une garantie du trail.
+- Le trail est multi-région (créé dans `eu-north-1`) : les événements IAM, root et connexion console, émis en `us-east-1`, sont ainsi reçus et les alarmes CIS peuvent se déclencher. Les événements d'autres régions sont aussi journalisés, bien que la SCP bloque la plupart des services hors `eu-north-1`.
 - Les secrets Terraform sont présents dans le fichier d'état : le bucket d'état doit rester privé, chiffré et versionné.
 - Instance unique : pas de haute disponibilité.

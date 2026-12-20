@@ -167,4 +167,5 @@ Puis supprimer les clés d'accès de `Mohamed` et retirer `AdministratorAccess`.
 | Page CloudFront 502/504 | Instance pas encore prête (bootstrap Docker) ou conteneurs arrêtés : `aws ssm start-session --target <instance_id>` puis `docker ps` |
 | Job `deploy` : `AccessDenied` sur `sts:AssumeRoleWithWebIdentity` | Le workflow ne tourne pas sur `refs/heads/staging`, ou `AWS_DEPLOY_ROLE_ARN` est faux |
 | Aucun email d'alarme | Abonnement SNS non confirmé (étape 4) |
+| Job dast échoue avec « DAST validity » (403) | La règle de débit WAF (2000 / 5 min / IP) a bloqué l'IP du runner : avant le scan, `terraform plan -var waf_rate_limit=20000` puis `apply`, relancer le job, puis remettre la valeur par défaut |
 | Scan ZAP bloqué par 429 | Vérifier `QUOTA_MULTIPLIER=50` dans le compose de staging |

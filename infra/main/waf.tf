@@ -19,7 +19,10 @@ resource "aws_wafv2_web_acl" "cloudfront" {
   }
 
   # Per-IP rate limit (requests per 5 minutes). Blocks floods and credential
-  # stuffing against /api/auth. Kept above the ZAP baseline/API scan volume.
+  # stuffing against /api/auth. The default (2000) is NOT sized for the ZAP scans in
+  # deploy-aws.yml: they come from one runner IP and can exceed it. Raise it for the scan
+  # window (terraform apply -var waf_rate_limit=...), then restore it; the dast job fails
+  # if the runner gets a 403 after a scan.
   rule {
     name     = "rate-limit-per-ip"
     priority = 0

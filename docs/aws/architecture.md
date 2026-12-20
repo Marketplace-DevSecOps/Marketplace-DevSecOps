@@ -136,7 +136,37 @@ Limite : SNS est bloqué en `us-east-1`. Les métriques CloudFront et WAF n'ont 
 | Vérification continue | ZAP authentifié (API + actif), Trivy, Checkov, tflint à chaque changement | Régressions de sécurité | `deploy-aws.yml`, `iac-security.yml` |
 | Coût et reprise | AWS Budgets, retour arrière automatique, bucket d'état chiffré et versionné | Dépassement de budget, mauvais déploiement | `monitoring.tf`, `deploy-aws.yml`, `infra/bootstrap` |
 
-## 6. Limites connues
+## 6. Flux des images produit (S3 privé + CloudFront OAC)
+> **Statut honnête : configuré dans le code (`infra/main/media.tf`, `backend/src/`) et testé en local (tests backend avec un faux stockage en mémoire, tests web et mobile). Pas encore appliqué (`terraform apply`) ni déployé sur AWS : aucun octet n'a transité par le vrai bucket.**
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Navigateur (vendeur)
+    participant API as Backend (via CloudFront /api)
+    participant S3 as S3 privé (marketplace-staging-media-...)
+    participant CF as CloudFront /media/*
+    participant V as Navigateur (visiteur)
+    B->>API: POST /products/{id}/images/upload-url (JWT, quota 60/h)
+    API-->>B: POST présigné (clé uploads/{productId}/{imageId}, Content-Type figé, 1..5 Mio, 300 s)
+    B->>S3: POST multipart direct (sans identifiants, CORS limité à l'origine CloudFront)
+    B->>API: POST /products/{id}/images/{imageId}/confirm
+    API->>S3: lecture de uploads/... (rôle d'instance)
+    Note over API: sharp : format réel jpeg/png/webp, 40 Mpx max, animés refusés,<br/>rotation auto, métadonnées retirées, redimensionnement 1600 px, WebP q80
+    API->>S3: écriture de media/{productId}/{imageId}.webp, suppression de uploads/...
+    API-->>B: image READY (url, largeur, hauteur)
+    V->>CF: GET /media/{productId}/{imageId}.webp
+    CF->>S3: requête signée SigV4 (OAC, SourceArn = la distribution)
+    S3-->>V: image (cache CachingOptimized, en-têtes de sécurité)
+```
+Points de conception :
+- Le bucket est privé (blocage d'accès public complet, ACL désactivées, refus du HTTP, SSE-S3). Seule la distribution CloudFront lit `media/*` (OAC). Le préfixe `uploads/` n'est lisible par personne côté public.
+- Le navigateur ne téléverse jamais vers le backend : le backend ne reçoit que des métadonnées, puis relit l'objet brut lui-même pour le valider. Toute validation qui échoue au `confirm` répond 400 et supprime l'objet et la ligne `PENDING`.
+- Le fichier brut n'est jamais servi : il vit dans `uploads/` (expiration à 1 jour). Seule la version ré-encodée sous `media/` est publique.
+- Limite de 5 images par produit, comptée sous verrou de ligne. Les réservations `PENDING` de plus de 15 minutes sont purgées.
+- Le DTO ne renvoie que des URL du même domaine que l'API (`<CloudFront>/media/...`). Le web et le mobile filtrent en plus les URL (même origine, chemin `/media/`).
+- Compromis assumé : `http_put_response_hop_limit = 2` sur l'instance, pour que le conteneur du backend atteigne IMDSv2 (identifiants du rôle, donc signature des URL présignées et accès S3). Avec 1, le conteneur n'obtiendrait pas d'identifiants. IMDSv2 reste obligatoire (jeton de session), mais un SSRF dans le conteneur aurait accès aux identifiants du rôle. Atténuation : le rôle ne couvre que `uploads/*` (put, get, delete) et `media/*` (put, delete) du bucket média.
+
+## 7. Limites connues
 
 - Compte AWS : MFA racine et MFA de l'utilisateur IAM désactivés au moment de la rédaction ; à corriger avant `terraform apply` (`infra/scripts/preflight.ps1` le vérifie).
 - Le journal CloudTrail est chiffré par SSE-S3 (pas par KMS client) pour limiter la complexité et le coût.

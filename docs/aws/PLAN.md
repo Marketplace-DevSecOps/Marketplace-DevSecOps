@@ -19,6 +19,16 @@ Ce plan suit les tâches de la couche AWS (code et documentation uniquement). Ch
 - [x] **D3** Runbook, coûts et démantèlement, script de démo, script de teardown, lien dans l'index
 - [x] **V1** Passe de vérification
 
+## Images produit (S3 privé + CloudFront OAC)
+Statut : code écrit et testé en local (typecheck, lint, build, tests backend, web, mobile). Rien n'est appliqué (`terraform apply`) ni déployé sur AWS ; le flux réel reste à prouver sur staging.
+- [x] **M1** Bucket S3 média privé, OAC, comportement CloudFront `/media/*`, cycle de vie, CORS, politique du rôle d'instance (`infra/main/media.tf`)
+- [x] **M2** Modèle `ProductImage`, configuration média, port `MediaStorage` (S3 et faux en mémoire)
+- [x] **M3** Routes `upload-url`, `confirm`, suppression ; pipeline sharp ; `images` dans les DTO produit
+- [x] **M4** Tests (EXIF, polyglottes, taille, limite, journaux), lignes de la matrice de sécurité backend, dictionnaire de données
+- [x] **M5** Câblage du déploiement (`deploy.sh`, CSP `connect-src`, smoke test)
+- [x] **M6** Web : catalogue, galerie du détail, gestion des photos du vendeur
+- [x] **M7** Mobile : affichage des images
+- [x] **M8** Documentation : flux média dans `architecture.md`, lignes 27 à 32 de `security-controls-matrix.md`, cette section
 ## Contraintes connues du compte
 
 - Une SCP d'organisation restreint les régions : `eu-north-1` pour le régional, `us-east-1` uniquement pour le WAF CloudFront et ses logs.

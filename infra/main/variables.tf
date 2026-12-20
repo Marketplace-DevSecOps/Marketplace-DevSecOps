@@ -68,3 +68,9 @@ variable "compose_version" {
   type        = string
   default     = "v2.32.4"
 }
+
+variable "force_destroy_buckets" {
+  description = "Allow terraform destroy to empty the audit and evidence buckets. Keep false until the evidence export is done (teardown passes true)."
+  type        = bool
+  default     = false
+}

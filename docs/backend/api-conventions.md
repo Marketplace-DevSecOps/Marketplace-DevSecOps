@@ -88,6 +88,23 @@ A listing is public while its status is `ACTIVE` **and** its category is active.
 - An unknown or inactive `categoryId` in a `POST`/`PATCH` body is a `400 VALIDATION_ERROR` on `body.categoryId` (categories are public, so this leaks nothing). As a search filter it gives an empty page.
 - Removal is logical (status `REMOVED`, version incremented): conversations keep their foreign key to the listing (`ON DELETE RESTRICT`, nothing cascades).
 
+### Listing pictures (API-08)
+
+`POST /products/:id/images/upload-url`, `POST /products/:id/images/:imageId/confirm` and `DELETE /products/:id/images/:imageId` are owner-only; the session user's id is the only owner filter, so `ADMIN` has no extra access.
+
+| Case | Answer |
+|---|---|
+| No session | 401 |
+| Unknown product, someone else's, `REMOVED`, or unknown image id | 404 (same neutral body) |
+| Content type not `image/jpeg`, `image/png` or `image/webp`; `sizeBytes` outside 1..`MEDIA_MAX_BYTES`; extra body field | 400 `VALIDATION_ERROR` |
+| The product already has 5 pictures (`READY` or fresh `PENDING`) | 409 `CONFLICT` |
+| `confirm` and the upload is missing, too large, not a still JPEG/PNG/WebP (HTML, SVG, GIF, animated, > 40 MP) | 400 `VALIDATION_ERROR` on `params.imageId`; the upload and the row are deleted |
+| Picture storage not configured (`MEDIA_BUCKET` unset) | 503 `SERVICE_UNAVAILABLE`; `images` is `[]` in product DTOs |
+
+- The real format is read from the bytes. The declared content type and any file extension are not trusted; output is always a new WebP, so metadata (EXIF, GPS, ICC) and appended payloads never reach the public bucket.
+- `upload-url` answers `Cache-Control: no-store`; the presigned fields and the object keys are never logged.
+- `confirm` is idempotent for a `READY` picture.
+
 ### Conversations and messages (API-09 to API-11)
 
 A conversation and its messages are private to its two participants (the buyer and the seller of the listing). The Socket.IO transport applies the same rules with the same services (`docs/backend/realtime-contract.md`).
@@ -133,6 +150,7 @@ Every quota answers `429 RATE_LIMITED` with the neutral error body and a `Retry-
 | `GET /products` (public search) | IP | 120 | 1 min | every request, invalid queries included | before validation |
 | `POST /products` | session user | 20 | 1 hour | every authenticated request | after the session (`401` first), before validation |
 | `PATCH /products/:id` | session user | 60 | 1 hour | every authenticated request (404 and 409 included) | after the session, before validation |
+| `POST /products/:id/images/upload-url`, `.../:imageId/confirm`, `DELETE .../:imageId` (shared) | session user | 60 | 1 hour | every authenticated request | after the session, before validation |
 | `POST /conversations` | session user | 60 | 1 hour | every authenticated request, re-opens and refused opens included | after the session, before validation |
 | message send (REST and Socket.IO, shared) | session user | 30 | 1 min | accepted sends, replays included (a refused send does not count) | after the participant check (a third party gets 404) |
 | same | conversation | 40 | 1 min | sends accepted by the per-user budget (a send refused here still counts for the user) | after the per-user budget |
@@ -209,6 +227,7 @@ A database row never goes directly into a response. Each resource has a mapper i
 
 - Fields are copied one by one (allowlist). Rows are never spread (`...row`), so a column added later is not exposed until a mapper lists it.
 - Secrets (`passwordHash`, `refreshTokenHash`) and private fields (`email` in a public seller view, `role`, `status`) never appear in a public DTO.
+- A product's `images` is a list of `{ id, url, width, height }` (`toProductImageDto`): `READY` pictures only, never a storage key.
 - Prices are sent as a string with exactly two decimals plus an ISO 4217 currency, e.g. `"price": "1250.50", "currency": "MAD"`. Never as a JSON number, to avoid float rounding.
 - Dates are ISO 8601 strings in UTC.
 - Prisma queries should `select` only the fields the mapper needs; the mapper's input type (`Pick<…>`) documents them.

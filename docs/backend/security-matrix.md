@@ -32,6 +32,8 @@ Targets:
 | HTTP | `PATCH /products/{id}` | PR | 401 UNAUTHORIZED | 404 NOT_FOUND | 404 NOT_FOUND | 404 NOT_FOUND | 404 NOT_FOUND |
 | HTTP | `DELETE /products/{id}` | PD | 401 UNAUTHORIZED | 204 | 404 NOT_FOUND | 404 NOT_FOUND | 404 NOT_FOUND |
 | HTTP | `DELETE /products/{id}` | PR | 401 UNAUTHORIZED | 404 NOT_FOUND | 404 NOT_FOUND | 404 NOT_FOUND | 404 NOT_FOUND |
+| HTTP | `POST /products/{id}/images/upload-url` | PA | 401 UNAUTHORIZED | 201 | 404 NOT_FOUND | 404 NOT_FOUND | 404 NOT_FOUND |
+| HTTP | `POST /products/{id}/images/upload-url` | PR | 401 UNAUTHORIZED | 404 NOT_FOUND | 404 NOT_FOUND | 404 NOT_FOUND | 404 NOT_FOUND |
 | HTTP | `GET /users/me/products` | me | 401 UNAUTHORIZED | 200 | 200 | 200 | 200 |
 | HTTP | `GET /users/me` | me | 401 UNAUTHORIZED | 200 | 200 | 200 | 200 |
 | HTTP | `PATCH /users/me` | me | 401 UNAUTHORIZED | 200 | 200 | 200 | 200 |

@@ -62,6 +62,8 @@ const SPECS: readonly Spec[] = [
   { transport: 'http', action: 'PATCH /products/{id}', target: 'PR', expected: { visitor: 401, A: 404, B: 404, C: 404, admin: 404 } },
   { transport: 'http', action: 'DELETE /products/{id}', target: 'PD', expected: { visitor: 401, A: 204, B: 404, C: 404, admin: 404 } },
   { transport: 'http', action: 'DELETE /products/{id}', target: 'PR', expected: { visitor: 401, A: 404, B: 404, C: 404, admin: 404 } },
+  { transport: 'http', action: 'POST /products/{id}/images/upload-url', target: 'PA', expected: { visitor: 401, A: 201, B: 404, C: 404, admin: 404 } },
+  { transport: 'http', action: 'POST /products/{id}/images/upload-url', target: 'PR', expected: { visitor: 401, A: 404, B: 404, C: 404, admin: 404 } },
   { transport: 'http', action: 'GET /users/me/products', target: 'me', expected: { visitor: 401, A: 200, B: 200, C: 200, admin: 200 } },
   { transport: 'http', action: 'GET /users/me', target: 'me', expected: { visitor: 401, A: 200, B: 200, C: 200, admin: 200 } },
   { transport: 'http', action: 'PATCH /users/me', target: 'me', expected: { visitor: 401, A: 200, B: 200, C: 200, admin: 200 } },

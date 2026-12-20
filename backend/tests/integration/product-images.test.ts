@@ -3,8 +3,8 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Category } from '../../src/generated/prisma/client.js';
 import { InMemoryMediaStorage } from '../../src/modules/media/media.fake.js';
-import { publicKey, uploadKey } from '../../src/modules/media/media.storage.js';
-import { neutralError, productBody, signIn, UNKNOWN_ID, type Member } from '../helpers/products.js';
+import { publicKey, uploadKey, type UploadSlot, type UploadSlotRequest } from '../../src/modules/media/media.storage.js';
+import { neutralError, OWN_PRODUCT_DTO_KEYS, PRODUCT_DTO_KEYS, productBody, signIn, UNKNOWN_ID, type Member } from '../helpers/products.js';
 import { buildTestApp } from '../helpers/testApp.js';
 import { createCategory, createTestPrisma, truncateAll } from '../helpers/testDb.js';
 
@@ -199,5 +199,167 @@ describe('product pictures', () => {
     expect(d.status).toBe(503);
     const pub = await request(disabled).get(`/api/v1/products/${productId}`);
     expect(pub.body.images).toEqual([]);
+  });
+});
+
+describe('product pictures: hardening', () => {
+  it('requires a session on confirm and delete', async () => {
+    const imageId = await uploaded(await jpegWithExif(20, 20));
+    const c = await request(app).post(`/api/v1/products/${productId}/images/${imageId}/confirm`).send({});
+    expect(c.status).toBe(401);
+    const d = await request(app).delete(`/api/v1/products/${productId}/images/${imageId}`);
+    expect(d.status).toBe(401);
+    expect(media.objects.has(uploadKey(productId, imageId))).toBe(true);
+  });
+
+  it('rejects HTML and script payloads declared as an image, and strips a payload appended to a real image', async () => {
+    for (const body of [
+      Buffer.from('<!doctype html><html><script>alert(1)</script></html>'),
+      Buffer.from('GIF89a<script>alert(1)</script>'),
+    ]) {
+      const imageId = await uploaded(body, 'image/png');
+      expect((await confirm(productId, imageId)).status).toBe(400);
+      expect(media.objects.has(uploadKey(productId, imageId))).toBe(false);
+    }
+    const png = await sharp({ create: { width: 30, height: 30, channels: 3, background: '#0a0' } }).png().toBuffer();
+    const polyglot = Buffer.concat([png, Buffer.from('<script>alert("polyglot-marker")</script>')]);
+    const imageId = await uploaded(polyglot, 'image/png');
+    const res = await confirm(productId, imageId);
+    expect(res.status).toBe(200);
+    const stored = media.objects.get(publicKey(productId, imageId));
+    expect(stored?.contentType).toBe('image/webp');
+    expect(stored?.body.includes('polyglot-marker')).toBe(false);
+    expect(stored?.body.subarray(0, 4).toString()).toBe('RIFF');
+  });
+
+  it('judges the real format, not the declared type or extension', async () => {
+    const png = await sharp({ create: { width: 30, height: 20, channels: 3, background: '#00f' } }).png().toBuffer();
+    const imageId = await uploaded(png, 'image/jpeg');
+    const res = await confirm(productId, imageId);
+    expect(res.status).toBe(200);
+    expect(media.objects.get(publicKey(productId, imageId))?.contentType).toBe('image/webp');
+  });
+
+  it('removes EXIF, GPS and orientation from the output and applies the rotation', async () => {
+    const raw = await sharp({ create: { width: 200, height: 100, channels: 3, background: '#33c' } })
+      .withExif({
+        IFD0: { Copyright: 'secret-copyright', ImageDescription: 'secret-description' },
+        IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '48/1 51/1 30/1', GPSLongitudeRef: 'E', GPSLongitude: '2/1 21/1 7/1' },
+      })
+      .withMetadata({ orientation: 6 })
+      .jpeg()
+      .toBuffer();
+    const before = await sharp(raw).metadata();
+    expect(before.exif).toBeDefined();
+    const imageId = await uploaded(raw);
+    const res = await confirm(productId, imageId);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ width: 100, height: 200 });
+    const out = media.objects.get(publicKey(productId, imageId))?.body;
+    const meta = await sharp(out).metadata();
+    expect(meta.exif).toBeUndefined();
+    expect(meta.icc).toBeUndefined();
+    expect(meta.xmp).toBeUndefined();
+    expect(meta.orientation).toBeUndefined();
+    for (const marker of ['secret-copyright', 'secret-description', 'GPS', 'Exif']) {
+      expect(out?.includes(marker), marker).toBe(false);
+    }
+  });
+
+  it('rejects an uploaded object above the byte limit even when the slot was valid', async () => {
+    const imageId = await slot('image/png');
+    media.simulateUpload(uploadKey(productId, imageId), Buffer.alloc(1_000_001, 1), 'image/png');
+    expect((await confirm(productId, imageId)).status).toBe(400);
+    expect(media.objects.size).toBe(0);
+    expect(await prisma.productImage.count()).toBe(0);
+  });
+
+  it('counts READY pictures in the limit of 5 and frees a slot on delete', async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i += 1) {
+      const imageId = await uploaded(await jpegWithExif(20 + i, 20));
+      expect((await confirm(productId, imageId)).status).toBe(200);
+      ids.push(imageId);
+    }
+    const sixth = await uploadUrl(productId, { contentType: 'image/png', sizeBytes: 10 });
+    expect(sixth.status).toBe(409);
+    expect(sixth.body.error.code).toBe('CONFLICT');
+    await request(app).delete(`/api/v1/products/${productId}/images/${ids[0]}`).set(owner.auth);
+    expect((await uploadUrl(productId, { contentType: 'image/png', sizeBytes: 10 })).status).toBe(201);
+    const pub = await request(app).get(`/api/v1/products/${productId}`);
+    expect(pub.body.images.map((image: { id: string }) => image.id)).toEqual(ids.slice(1));
+  });
+
+  it('keeps the picture DTO to id, url, width and height, in the listing and the detail', async () => {
+    const imageId = await uploaded(await jpegWithExif(64, 48));
+    await confirm(productId, imageId);
+    const detail = await request(app).get(`/api/v1/products/${productId}`);
+    expect(Object.keys(detail.body).sort()).toEqual([...PRODUCT_DTO_KEYS].sort());
+    expect(Object.keys(detail.body.images[0] as object).sort()).toEqual(['height', 'id', 'url', 'width']);
+    const list = await request(app).get('/api/v1/products');
+    expect(list.body.items[0].images).toEqual(detail.body.images);
+    const mine = await request(app).get('/api/v1/users/me/products').set(owner.auth);
+    expect(Object.keys(mine.body.items[0] as object).sort()).toEqual([...OWN_PRODUCT_DTO_KEYS].sort());
+    expect(JSON.stringify(detail.body)).not.toMatch(/storageKey|uploads\/|sizeBytes|contentType/);
+  });
+
+  it('answers 404 on confirm and delete once the product is removed', async () => {
+    const imageId = await uploaded(await jpegWithExif(20, 20));
+    await request(app).delete(`/api/v1/products/${productId}`).set(owner.auth);
+    expect((await confirm(productId, imageId)).status).toBe(404);
+    const d = await request(app).delete(`/api/v1/products/${productId}/images/${imageId}`).set(owner.auth);
+    expect(d.status).toBe(404);
+  });
+});
+
+describe('product pictures: logs', () => {
+  class SigningStorage extends InMemoryMediaStorage {
+    override createUploadSlot(request: UploadSlotRequest): Promise<UploadSlot> {
+      this.slots.push(request);
+      return Promise.resolve({
+        url: 'https://bucket.s3.eu-north-1.amazonaws.com/',
+        fields: {
+          key: request.key,
+          'Content-Type': request.contentType,
+          Policy: 'policy-marker-9f3a',
+          'X-Amz-Signature': 'signature-marker-71bd',
+          'X-Amz-Credential': 'credential-marker-55c0',
+        },
+      });
+    }
+  }
+
+  it('never logs presigned fields, signatures, storage keys or the upload URL', async () => {
+    const signing = new SigningStorage('https://cdn.test');
+    const logged = buildTestApp({ prisma, media: signing, captureLogs: true });
+    const raw = await jpegWithExif(40, 40);
+    const res = await request(logged.app)
+      .post(`/api/v1/products/${productId}/images/upload-url`)
+      .set(owner.auth)
+      .send({ contentType: 'image/jpeg', sizeBytes: 1000 });
+    expect(res.status).toBe(201);
+    expect(JSON.stringify(res.body)).toContain('signature-marker-71bd');
+    const imageId = res.body.imageId as string;
+    signing.simulateUpload(uploadKey(productId, imageId), raw, 'image/jpeg');
+    expect((await request(logged.app).post(`/api/v1/products/${productId}/images/${imageId}/confirm`).set(owner.auth).send({})).status).toBe(200);
+    const bad = await request(logged.app)
+      .post(`/api/v1/products/${productId}/images/${(await request(logged.app).post(`/api/v1/products/${productId}/images/upload-url`).set(owner.auth).send({ contentType: 'image/png', sizeBytes: 10 })).body.imageId as string}/confirm`)
+      .set(owner.auth)
+      .send({});
+    expect(bad.status).toBe(400);
+    const text = logged.logs();
+    expect(text.length).toBeGreaterThan(0);
+    for (const secret of [
+      'policy-marker-9f3a',
+      'signature-marker-71bd',
+      'credential-marker-55c0',
+      'X-Amz',
+      'amazonaws.com',
+      'uploads/',
+      'secret-copyright',
+      String(owner.auth.Authorization).slice(7),
+    ]) {
+      expect(text.includes(secret), secret).toBe(false);
+    }
   });
 });

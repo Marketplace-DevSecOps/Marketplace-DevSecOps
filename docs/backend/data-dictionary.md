@@ -27,7 +27,8 @@ A field's class can depend on the row state: the fields of a `Product` marked pu
 |---|---|---|---|
 | `CategoryDto` | implemented | `toCategoryDto` / `Category` | `id`, `label` |
 | `PublicSellerDto` | implemented | `toPublicSellerDto` / `PublicSeller` | `id`, `displayName` |
-| `ProductDto` | implemented | `toProductDto` / `Product` | `id`, `title`, `description`, `price`, `currency`, `categoryId`, `seller` (PublicSellerDto), `createdAt`, `updatedAt` |
+| `ProductDto` | implemented | `toProductDto` / `Product` | `id`, `title`, `description`, `price`, `currency`, `categoryId`, `seller` (PublicSellerDto), `images` (ProductImageDto[], READY only, at most 5), `createdAt`, `updatedAt` |
+| `ProductImageDto` | implemented | `toProductImageDto` / `ProductImage` | `id`, `url` (`<MEDIA_PUBLIC_BASE_URL>/media/<productId>/<imageId>.webp`), `width`, `height` |
 | `OwnProductDto` | implemented | `toOwnProductDto` / `OwnProduct` | ProductDto fields + `status`, `version` |
 | `CurrentUserDto` | implemented | `toCurrentUserDto` / `CurrentUser` | `id`, `email`, `displayName`, `role`, `createdAt` |
 | `ConversationDto` | implemented | `toConversationDto` / `Conversation` | `id`, `productId`, `buyer` (PublicSellerDto), `seller` (PublicSellerDto), `lastMessageSeq`, `lastMessage` (MessageDto or `null`), `createdAt`, `updatedAt` |
@@ -38,6 +39,7 @@ Listing exposure (API-05 to API-08):
 
 - `ProductDto` (public): `GET /products`, `GET /products/:id`. Only rows with `status = ACTIVE` whose category has `isActive = true`. The category is referenced by `categoryId` only (the label comes from `GET /categories`); this is the shape the mobile app validates strictly.
 - `OwnProductDto` (owner): `POST /products`, `PATCH /products/:id`, `GET /users/me/products`, always after a query filtered by `sellerId = session user`. Includes `REMOVED` listings and listings in inactive categories.
+- `images` lists the `READY` pictures of the listing by `position`. A `PENDING` picture, its `storageKey`, `contentType`, `sizeBytes` and the raw upload key never appear in a DTO. It is `[]` when picture storage is not configured and for a `REMOVED` listing in the owner view.
 - Neither DTO contains `sellerId` as a field (only `seller.id`), the seller's email, role or status, or any `Category` column other than its id.
 
 Conversation exposure (API-09 to API-11):
@@ -71,6 +73,7 @@ Serialization: prices are strings with exactly two decimals (`serializePrice`), 
 | `Role` | `USER`, `ADMIN` | `User.role` |
 | `UserStatus` | `ACTIVE`, `DISABLED` | `User.status` |
 | `ProductStatus` | `ACTIVE`, `REMOVED` | `Product.status` |
+| `ProductImageStatus` | `PENDING`, `READY` | `ProductImage.status` |
 | `ParticipantRole` | `BUYER`, `SELLER` | `ConversationParticipant.role` |
 
 ## User
@@ -140,6 +143,24 @@ A listing. "Annonce" and "produit" are the same entity.
 | `updatedAt` | `TIMESTAMPTZ(3)` | see conventions | public | `ProductDto`, `OwnProductDto` |
 
 Indexes: `Product_status_categoryId_createdAt_idx (status, categoryId, createdAt)`, `Product_status_createdAt_idx (status, createdAt)`, `Product_sellerId_idx (sellerId)`.
+
+## ProductImage
+
+A picture of a listing. The raw file is uploaded by the browser to a private bucket (`uploads/<productId>/<imageId>`, expires after one day); the API re-encodes it to WebP (max 1600 px, metadata stripped) at `media/<productId>/<imageId>.webp`, served by CloudFront. At most 5 rows per product (`PENDING` younger than 15 minutes or `READY`), counted under a row lock on the product.
+
+| Column | Type | Constraints | Class | Exposed as |
+|---|---|---|---|---|
+| `id` | `UUID` | PK | public | `ProductImageDto.id` |
+| `productId` | `UUID` | `NOT NULL`, FK → `Product.id` (`ON DELETE RESTRICT`) | private | none (the image is nested in `ProductDto.images`) |
+| `storageKey` | `VARCHAR(200)` | `NOT NULL`, UNIQUE. Object key of the re-encoded file. | private | only inside `ProductImageDto.url` |
+| `status` | `ProductImageStatus` | `NOT NULL DEFAULT 'PENDING'` | private | none (only `READY` rows are exposed) |
+| `contentType` | `VARCHAR(50)` | `NOT NULL`; CHECK in `image/jpeg`, `image/png`, `image/webp` (declared type while `PENDING`, `image/webp` once `READY`) | private | none |
+| `sizeBytes` | `INTEGER` | `NOT NULL`; CHECK `> 0` | private | none |
+| `width`, `height` | `INTEGER` | nullable until `READY`; CHECK `> 0` | public | `ProductImageDto.width`, `ProductImageDto.height` |
+| `position` | `INTEGER` | `NOT NULL DEFAULT 0`; CHECK `>= 0` | private | order of `ProductDto.images` |
+| `createdAt`, `updatedAt` | `TIMESTAMPTZ(3)` | see conventions | private | none |
+
+Index: `ProductImage_productId_status_position_idx (productId, status, position)`.
 
 ## Conversation
 

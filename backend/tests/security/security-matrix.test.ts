@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { InMemoryMediaStorage } from '../../src/modules/media/media.fake.js';
 import { mobileLogin, registerUser } from '../helpers/auth.js';
 import { openConversationId, publishProduct, sendMessage } from '../helpers/messaging.js';
 import type { Member } from '../helpers/products.js';
@@ -56,6 +57,8 @@ async function bodyFor(row: MatrixRow): Promise<object | undefined> {
       const { version } = await prisma.product.findUniqueOrThrow({ where: { id: idOf(row.target) }, select: { version: true } });
       return { version, title: `Matrice ${row.actor}` };
     }
+    case 'POST /products/{id}/images/upload-url':
+      return { contentType: 'image/png', sizeBytes: 1000 };
     case 'PATCH /users/me':
       return { displayName: `Matrice ${row.actor}` };
     case 'POST /conversations':
@@ -150,7 +153,7 @@ async function runSocket(row: MatrixRow): Promise<void> {
 beforeAll(async () => {
   await prisma.$connect();
   await truncateAll(prisma);
-  server = await startTestServer({ prisma });
+  server = await startTestServer({ prisma, media: new InMemoryMediaStorage() });
   const a = await member('Vendeur A', EMAIL_A);
   const b = await member('Acheteur B');
   const c = await member('Tiers C');

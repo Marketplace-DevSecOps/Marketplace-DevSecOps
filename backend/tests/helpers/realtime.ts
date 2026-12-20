@@ -16,6 +16,7 @@ import { parseConfig, type Config } from '../../src/infrastructure/config.js';
 import { createLogger } from '../../src/infrastructure/logger.js';
 import type { QuotaLimits } from '../../src/middlewares/quotas.js';
 import { createSessionEvents, type SessionEvents } from '../../src/modules/auth/session-events.js';
+import type { MediaStorage } from '../../src/modules/media/media.storage.js';
 import type { MessageQuotaOptions } from '../../src/modules/messages/messages.quota.js';
 import type { SocketAck } from '../../src/modules/realtime/messaging.socket.js';
 import { createRealtime, type Realtime } from '../../src/modules/realtime/realtime.js';
@@ -31,6 +32,8 @@ export interface TestServerOptions {
   quota?: MessageQuotaOptions;
   /** Abuse quota limits of the REST app; defaults to RELAXED_QUOTAS, `{}` gives the production limits. */
   quotas?: Partial<QuotaLimits>;
+  /** Picture storage (in-memory fake); omitted: pictures disabled (503). */
+  media?: MediaStorage | null;
 }
 
 export interface TestServer {
@@ -56,6 +59,7 @@ export async function startTestServer({
   captureLogs = false,
   quota,
   quotas = RELAXED_QUOTAS,
+  media,
 }: TestServerOptions): Promise<TestServer> {
   const config = parseConfig({ ...TEST_ENV, CORS_ORIGINS: [TEST_ENV.CORS_ORIGINS, ...browserOrigins].join(','),
     ...(captureLogs ? { LOG_LEVEL: 'info' } : {}) });
@@ -69,7 +73,7 @@ export async function startTestServer({
   const logger = createLogger(config, stream);
   const sessionEvents = createSessionEvents({ logger });
   const messaging = createMessaging(prisma, { logger, ...(quota ? { quota } : {}) });
-  const app = createApp({ config, logger, prisma, sessionEvents, messaging, quotas });
+  const app = createApp({ config, logger, prisma, sessionEvents, messaging, quotas, ...(media !== undefined ? { media } : {}) });
   const httpServer = createServer(app);
   const realtime = createRealtime(httpServer, { config, prisma, sessionEvents, messaging });
   await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));

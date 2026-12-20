@@ -28,7 +28,7 @@ Les migrations sont en avant seulement : un rollback ne les annule pas.
 
 ## Paramètres SSM lus par `deploy.sh`
 
-`DB_OWNER_PASSWORD`, `DB_APP_PASSWORD`, `JWT_ACCESS_SECRET` (SecureString, créés en I2), `PUBLIC_URL` (String, créé en I6, valeur = URL CloudFront), `GEMINI_API_KEY` (facultatif : s'il existe, `ASSISTANT_MODE=provider`, sinon `mock`).
+`DB_OWNER_PASSWORD`, `DB_APP_PASSWORD`, `JWT_ACCESS_SECRET` (SecureString, créés en I2), `PUBLIC_URL` (String, créé en I6, valeur = URL CloudFront), `GEMINI_API_KEY` (facultatif : s'il existe, `ASSISTANT_MODE=provider`, sinon `mock`). Images produits (String, créés par `infra/main/media.tf`, facultatifs) : `MEDIA_BUCKET`, `MEDIA_PUBLIC_BASE_URL` (origine CloudFront, sans `/media`), `MEDIA_UPLOAD_ORIGIN` (point d'accès S3 régional). `deploy.sh` passe `MEDIA_BUCKET`, `MEDIA_PUBLIC_BASE_URL` et `AWS_REGION` au backend, et `MEDIA_UPLOAD_ORIGIN` au conteneur web (ajouté à `connect-src` de la CSP). Sans les deux premiers, les routes d'images répondent 503 et le déploiement continue.
 
 ## Contrôle du contrat d'environnement du backend
 

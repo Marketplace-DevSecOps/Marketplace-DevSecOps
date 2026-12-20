@@ -69,6 +69,13 @@ step "list products"
 request GET "/products?limit=20" 200
 jq -e --arg id "$product_id" '[.items[].id] | index($id) != null' "$body_file" >/dev/null || fail "created product not listed"
 
+step "picture upload slot (presigned POST only, nothing is uploaded)"
+status="$(curl -sS -o "$body_file" -w '%{http_code}' --max-time 20 -X POST "${api}/products/${product_id}/images/upload-url" -H "Origin: ${BASE_URL}" -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' --data '{"contentType":"image/png","sizeBytes":1024}')"
+case "$status" in
+  200 | 201) jq -e '.upload.url | startswith("https://")' "$body_file" >/dev/null || fail "upload-url answer has no https upload.url" ;;
+  503) printf 'smoke: WARNING picture storage is not configured (503), skipped\n' ;;
+  *) fail "POST /products/{id}/images/upload-url: unexpected HTTP ${status}" ;;
+esac
 step "assistant chat"
 request POST /assistant/chat 200 "$token" '{"message":"Je cherche un article de test."}'
 jq -e '.reply | type == "string"' "$body_file" >/dev/null || fail "assistant reply missing"

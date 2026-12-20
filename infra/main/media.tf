@@ -138,7 +138,7 @@ resource "aws_iam_role_policy" "instance_media" {
 locals {
   media_parameters = {
     MEDIA_BUCKET          = aws_s3_bucket.media.id
-    MEDIA_PUBLIC_BASE_URL = "${local.cloudfront_url}/media"
+    MEDIA_PUBLIC_BASE_URL = local.cloudfront_url
     MEDIA_UPLOAD_ORIGIN   = "https://${aws_s3_bucket.media.bucket_regional_domain_name}"
   }
 }

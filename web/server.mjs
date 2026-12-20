@@ -20,6 +20,15 @@ const contentTypes = new Map([
   ['.txt', 'text/plain; charset=utf-8'],
 ]);
 
+function mediaUploadOrigin() {
+  const raw = process.env.MEDIA_UPLOAD_ORIGIN;
+  if (!raw) return '';
+  const url = new URL(raw);
+  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('MEDIA_UPLOAD_ORIGIN must be an HTTPS origin.');
+  }
+  return url.origin;
+}
 function securityHeaders(apiOrigin) {
   const api = new URL(apiOrigin);
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(api.hostname);
@@ -28,9 +37,10 @@ function securityHeaders(apiOrigin) {
     throw new Error('API_ORIGIN must be an HTTPS origin, or a local HTTP origin.');
   }
   const socketProtocol = api.protocol === 'https:' ? 'wss:' : 'ws:';
+  const upload = mediaUploadOrigin();
   const socketOrigin = `${socketProtocol}//${api.host}`;
   return {
-    'Content-Security-Policy': `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ${api.origin} ${socketOrigin}`,
+    'Content-Security-Policy': `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ${api.origin} ${socketOrigin}${upload ? ' ' + upload : ''}`,
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
     'Referrer-Policy': 'strict-origin-when-cross-origin',

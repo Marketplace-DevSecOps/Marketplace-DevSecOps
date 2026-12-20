@@ -80,8 +80,8 @@ output "media_bucket" {
 }
 
 output "media_public_base_url" {
-  description = "Public base URL of product pictures (CloudFront /media)."
-  value       = "${local.cloudfront_url}/media"
+  description = "Public base URL of product pictures (CloudFront origin; the backend appends /media/<key>)."
+  value       = local.cloudfront_url
 }
 
 output "media_upload_origin" {

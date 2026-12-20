@@ -76,13 +76,18 @@ compose() {
 
 render_env() { # image tag, with_web (0|1)
   local image_tag="$1" with_web="$2"
-  local owner_pw app_pw jwt gemini public_url web_image="" caddyfile="Caddyfile.api" mode="mock"
+  local owner_pw app_pw jwt gemini media_bucket media_base media_upload public_url web_image="" caddyfile="Caddyfile.api" mode="mock"
   owner_pw="$(param DB_OWNER_PASSWORD)" || return 1
   app_pw="$(param DB_APP_PASSWORD)" || return 1
   jwt="$(param JWT_ACCESS_SECRET)" || return 1
   public_url="$(param PUBLIC_URL)" || return 1
   gemini="$(param GEMINI_API_KEY optional)" || return 1
   [[ -n "$gemini" ]] && mode="provider"
+  media_bucket="$(param MEDIA_BUCKET optional)" || return 1
+  media_base="$(param MEDIA_PUBLIC_BASE_URL optional)" || return 1
+  media_upload="$(param MEDIA_UPLOAD_ORIGIN optional)" || return 1
+  # Both are needed to enable pictures; otherwise the backend runs without them.
+  if [[ -z "$media_bucket" || -z "$media_base" ]]; then media_bucket=""; media_base=""; fi
   PROFILE_ARGS=()
   if [[ "$with_web" == "1" ]]; then
     web_image="${repository}:web-${image_tag}"
@@ -99,6 +104,9 @@ render_env() { # image tag, with_web (0|1)
     echo "PUBLIC_URL=${public_url}"
     echo "ASSISTANT_MODE=${mode}"
     echo "GEMINI_API_KEY=${gemini}"
+    echo "MEDIA_BUCKET=${media_bucket}"
+    echo "MEDIA_PUBLIC_BASE_URL=${media_base}"
+    echo "MEDIA_UPLOAD_ORIGIN=${media_upload}"
     echo "DB_OWNER_PASSWORD=${owner_pw}"
     echo "JWT_ACCESS_SECRET=${jwt}"
     echo "APP_DATABASE_URL=postgresql://marketplace_app:${app_pw}@db:5432/marketplace"

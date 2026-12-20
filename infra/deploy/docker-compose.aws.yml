@@ -78,6 +78,10 @@ services:
       QUOTA_MULTIPLIER: ${QUOTA_MULTIPLIER:-50}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Product pictures (private S3 bucket, public through CloudFront /media). Empty = feature off (503).
+      AWS_REGION: ${AWS_REGION:?AWS_REGION is required}
+      MEDIA_BUCKET: ${MEDIA_BUCKET:-}
+      MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-}
     tmpfs:
       - /tmp:size=32m,mode=1777
     networks: [edge, data]
@@ -101,6 +105,8 @@ services:
     environment:
       PORT: "8080"
       API_ORIGIN: ${PUBLIC_URL:?PUBLIC_URL is required}
+      # Adds the S3 upload origin to the CSP connect-src (empty = not added).
+      MEDIA_UPLOAD_ORIGIN: ${MEDIA_UPLOAD_ORIGIN:-}
     networks: [edge]
     mem_limit: 96m
     logging: *logging

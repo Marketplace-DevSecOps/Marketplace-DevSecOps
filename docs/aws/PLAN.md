@@ -1,12 +1,12 @@
-# Plan de la couche AWS
+﻿# Plan de la couche AWS
 
-**Statut : I1 terminé (squelette Terraform et bootstrap). Rien n'a été appliqué sur AWS. Soutenance : jeudi 2026-12-24.**
+**Statut : I2 terminé (réseau, EC2, KMS, paramètres SSM). Rien n'a été appliqué sur AWS. Soutenance : jeudi 2026-12-24.**
 
 Ce plan suit les tâches de la couche AWS (code et documentation uniquement). Chaque tâche fait l'objet d'un commit dédié, coché dans ce même commit.
 
 - [x] **I0** Script de préflight en lecture seule (`infra/scripts/preflight.ps1`) et ce plan
 - [x] **I1** Squelette `infra/`, `.gitignore` Terraform, README, pile `infra/bootstrap` (bucket d'état)
-- [ ] **I2** Réseau, EC2, groupe de sécurité, SSM, rôle d'instance, KMS, paramètres SSM, script de bootstrap
+- [x] **I2** Réseau, EC2, groupe de sécurité, SSM, rôle d'instance, KMS, paramètres SSM, script de bootstrap
 - [ ] **I3** CloudFront, WAF (us-east-1), en-têtes de sécurité, journalisation
 - [ ] **I4** ECR, fournisseur OIDC GitHub, rôle de déploiement
 - [ ] **I5** Audit, supervision, conformité (CloudTrail, filtres CIS, SNS, Config, Budgets, politique de mots de passe, bucket de preuves, patch baseline, dashboard, flow logs)

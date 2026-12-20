@@ -39,3 +39,26 @@ variable "enable_waf" {
   type        = bool
   default     = true
 }
+variable "instance_type" {
+  description = "EC2 instance type (t3.micro and t4g.micro are offered in eu-north-1; the AMI is x86_64 so keep t3)."
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "root_volume_gb" {
+  description = "Root EBS gp3 volume size in GB (encrypted)."
+  type        = number
+  default     = 20
+}
+
+variable "vpc_cidr" {
+  description = "CIDR of the dedicated VPC."
+  type        = string
+  default     = "10.20.0.0/16"
+}
+
+variable "compose_version" {
+  description = "Docker Compose plugin release installed by the bootstrap script (checksum verified)."
+  type        = string
+  default     = "v2.32.4"
+}

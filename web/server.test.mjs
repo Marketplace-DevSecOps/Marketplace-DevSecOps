@@ -100,3 +100,35 @@ describe('production static server', () => {
     expect(traversal.status).toBe(400);
   });
 });
+describe('media upload origin in the CSP', () => {
+  const original = process.env.MEDIA_UPLOAD_ORIGIN;
+  afterAll(() => { if (original === undefined) delete process.env.MEDIA_UPLOAD_ORIGIN; else process.env.MEDIA_UPLOAD_ORIGIN = original; });
+  const csp = () => {
+    const s = createStaticServer(root, 'https://api.example.test');
+    return new Promise((resolve, reject) => {
+      s.once('error', reject);
+      s.listen(0, '127.0.0.1', () => {
+        const req = httpRequest(new URL('/', `http://127.0.0.1:${s.address().port}`), (res) => { res.resume(); res.on('end', () => s.close(() => resolve(res.headers['content-security-policy']))); });
+        req.on('error', reject); req.end();
+      });
+    });
+  };
+  it('adds nothing when unset and keeps img-src self', async () => {
+    delete process.env.MEDIA_UPLOAD_ORIGIN;
+    const policy = await csp();
+    expect(policy).toContain("img-src 'self' data:");
+    expect(policy).not.toContain('amazonaws');
+  });
+  it('adds a validated https origin to connect-src only', async () => {
+    process.env.MEDIA_UPLOAD_ORIGIN = 'https://bucket.s3.eu-north-1.amazonaws.com';
+    const policy = await csp();
+    expect(policy).toMatch(/connect-src [^;]*https:\/\/bucket\.s3\.eu-north-1\.amazonaws\.com/);
+    expect(policy).toContain("img-src 'self' data:;");
+  });
+  it('refuses a non-https or path-bearing origin', () => {
+    for (const bad of ['http://bucket.example.test', 'https://bucket.example.test/path', 'https://user@bucket.example.test']) {
+      process.env.MEDIA_UPLOAD_ORIGIN = bad;
+      expect(() => createStaticServer(root, 'https://api.example.test')).toThrow('MEDIA_UPLOAD_ORIGIN');
+    }
+  });
+});

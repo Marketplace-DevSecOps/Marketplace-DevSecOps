@@ -36,9 +36,11 @@ export const productSchema = z.object({
 });
 
 export const sellerSchema = z.strictObject({ id: z.uuid(), displayName: text(50) });
+export const productImageSchema = z.strictObject({ id: z.uuid(), url: z.string().max(2048), width: z.number().int().min(1), height: z.number().int().min(1) });
+export type ProductImage = z.infer<typeof productImageSchema>;
 export const productResponseSchema = z.strictObject({
   id: z.uuid(), title: text(120), description: text(5000), price: priceSchema, currency: z.literal('MAD'),
-  categoryId: z.uuid(), seller: sellerSchema, createdAt: utcDateSchema, updatedAt: utcDateSchema,
+  categoryId: z.uuid(), seller: sellerSchema, images: z.array(productImageSchema).max(10).default([]), createdAt: utcDateSchema, updatedAt: utcDateSchema,
 });
 export const ownProductResponseSchema = productResponseSchema.extend({ status: z.enum(['ACTIVE', 'REMOVED']), version: z.number().int().min(1) });
 export function pageSchema<T extends z.ZodType>(item: T) {
@@ -75,5 +77,5 @@ export const assistantResponseSchema = z.strictObject({ reply: text(4000), produ
 export type Product = {
   id: string; title: string; description: string; price: string; currency: 'MAD'; category: string;
   seller: string; active: boolean; ownerId?: string; categoryId?: string; sellerId?: string; version?: number;
-  status?: 'ACTIVE' | 'REMOVED'; createdAt?: string; updatedAt?: string;
+  status?: 'ACTIVE' | 'REMOVED'; images?: ProductImage[]; createdAt?: string; updatedAt?: string;
 };

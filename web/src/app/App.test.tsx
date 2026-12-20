@@ -218,7 +218,7 @@ describe('Marketplace web journeys', () => {
     const categoryId = '55555555-5555-4555-8555-555555555555';
     const product = {
       id: '66666666-6666-4666-8666-666666666666', title: 'Vélo API', description: 'Vélo de test', price: '1250.00', currency: 'MAD' as const,
-      categoryId, seller: { id: '77777777-7777-4777-8777-777777777777', displayName: 'Salma' },
+      categoryId, seller: { id: '77777777-7777-4777-8777-777777777777', displayName: 'Salma' }, images: [],
       createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z',
     };
     const page = { items: [product], nextCursor: 'next-page' };
@@ -359,7 +359,7 @@ describe('Marketplace web journeys', () => {
     const productId = '66666666-6666-4666-8666-666666666666';
     const product = {
       id: productId, title: 'Produit réel API', description: 'Détail chargé depuis le serveur', price: '1250.00', currency: 'MAD' as const,
-      categoryId, seller: { id: '77777777-7777-4777-8777-777777777777', displayName: 'Salma' },
+      categoryId, seller: { id: '77777777-7777-4777-8777-777777777777', displayName: 'Salma' }, images: [],
       createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z',
     };
     const request = vi.spyOn(api, 'product').mockResolvedValue(product);

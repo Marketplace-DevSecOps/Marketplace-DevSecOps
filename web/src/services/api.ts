@@ -3,7 +3,7 @@ import {
   accessResponseSchema, assistantResponseSchema, categoryListSchema, conversationPageSchema,
   conversationSchema, loginResponseSchema, messagePageSchema, messageSchema, ownProductPageSchema,
   productPageSchema, productResponseSchema, ownProductResponseSchema, type ApiCategory, type Product, type User,
-  userSchema,
+  userSchema, productImageSchema, type ProductImage,
 } from '../domain';
 
 const csrfCookie = 'mp_csrf';
@@ -160,6 +160,27 @@ async function request<T>(path: string, schema: z.ZodType<T>, options: {
 }
 
 const noContent = z.undefined();
+export const imageMaxBytes = 5 * 1024 * 1024;
+export const imageTypes = ['image/jpeg', 'image/png', 'image/webp'] as const;
+const uploadSlotSchema = z.strictObject({
+  imageId: z.uuid(),
+  upload: z.strictObject({ url: z.url({ protocol: /^https$/ }).max(2048), fields: z.record(z.string().max(100), z.string().max(8192)) }),
+  expiresInSeconds: z.number().int().min(1).max(300),
+});
+export function validateImageFile(file: File): string {
+  if (!(imageTypes as readonly string[]).includes(file.type)) return 'Format non accepté. Utilisez JPEG, PNG ou WebP.';
+  if (file.size < 1) return 'Ce fichier est vide.';
+  if (file.size > imageMaxBytes) return 'Photo trop lourde (5 Mo maximum).';
+  return '';
+}
+/** Accept only pictures served from the configured API origin under /media/ (same origin, https or local http). */
+export function safeMediaUrl(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    if (url.origin !== apiBase().origin || !url.pathname.startsWith('/media/') || url.username || url.password || url.search || url.hash) return null;
+    return url.href;
+  } catch { return null; }
+}
 const loginInput = z.strictObject({ email: z.email().max(254), password: z.string().min(1).max(128) });
 const registerInput = z.strictObject({ email: z.email().max(254), displayName: z.string().trim().min(1).max(50), password: z.string().min(12).max(128) });
 
@@ -201,6 +222,34 @@ export const api = {
     return request(`/products/${id}`, ownProductResponseSchema, { method: 'PATCH', body: normalized, authenticated: true, signal });
   },
   async removeProduct(id: string, signal?: AbortSignal): Promise<void> { await request(`/products/${id}`, noContent, { method: 'DELETE', authenticated: true, signal }); },
+  /** Reserve a slot, POST the file to S3 (fields first, file last), then confirm. Returns the READY picture. */
+  async uploadProductImage(productId: string, file: File, onStep?: (step: 'prepare' | 'upload' | 'confirm') => void, signal?: AbortSignal): Promise<ProductImage> {
+    const check = validateImageFile(file);
+    if (check) throw new Error(check);
+    if (!z.uuid().safeParse(productId).success) throw new ApiError(400, 'VALIDATION_ERROR');
+    onStep?.('prepare');
+    const slot = await request(`/products/${productId}/images/upload-url`, uploadSlotSchema, {
+      method: 'POST', body: { contentType: file.type, sizeBytes: file.size }, authenticated: true, retryAfterRefresh: true, signal,
+    });
+    onStep?.('upload');
+    const form = new FormData();
+    for (const [name, value] of Object.entries(slot.upload.fields)) form.append(name, value);
+    form.append('file', file);
+    let response: Response;
+    try {
+      response = await fetch(slot.upload.url, { method: 'POST', body: form, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([signal, AbortSignal.timeout(60000)].filter((value): value is AbortSignal => Boolean(value))) });
+    } catch (error) {
+      if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) throw error;
+      throw new Error('Le transfert de la photo a échoué. Vérifiez votre connexion.');
+    }
+    if (!response.ok) throw new Error('Le transfert de la photo a été refusé.');
+    onStep?.('confirm');
+    return request(`/products/${productId}/images/${slot.imageId}/confirm`, productImageSchema, { method: 'POST', authenticated: true, retryAfterRefresh: true, signal });
+  },
+  async removeProductImage(productId: string, imageId: string, signal?: AbortSignal): Promise<void> {
+    if (!z.uuid().safeParse(productId).success || !z.uuid().safeParse(imageId).success) throw new ApiError(400, 'VALIDATION_ERROR');
+    await request(`/products/${productId}/images/${imageId}`, noContent, { method: 'DELETE', authenticated: true, retryAfterRefresh: true, signal });
+  },
   conversations(cursor?: string, signal?: AbortSignal) { return request('/conversations', conversationPageSchema, { query: { cursor, limit: 20 }, authenticated: true, signal }); },
   openConversation(productId: string, signal?: AbortSignal) { return request('/conversations', conversationSchema, { method: 'POST', body: { productId }, authenticated: true, signal }); },
   messages(conversationId: string, afterSeq?: number, signal?: AbortSignal, cursor?: string, limit = 50) {
@@ -226,12 +275,13 @@ export const api = {
   },
 };
 
-export function toProduct(dto: z.infer<typeof productResponseSchema> | z.infer<typeof ownProductResponseSchema>, categories: ApiCategory[], ownerId?: string, version?: number): Product {
+export function toProduct(dto: z.input<typeof productResponseSchema> | z.input<typeof ownProductResponseSchema>, categories: ApiCategory[], ownerId?: string, version?: number): Product {
   const canonicalVersion = 'version' in dto ? dto.version : version;
   return {
     id: dto.id, title: dto.title, description: dto.description, price: dto.price, currency: 'MAD',
     categoryId: dto.categoryId, category: categories.find((item) => item.id === dto.categoryId)?.label || 'Autre',
     seller: dto.seller.displayName, sellerId: dto.seller.id, ...(ownerId ? { ownerId } : {}),
+    images: (dto.images ?? []).flatMap((image) => { const url = safeMediaUrl(image.url); return url ? [{ ...image, url }] : []; }),
     ...(canonicalVersion ? { version: canonicalVersion } : {}), active: !('status' in dto) || dto.status === 'ACTIVE',
     createdAt: dto.createdAt, updatedAt: dto.updatedAt,
   };

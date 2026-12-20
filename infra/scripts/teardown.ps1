@@ -32,12 +32,14 @@ $mainDir = Join-Path $repoRoot 'infra\main'
 $bootDir = Join-Path $repoRoot 'infra\bootstrap'
 
 function Step([string]$t) { Write-Host ""; Write-Host "== $t" -ForegroundColor Cyan }
-function Aws([string[]]$CliArgs) {
+function Invoke-AwsCli {
+  param([Parameter(ValueFromRemainingArguments = $true)][string[]]$CliArgs)
   $out = & aws @CliArgs 2>&1 | Out-String
   if ($LASTEXITCODE -ne 0) { throw "aws $($CliArgs -join ' ') failed: $($out.Trim())" }
   return $out.Trim()
 }
-function AwsSoft([string[]]$CliArgs) {
+function Invoke-AwsCliSoft {
+  param([Parameter(ValueFromRemainingArguments = $true)][string[]]$CliArgs)
   $out = & aws @CliArgs 2>&1 | Out-String
   if ($LASTEXITCODE -ne 0) { return "ERROR: $($out.Trim())" }
   return $out.Trim()
@@ -51,8 +53,8 @@ function Show([string]$label, [string]$value, [string]$expect) {
 }
 
 if (-not (Get-Command aws -ErrorAction SilentlyContinue)) { throw 'aws CLI not found in PATH.' }
-$account = Aws @('sts', 'get-caller-identity', '--query', 'Account', '--output', 'text')
-$arn = Aws @('sts', 'get-caller-identity', '--query', 'Arn', '--output', 'text')
+$account = Invoke-AwsCli @('sts', 'get-caller-identity', '--query', 'Account', '--output', 'text')
+$arn = Invoke-AwsCli @('sts', 'get-caller-identity', '--query', 'Arn', '--output', 'text')
 Write-Host ("Active identity: {0} (account ...{1}), region {2}" -f ($arn -replace $account, '************'), $account.Substring($account.Length - 4), $Region)
 
 $evidenceBucket = "$Name-evidence-$account-$Region"
@@ -66,19 +68,23 @@ function Export-Evidence {
     $dest = Join-Path $EvidenceDir $b.Replace($account, 'ACCOUNT')
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
     Write-Host "  sync s3://$b -> $dest"
-    Aws @('s3', 'sync', "s3://$b", $dest, '--region', $Region, '--no-progress') | Out-Null
+    Invoke-AwsCli @('s3', 'sync', "s3://$b", $dest, '--region', $Region, '--no-progress') | Out-Null
   }
   $snap = Join-Path $EvidenceDir 'snapshots'
   New-Item -ItemType Directory -Force -Path $snap | Out-Null
   Push-Location $mainDir
-  try { terraform output -json | Out-File -Encoding ascii (Join-Path $snap 'terraform-outputs.json') } finally { Pop-Location }
-  AwsSoft @('cloudwatch', 'describe-alarms', '--alarm-name-prefix', $Name, '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'alarms.json')
-  AwsSoft @('cloudwatch', 'describe-alarm-history', '--history-item-type', 'StateUpdate', '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'alarm-history.json')
-  AwsSoft @('configservice', 'describe-compliance-by-config-rule', '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'config-compliance.json')
-  AwsSoft @('cloudtrail', 'get-trail-status', '--name', "$Name-trail", '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'cloudtrail-status.json')
-  $iid = AwsSoft @('ec2', 'describe-instances', '--filters', 'Name=tag:Project,Values=marketplace', 'Name=instance-state-name,Values=running', '--query', 'Reservations[0].Instances[0].InstanceId', '--region', $Region, '--output', 'text')
-  AwsSoft @('ssm', 'describe-instance-patch-states', '--instance-ids', $iid, '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'patch-state.json')
-  AwsSoft @('cloudwatch', 'get-dashboard', '--dashboard-name', "$Name-overview", '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'dashboard.json')
+  try {
+    $outputs = terraform output -json
+    if ($LASTEXITCODE -ne 0) { throw 'terraform output (main) failed: refusing to destroy without evidence' }
+    $outputs | Out-File -Encoding ascii (Join-Path $snap 'terraform-outputs.json')
+  } finally { Pop-Location }
+  Invoke-AwsCliSoft @('cloudwatch', 'describe-alarms', '--alarm-name-prefix', $Name, '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'alarms.json')
+  Invoke-AwsCliSoft @('cloudwatch', 'describe-alarm-history', '--history-item-type', 'StateUpdate', '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'alarm-history.json')
+  Invoke-AwsCliSoft @('configservice', 'describe-compliance-by-config-rule', '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'config-compliance.json')
+  Invoke-AwsCliSoft @('cloudtrail', 'get-trail-status', '--name', "$Name-trail", '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'cloudtrail-status.json')
+  $iid = Invoke-AwsCliSoft @('ec2', 'describe-instances', '--filters', 'Name=tag:Project,Values=marketplace', 'Name=instance-state-name,Values=running', '--query', 'Reservations[0].Instances[0].InstanceId', '--region', $Region, '--output', 'text')
+  Invoke-AwsCliSoft @('ssm', 'describe-instance-patch-states', '--instance-ids', $iid, '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'patch-state.json')
+  Invoke-AwsCliSoft @('cloudwatch', 'get-dashboard', '--dashboard-name', "$Name-overview", '--region', $Region, '--output', 'json') | Out-File -Encoding ascii (Join-Path $snap 'dashboard.json')
   $count = (Get-ChildItem $EvidenceDir -Recurse -File | Measure-Object).Count
   if ($count -lt 1) { throw 'Export produced no file: refusing to continue.' }
   Write-Host "  exported $count files. Keep this folder OUT of git (it may contain account details)." -ForegroundColor Green
@@ -97,6 +103,7 @@ function Destroy-Stacks {
   Push-Location $mainDir
   try {
     $bucket = (terraform -chdir=$bootDir output -raw state_bucket_name)
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($bucket)) { throw 'terraform output (state bucket) failed' }
     terraform init -input=false "-backend-config=bucket=$bucket"
     if ($LASTEXITCODE -ne 0) { throw 'terraform init (main) failed' }
     # force_destroy is a state attribute: apply it before destroying the buckets.
@@ -118,29 +125,29 @@ function Destroy-Stacks {
 function Verify-Clean {
   Step '4. Verification (everything below must be empty / (none))'
   $r = @('--region', $Region, '--output', 'text')
-  Show 'EC2 instances (not terminated)' (AwsSoft (@('ec2', 'describe-instances', '--filters', 'Name=tag:Project,Values=marketplace', 'Name=instance-state-name,Values=pending,running,stopping,stopped', '--query', 'Reservations[].Instances[].InstanceId') + $r)) 'terminate'
-  Show 'EBS volumes' (AwsSoft (@('ec2', 'describe-volumes', '--filters', 'Name=tag:Project,Values=marketplace', '--query', 'Volumes[].VolumeId') + $r)) 'delete'
-  Show 'Elastic IPs' (AwsSoft (@('ec2', 'describe-addresses', '--query', 'Addresses[].AllocationId') + $r)) 'release'
-  Show 'NAT gateways (available)' (AwsSoft (@('ec2', 'describe-nat-gateways', '--filter', 'Name=state,Values=available,pending', '--query', 'NatGateways[].NatGatewayId') + $r)) 'none ever created'
-  Show 'VPCs tagged marketplace' (AwsSoft (@('ec2', 'describe-vpcs', '--filters', 'Name=tag:Project,Values=marketplace', '--query', 'Vpcs[].VpcId') + $r)) 'delete'
-  Show 'ECR repositories' (AwsSoft (@('ecr', 'describe-repositories', '--query', 'repositories[?starts_with(repositoryName,`marketplace`)].repositoryName') + $r)) 'delete'
-  Show 'CloudFront distributions' (AwsSoft @('cloudfront', 'list-distributions', '--query', 'DistributionList.Items[].Id', '--output', 'text')) 'disable then delete (can take 15 min)'
-  Show 'WAF web ACLs (CLOUDFRONT)' (AwsSoft @('wafv2', 'list-web-acls', '--scope', 'CLOUDFRONT', '--region', $EdgeRegion, '--query', 'WebACLs[].Name', '--output', 'text')) 'delete'
-  Show 'S3 buckets (marketplace-*)' (AwsSoft @('s3api', 'list-buckets', '--query', 'Buckets[?starts_with(Name,`marketplace-`)].Name', '--output', 'text')) 'empty and delete'
-  Show 'Log groups eu-north-1' (AwsSoft (@('logs', 'describe-log-groups', '--log-group-name-prefix', '/marketplace', '--query', 'logGroups[].logGroupName') + $r)) 'delete'
-  Show 'Log groups us-east-1 (WAF)' (AwsSoft @('logs', 'describe-log-groups', '--log-group-name-prefix', 'aws-waf-logs-marketplace', '--region', $EdgeRegion, '--query', 'logGroups[].logGroupName', '--output', 'text')) 'delete'
-  Show 'CloudWatch alarms' (AwsSoft (@('cloudwatch', 'describe-alarms', '--alarm-name-prefix', 'marketplace', '--query', 'MetricAlarms[].AlarmName') + $r)) 'delete'
-  Show 'CloudTrail trails' (AwsSoft (@('cloudtrail', 'describe-trails', '--query', 'trailList[].Name') + $r)) 'delete'
-  Show 'Config recorders' (AwsSoft (@('configservice', 'describe-configuration-recorders', '--query', 'ConfigurationRecorders[].name') + $r)) 'delete'
-  Show 'Config rules' (AwsSoft (@('configservice', 'describe-config-rules', '--query', 'ConfigRules[].ConfigRuleName') + $r)) 'delete'
-  Show 'SNS topics' (AwsSoft (@('sns', 'list-topics', '--query', 'Topics[?contains(TopicArn,`marketplace`)].TopicArn') + $r)) 'delete'
-  Show 'SSM parameters /marketplace' (AwsSoft (@('ssm', 'describe-parameters', '--parameter-filters', 'Key=Name,Option=BeginsWith,Values=/marketplace', '--query', 'Parameters[].Name') + $r)) 'delete'
-  Show 'Budgets' (AwsSoft @('budgets', 'describe-budgets', '--account-id', $account, '--query', 'Budgets[].BudgetName', '--output', 'text')) 'delete'
-  Show 'IAM roles marketplace-*' (AwsSoft @('iam', 'list-roles', '--query', 'Roles[?starts_with(RoleName,`marketplace`)].RoleName', '--output', 'text')) 'delete'
-  Show 'GitHub OIDC providers' (AwsSoft @('iam', 'list-open-id-connect-providers', '--query', 'OpenIDConnectProviderList[].Arn', '--output', 'text')) 'delete'
+  Show 'EC2 instances (not terminated)' (Invoke-AwsCliSoft (@('ec2', 'describe-instances', '--filters', 'Name=tag:Project,Values=marketplace', 'Name=instance-state-name,Values=pending,running,stopping,stopped', '--query', 'Reservations[].Instances[].InstanceId') + $r)) 'terminate'
+  Show 'EBS volumes' (Invoke-AwsCliSoft (@('ec2', 'describe-volumes', '--filters', 'Name=tag:Project,Values=marketplace', '--query', 'Volumes[].VolumeId') + $r)) 'delete'
+  Show 'Elastic IPs' (Invoke-AwsCliSoft (@('ec2', 'describe-addresses', '--query', 'Addresses[].AllocationId') + $r)) 'release'
+  Show 'NAT gateways (available)' (Invoke-AwsCliSoft (@('ec2', 'describe-nat-gateways', '--filter', 'Name=state,Values=available,pending', '--query', 'NatGateways[].NatGatewayId') + $r)) 'none ever created'
+  Show 'VPCs tagged marketplace' (Invoke-AwsCliSoft (@('ec2', 'describe-vpcs', '--filters', 'Name=tag:Project,Values=marketplace', '--query', 'Vpcs[].VpcId') + $r)) 'delete'
+  Show 'ECR repositories' (Invoke-AwsCliSoft (@('ecr', 'describe-repositories', '--query', 'repositories[?starts_with(repositoryName,`marketplace`)].repositoryName') + $r)) 'delete'
+  Show 'CloudFront distributions' (Invoke-AwsCliSoft @('cloudfront', 'list-distributions', '--query', 'DistributionList.Items[].Id', '--output', 'text')) 'disable then delete (can take 15 min)'
+  Show 'WAF web ACLs (CLOUDFRONT)' (Invoke-AwsCliSoft @('wafv2', 'list-web-acls', '--scope', 'CLOUDFRONT', '--region', $EdgeRegion, '--query', 'WebACLs[].Name', '--output', 'text')) 'delete'
+  Show 'S3 buckets (marketplace-*)' (Invoke-AwsCliSoft @('s3api', 'list-buckets', '--query', 'Buckets[?starts_with(Name,`marketplace-`)].Name', '--output', 'text')) 'empty and delete'
+  Show 'Log groups eu-north-1' (Invoke-AwsCliSoft (@('logs', 'describe-log-groups', '--log-group-name-prefix', '/marketplace', '--query', 'logGroups[].logGroupName') + $r)) 'delete'
+  Show 'Log groups us-east-1 (WAF)' (Invoke-AwsCliSoft @('logs', 'describe-log-groups', '--log-group-name-prefix', 'aws-waf-logs-marketplace', '--region', $EdgeRegion, '--query', 'logGroups[].logGroupName', '--output', 'text')) 'delete'
+  Show 'CloudWatch alarms' (Invoke-AwsCliSoft (@('cloudwatch', 'describe-alarms', '--alarm-name-prefix', 'marketplace', '--query', 'MetricAlarms[].AlarmName') + $r)) 'delete'
+  Show 'CloudTrail trails' (Invoke-AwsCliSoft (@('cloudtrail', 'describe-trails', '--query', 'trailList[].Name') + $r)) 'delete'
+  Show 'Config recorders' (Invoke-AwsCliSoft (@('configservice', 'describe-configuration-recorders', '--query', 'ConfigurationRecorders[].name') + $r)) 'delete'
+  Show 'Config rules' (Invoke-AwsCliSoft (@('configservice', 'describe-config-rules', '--query', 'ConfigRules[].ConfigRuleName') + $r)) 'delete'
+  Show 'SNS topics' (Invoke-AwsCliSoft (@('sns', 'list-topics', '--query', 'Topics[?contains(TopicArn,`marketplace`)].TopicArn') + $r)) 'delete'
+  Show 'SSM parameters /marketplace' (Invoke-AwsCliSoft (@('ssm', 'describe-parameters', '--parameter-filters', 'Key=Name,Option=BeginsWith,Values=/marketplace', '--query', 'Parameters[].Name') + $r)) 'delete'
+  Show 'Budgets' (Invoke-AwsCliSoft @('budgets', 'describe-budgets', '--account-id', $account, '--query', 'Budgets[].BudgetName', '--output', 'text')) 'delete'
+  Show 'IAM roles marketplace-*' (Invoke-AwsCliSoft @('iam', 'list-roles', '--query', 'Roles[?starts_with(RoleName,`marketplace`)].RoleName', '--output', 'text')) 'delete'
+  Show 'GitHub OIDC providers' (Invoke-AwsCliSoft @('iam', 'list-open-id-connect-providers', '--query', 'OpenIDConnectProviderList[].Arn', '--output', 'text')) 'delete'
   Write-Host ''
   Write-Host '  KMS key (pending deletion is expected, 7-day window; no cost while pending):'
-  $keys = AwsSoft (@('kms', 'list-aliases', '--query', 'Aliases[?starts_with(AliasName,`alias/marketplace`)].AliasName') + $r)
+  $keys = Invoke-AwsCliSoft (@('kms', 'list-aliases', '--query', 'Aliases[?starts_with(AliasName,`alias/marketplace`)].AliasName') + $r)
   Show 'KMS aliases marketplace' $keys 'alias removed; key shows PendingDeletion'
   Write-Host ''
   Write-Host 'Manual steps left (not scripted on purpose):' -ForegroundColor Yellow

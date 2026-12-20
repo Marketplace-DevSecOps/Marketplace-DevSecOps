@@ -14,7 +14,7 @@ export function ciState(runs, { repository, sha, branch = 'staging' }) {
 
 export async function waitForCi({ token, repository, sha, branch = 'staging', fetchImpl = fetch,
   pause = delay, now = Date.now, timeoutMs = 30 * 60 * 1000, pollMs = 10000 }) {
-  if (!token || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository ?? '') || !/^[a-f0-9]{40}$/.test(sha ?? '')) {
+  if (!token || !/^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(repository ?? '') || !/^[a-f0-9]{40}$/.test(sha ?? '')) {
     throw new Error('Missing or invalid CI gate configuration');
   }
   const endpoint = new URL(`https://api.github.com/repos/${repository}/actions/workflows/ci.yml/runs`);

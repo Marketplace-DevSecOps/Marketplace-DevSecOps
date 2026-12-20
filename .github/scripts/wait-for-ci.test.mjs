@@ -32,3 +32,13 @@ test('fails closed on missing CI, unavailable API or a failed check', async () =
   await assert.rejects(waitForCi({ ...base, fetchImpl: async () => new Response('', { status: 403 }) }), /could not be verified/);
   await assert.rejects(waitForCi({ ...base, fetchImpl: async () => new Response(JSON.stringify({ workflow_runs: [{ ...successful, conclusion: 'failure' }] })) }), /Required CI failed/);
 });
+
+test('rejects malformed configuration and responses without permitting deployment', async () => {
+  assert.throws(() => ciState(null, configuration), /Invalid CI response/);
+  for (const invalid of [{ token: '' }, { repository: '../private' }, { sha: 'not-a-revision' }]) {
+    await assert.rejects(waitForCi({ ...configuration, token: 'fixture-credential', ...invalid }), /configuration/);
+  }
+  await assert.rejects(waitForCi({ ...configuration, token: 'fixture-credential', fetchImpl: async () => {
+    throw new Error('Fictional network error');
+  } }), /could not be verified/);
+});

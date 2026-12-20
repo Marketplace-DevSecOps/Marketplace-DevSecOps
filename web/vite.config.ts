@@ -20,7 +20,10 @@ function publicApiConfig(mode: string): Plugin {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), publicApiConfig(mode)],
-  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], clearMocks: true, env: { VITE_DEMO_MODE: 'true' }, exclude: ['integration/**', 'e2e/**', '**/node_modules/**'] },
+  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], clearMocks: true, env: { VITE_DEMO_MODE: 'true' },
+    exclude: ['integration/**', 'e2e/**', '**/node_modules/**'],
+    coverage: { provider: 'v8', include: ['src/**/*.{ts,tsx}', 'server.mjs', 'vite.config.ts', 'playwright.integration.config.ts'],
+      exclude: ['**/*.test.*', 'src/test/**'] } },
   build: {
     rollupOptions: {
       onwarn(warning, warn) {

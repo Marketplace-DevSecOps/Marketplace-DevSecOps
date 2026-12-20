@@ -39,6 +39,12 @@ variable "enable_waf" {
   type        = bool
   default     = true
 }
+variable "waf_rate_limit" {
+  description = "WAF rate-based rule: max requests per IP per 5 minutes before blocking."
+  type        = number
+  default     = 2000
+}
+
 variable "instance_type" {
   description = "EC2 instance type (t3.micro and t4g.micro are offered in eu-north-1; the AMI is x86_64 so keep t3)."
   type        = string

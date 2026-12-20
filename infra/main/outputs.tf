@@ -28,3 +28,33 @@ output "app_log_group" {
   description = "CloudWatch Logs group of the application containers."
   value       = aws_cloudwatch_log_group.app.name
 }
+
+output "cloudfront_domain_name" {
+  description = "CloudFront domain (the public URL is https://<domain>; use it for CORS_ORIGINS)."
+  value       = aws_cloudfront_distribution.main.domain_name
+}
+
+output "cloudfront_url" {
+  description = "Public HTTPS URL of the application."
+  value       = "https://${aws_cloudfront_distribution.main.domain_name}"
+}
+
+output "cloudfront_distribution_id" {
+  description = "Distribution id (cache invalidation, deploy role scope)."
+  value       = aws_cloudfront_distribution.main.id
+}
+
+output "cloudfront_distribution_arn" {
+  description = "Distribution ARN."
+  value       = aws_cloudfront_distribution.main.arn
+}
+
+output "waf_web_acl_arn" {
+  description = "CloudFront WAF web ACL ARN (null when enable_waf is false)."
+  value       = one(aws_wafv2_web_acl.cloudfront[*].arn)
+}
+
+output "waf_log_group" {
+  description = "WAF log group in us-east-1 (null when enable_waf is false)."
+  value       = one(aws_cloudwatch_log_group.waf[*].name)
+}

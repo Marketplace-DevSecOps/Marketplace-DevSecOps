@@ -73,3 +73,18 @@ output "waf_log_group" {
   description = "WAF log group in us-east-1 (null when enable_waf is false)."
   value       = one(aws_cloudwatch_log_group.waf[*].name)
 }
+
+output "media_bucket" {
+  description = "Private S3 bucket holding product pictures."
+  value       = aws_s3_bucket.media.id
+}
+
+output "media_public_base_url" {
+  description = "Public base URL of product pictures (CloudFront /media)."
+  value       = "${local.cloudfront_url}/media"
+}
+
+output "media_upload_origin" {
+  description = "S3 regional endpoint origin used for browser uploads (CSP connect-src)."
+  value       = "https://${aws_s3_bucket.media.bucket_regional_domain_name}"
+}

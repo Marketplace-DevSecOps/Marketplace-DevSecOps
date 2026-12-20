@@ -329,7 +329,7 @@ jobs:
       # scope to the staging URL.
       - name: ZAP API scan (authenticated, OpenAPI contract)
         run: |
-          docker run --rm --env-file "${RUNNER_TEMP}/zap-user.env" -e STAGING_URL \
+          docker run --rm --env-file "${RUNNER_TEMP}/zap-user.env" -e STAGING_URL -e ZAP_EXCLUDE_ASSISTANT=1 \
             -v "${GITHUB_WORKSPACE}/zap-wrk:/zap/wrk:rw" "${ZAP_IMAGE}" \
             zap-api-scan.py -t /zap/wrk/openapi.yaml -f openapi -O "${STAGING_URL}" \
             -r api-scan.html -J api-scan.json -I -T 10 --hook /zap/wrk/hooks.py \
@@ -350,7 +350,7 @@ jobs:
       # Spider + active scan of the deployed site, restricted to the staging URL.
       - name: ZAP active scan (staging URL only)
         run: |
-          docker run --rm --env-file "${RUNNER_TEMP}/zap-user.env" -e STAGING_URL \
+          docker run --rm --env-file "${RUNNER_TEMP}/zap-user.env" -e STAGING_URL -e ZAP_EXCLUDE_ASSISTANT=1 \
             -v "${GITHUB_WORKSPACE}/zap-wrk:/zap/wrk:rw" "${ZAP_IMAGE}" \
             zap-full-scan.py -t "${STAGING_URL}" -m 3 -r full-scan.html -J full-scan.json -I -T 10 \
             --hook /zap/wrk/hooks.py \

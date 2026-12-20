@@ -72,6 +72,17 @@ def zap_started(zap, target):
         zap.ascan.exclude_from_scan(re.escape(base) + "/socket\\.io/.*")
     except Exception:
         pass
+    # With a real LLM provider every assistant request is a paid/quota-limited call
+    # to Gemini, so the scanners never send requests there. The assistant's input
+    # validation, tool policy and output filtering stay covered by the backend tests.
+    if os.environ.get("ZAP_EXCLUDE_ASSISTANT") == "1":
+        assistant = re.escape(base) + "/api/v1/assistant/.*"
+        for exclude in (zap.ascan.exclude_from_scan, zap.spider.exclude_from_scan, zap.core.exclude_from_proxy):
+            try:
+                exclude(assistant)
+            except Exception:
+                print("hook: could not exclude the assistant route")
+        print("hook: /api/v1/assistant excluded (real LLM provider)")
     _set_token(zap, os.environ.get("ZAP_USER_TOKEN") or _login(base))
     threading.Thread(target=_refresh_loop, args=(zap, base), daemon=True).start()
     print("hook: scope restricted to the staging URL, authenticated session ready")

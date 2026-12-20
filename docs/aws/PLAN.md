@@ -1,6 +1,6 @@
 # Plan de la couche AWS
 
-**Statut : D1 terminé (architecture, matrice des contrôles, modèle de menaces cloud). Rien n'a été appliqué sur AWS. Soutenance : jeudi 2026-12-24.**
+**Statut : D2 terminé (runbook d'incident, politiques de sécurité). Rien n'a été appliqué sur AWS. Soutenance : jeudi 2026-12-24.**
 
 Ce plan suit les tâches de la couche AWS (code et documentation uniquement). Chaque tâche fait l'objet d'un commit dédié, coché dans ce même commit.
 
@@ -15,7 +15,7 @@ Ce plan suit les tâches de la couche AWS (code et documentation uniquement). Ch
 - [x] **W1** Workflow `deploy-aws.yml`
 - [x] **W2** Workflow `iac-security.yml`
 - [x] **D1** Architecture, matrice des contrôles, modèle de menaces cloud
-- [ ] **D2** Runbook d'incident et politiques de sécurité
+- [x] **D2** Runbook d'incident et politiques de sécurité
 - [ ] **D3** Runbook, coûts et démantèlement, script de démo, script de teardown, lien dans l'index
 - [ ] **V1** Passe de vérification
 

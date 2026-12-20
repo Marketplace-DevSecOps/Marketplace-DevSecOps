@@ -7,6 +7,17 @@ import { api } from '../services/api';
 
 function mount(path = '/') { return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>); }
 
+it('offers an explicit retry when the first real conversation list fails', async () => {
+  const list = vi.spyOn(api, 'conversations').mockRejectedValueOnce(new Error('Fictitious network failure'))
+    .mockResolvedValue({ items: [], nextCursor: null });
+  render(<MemoryRouter><LiveMessages user={demoUser} /></MemoryRouter>);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Fictitious network failure');
+  await userEvent.click(screen.getByRole('button', { name: 'Reprendre la connexion' }));
+  await waitFor(() => expect(screen.getByText(/Aucune conversation pour le moment/)).toBeInTheDocument());
+  expect(list).toHaveBeenCalledTimes(2);
+  list.mockRestore();
+});
+
 const demoUser = { id: '11111111-1111-4111-8111-111111111111', name: 'Samira', displayName: 'Samira', email: 'samira@example.test', role: 'USER', createdAt: '2026-12-01T10:00:00.000Z' };
 
 beforeEach(() => {
@@ -18,6 +29,16 @@ afterEach(() => {
 });
 
 describe('Marketplace web journeys', () => {
+  it('opens the assistant as a floating widget', async () => {
+    const user = userEvent.setup(); mount('/catalogue');
+    const toggle = screen.getByRole('button', { name: 'Ouvrir l’assistant' });
+    expect(screen.queryByRole('dialog', { name: 'Assistant RetroMarket' })).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.getByRole('dialog', { name: 'Assistant RetroMarket' })).toBeInTheDocument();
+    await user.click(document.querySelector('.assistant-widget-close') as HTMLButtonElement);
+    expect(screen.queryByRole('dialog', { name: 'Assistant RetroMarket' })).not.toBeInTheDocument();
+  });
+
   it('shows local product listings and filters them by a bounded search query', async () => {
     const user = userEvent.setup(); mount('/catalogue');
     expect(screen.getByText('Appareil photo argentique')).toBeInTheDocument();

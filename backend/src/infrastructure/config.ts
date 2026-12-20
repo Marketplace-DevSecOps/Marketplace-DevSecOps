@@ -67,7 +67,7 @@ export const ASSISTANT_TIMEOUT_DEFAULT_MS = 8000;
 const ASSISTANT_TIMEOUT_MESSAGE = `must be an integer between ${String(ASSISTANT_TIMEOUT_MIN_MS)} and ${String(ASSISTANT_TIMEOUT_MAX_MS)} (milliseconds)`;
 export const ASSISTANT_MODES = ['mock', 'provider'] as const;
 export type AssistantMode = (typeof ASSISTANT_MODES)[number];
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const GEMINI_MODEL_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
 
 const MIN_JWT_SECRET_LENGTH = 32;

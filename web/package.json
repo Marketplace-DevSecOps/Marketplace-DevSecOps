@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
+    "dev": "vite --host localhost",
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "test:watch": "vitest",
     "security:audit": "npm audit --audit-level=moderate",
     "evidence:capture": "node scripts/capture-evidence.mjs",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host localhost"
   },
   "dependencies": {
     "@vitejs/plugin-react": "5.0.2",

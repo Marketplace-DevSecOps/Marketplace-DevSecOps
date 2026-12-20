@@ -10,21 +10,24 @@ const csrfCookie = 'mp_csrf';
 const csrfHeader = 'X-CSRF-Token';
 let accessToken: string | null = null;
 let refreshFlight: Promise<string> | null = null;
+let sessionEpoch = 0;
 const expiredListeners = new Set<() => void>();
 
 export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, public readonly requestId?: string, public readonly retryAfter?: number) {
-    super(messageFor(status, code));
+    super(messageFor(status, code, retryAfter));
     this.name = 'ApiError';
   }
 }
 
-function messageFor(status: number, code: string): string {
+function messageFor(status: number, code: string, retryAfter?: number): string {
   if (status === 401) return 'Votre session a expiré. Connectez-vous de nouveau.';
   if (status === 403) return 'Cette action n’est pas autorisée.';
   if (status === 404) return 'Cette ressource n’est plus disponible.';
   if (status === 409) return 'Cette annonce a été modifiée. Rechargez-la avant de réessayer.';
-  if (status === 429) return 'Trop de demandes. Réessayez après le délai indiqué.';
+  if (status === 429) return retryAfter
+    ? `Trop de demandes. Réessayez dans ${retryAfter} seconde${retryAfter === 1 ? '' : 's'}.`
+    : 'Trop de demandes. Réessayez après le délai indiqué.';
   if (status >= 500) return 'Le service est temporairement indisponible.';
   if (code === 'VALIDATION_ERROR') return 'Certains champs sont invalides.';
   return 'La demande n’a pas pu être traitée.';
@@ -35,7 +38,8 @@ function apiBase(): URL {
   let url: URL;
   try { url = new URL(raw); } catch { throw new Error('Configuration API invalide.'); }
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (url.username || url.password || url.search || url.hash || url.pathname.replace(/\/$/, '') !== '/api/v1' || (url.protocol !== 'https:' && !(local && url.protocol === 'http:'))) {
+  const allowLocal = import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOCAL_HTTP === 'true';
+  if (url.username || url.password || url.search || url.hash || url.pathname.replace(/\/$/, '') !== '/api/v1' || (url.protocol !== 'https:' && !(allowLocal && local && url.protocol === 'http:'))) {
     throw new Error('Configuration API invalide.');
   }
   return url;
@@ -104,37 +108,52 @@ export function setAccessToken(token: string | null): void {
 }
 export function getAccessToken(): string | null { return accessToken; }
 export function onSessionExpired(listener: () => void): () => void { expiredListeners.add(listener); return () => expiredListeners.delete(listener); }
-export function clearSession(): void { accessToken = null; for (const listener of expiredListeners) listener(); }
+export function clearSession(): void { sessionEpoch++; accessToken = null; refreshFlight = null; for (const listener of expiredListeners) listener(); }
+
+function assertSession(epoch: number): void {
+  if (epoch !== sessionEpoch) throw new DOMException('Session changed', 'AbortError');
+}
 
 async function refreshAccessToken(): Promise<string> {
+  const epoch = sessionEpoch;
   const result = await rawRequest('/auth/refresh', accessResponseSchema, { method: 'POST', csrf: true });
+  assertSession(epoch);
   setAccessToken(result.accessToken);
   return result.accessToken;
 }
 
 async function getFreshAccessToken(): Promise<string> {
   if (!refreshFlight) {
-    refreshFlight = refreshAccessToken().catch((error: unknown) => { clearSession(); throw error; }).finally(() => { refreshFlight = null; });
+    const epoch = sessionEpoch;
+    const flight = refreshAccessToken().catch((error: unknown) => { if (epoch === sessionEpoch) clearSession(); throw error; }).finally(() => { if (refreshFlight === flight) refreshFlight = null; });
+    refreshFlight = flight;
   }
   return refreshFlight;
 }
 
 async function request<T>(path: string, schema: z.ZodType<T>, options: {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string | number | undefined>;
-  signal?: AbortSignal; authenticated?: boolean; allowRefresh?: boolean;
+  signal?: AbortSignal; authenticated?: boolean; allowRefresh?: boolean; retryAfterRefresh?: boolean;
 } = {}): Promise<T> {
   const usedToken = accessToken;
+  const epoch = sessionEpoch;
   try {
-    return await rawRequest(path, schema, { ...options, bearer: usedToken });
+    const result = await rawRequest(path, schema, { ...options, bearer: usedToken });
+    if (options.authenticated) assertSession(epoch);
+    return result;
   } catch (error) {
+    if (options.authenticated) assertSession(epoch);
     if (!(error instanceof ApiError) || error.status !== 401 || options.allowRefresh === false || options.authenticated === false) throw error;
+    if (!usedToken || (options.method && options.method !== 'GET' && !options.retryAfterRefresh)) throw error;
     try {
       const renewed = accessToken && accessToken !== usedToken ? accessToken : await getFreshAccessToken();
+      assertSession(epoch);
       const result = await rawRequest(path, schema, { ...options, bearer: renewed });
+      assertSession(epoch);
       setAccessToken(renewed);
       return result;
     } catch (refreshError) {
-      clearSession();
+      if (epoch === sessionEpoch) clearSession();
       throw refreshError;
     }
   }
@@ -146,20 +165,25 @@ const registerInput = z.strictObject({ email: z.email().max(254), displayName: z
 
 export const api = {
   async restore(): Promise<User | null> {
+    const epoch = sessionEpoch;
     if (!document.cookie.split(';').some((part) => part.trim().startsWith(`${csrfCookie}=`))) return null;
-    try { await getFreshAccessToken(); return await this.me(); } catch { clearSession(); return null; }
+    try { await getFreshAccessToken(); assertSession(epoch); return await this.me(); } catch { if (epoch === sessionEpoch) clearSession(); return null; }
   },
   async register(body: z.input<typeof registerInput>, signal?: AbortSignal): Promise<User> {
     const user = userSchema.parse(await request('/auth/register', userSchema, { method: 'POST', body: registerInput.parse(body), signal, authenticated: false, allowRefresh: false }));
     return { ...user, name: user.displayName };
   },
   async login(body: z.input<typeof loginInput>, signal?: AbortSignal): Promise<User> {
+    clearSession();
+    const epoch = sessionEpoch;
     const result = await request('/auth/login', loginResponseSchema, { method: 'POST', body: loginInput.parse(body), signal, authenticated: false, allowRefresh: false });
+    assertSession(epoch);
     setAccessToken(result.accessToken);
     return { ...result.user, name: result.user.displayName };
   },
   async logout(): Promise<void> {
-    try { await rawRequest('/auth/logout', noContent, { method: 'POST', csrf: true }); } finally { clearSession(); }
+    clearSession();
+    await rawRequest('/auth/logout', noContent, { method: 'POST', csrf: true });
   },
   async me(signal?: AbortSignal): Promise<User> { const user = await request('/users/me', userSchema, { authenticated: true, signal }); return { ...user, name: user.displayName }; },
   async updateMe(displayName: string, signal?: AbortSignal): Promise<User> { const user = await request('/users/me', userSchema, { method: 'PATCH', body: { displayName }, authenticated: true, signal }); return { ...user, name: user.displayName }; },
@@ -179,9 +203,27 @@ export const api = {
   async removeProduct(id: string, signal?: AbortSignal): Promise<void> { await request(`/products/${id}`, noContent, { method: 'DELETE', authenticated: true, signal }); },
   conversations(cursor?: string, signal?: AbortSignal) { return request('/conversations', conversationPageSchema, { query: { cursor, limit: 20 }, authenticated: true, signal }); },
   openConversation(productId: string, signal?: AbortSignal) { return request('/conversations', conversationSchema, { method: 'POST', body: { productId }, authenticated: true, signal }); },
-  messages(conversationId: string, afterSeq?: number, signal?: AbortSignal, cursor?: string) { return request(`/conversations/${conversationId}/messages`, messagePageSchema, { query: { afterSeq, cursor, limit: 50 }, authenticated: true, signal }); },
-  sendMessage(conversationId: string, body: string, clientMessageId: string = crypto.randomUUID(), signal?: AbortSignal) { return request(`/conversations/${conversationId}/messages`, messageSchema, { method: 'POST', body: { body, clientMessageId }, authenticated: true, signal }); },
-  assistant(message: string, signal?: AbortSignal, history?: Array<{ role: 'user' | 'assistant'; content: string }>) { return request('/assistant/chat', assistantResponseSchema, { method: 'POST', body: { message, ...(history?.length ? { history } : {}) }, authenticated: true, signal }); },
+  messages(conversationId: string, afterSeq?: number, signal?: AbortSignal, cursor?: string, limit = 50) {
+    if (!z.uuid().safeParse(conversationId).success || (cursor !== undefined && afterSeq !== undefined)
+      || !Number.isInteger(limit) || limit < 1 || limit > 100
+      || (afterSeq !== undefined && (!Number.isInteger(afterSeq) || afterSeq < 0 || afterSeq > 2147483647))) {
+      return Promise.reject(new ApiError(400, 'VALIDATION_ERROR'));
+    }
+    return request(`/conversations/${conversationId}/messages`, messagePageSchema, { query: { afterSeq, cursor, limit }, authenticated: true, signal });
+  },
+  sendMessage(conversationId: string, body: string, clientMessageId: string = crypto.randomUUID(), signal?: AbortSignal) { return request(`/conversations/${conversationId}/messages`, messageSchema, { method: 'POST', body: { body, clientMessageId }, authenticated: true, retryAfterRefresh: true, signal }); },
+  assistant(message: string, signal?: AbortSignal, history: Array<{ role: 'user' | 'assistant'; content: string }> = []) {
+    const normalized = message.trim();
+    if (!normalized || [...normalized].length > 2000) return Promise.reject(new ApiError(400, 'VALIDATION_ERROR'));
+    let remaining = 8000 - [...normalized].length;
+    const selected: typeof history = [];
+    for (const turn of history.slice(-10).reverse()) {
+      const content = turn.content.trim(), length = [...content].length;
+      if (!length || length > 2000 || length > remaining) break;
+      selected.unshift({ role: turn.role, content }); remaining -= length;
+    }
+    return request('/assistant/chat', assistantResponseSchema, { method: 'POST', body: { message: normalized, ...(selected.length ? { history: selected } : {}) }, authenticated: true, signal });
+  },
 };
 
 export function toProduct(dto: z.infer<typeof productResponseSchema>, categories: ApiCategory[], ownerId?: string, version?: number): Product {

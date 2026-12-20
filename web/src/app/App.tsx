@@ -2,11 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { categoryList, loginSchema, priceSchema, productSchema, registrationSchema, type ApiCategory, type Product, type User } from '../domain';
 import { demoProducts, readDemoProducts, writeDemoProducts } from '../services/demo';
-import { api, onSessionExpired, toProduct } from '../services/api';
+import { ApiError, api, clearSession, onSessionExpired, toProduct } from '../services/api';
 import { createRealtimeSocket, realtime } from '../services/realtime';
+import { mergeMessages, resumeHistory } from '../services/messageHistory';
 
 const isDemo = import.meta.env.VITE_DEMO_MODE !== 'false';
 const money = (price: string) => `${Number(price).toLocaleString('fr-FR')} DH`;
+function actionError(cause: unknown, fallback: string): string {
+  if (!(cause instanceof Error)) return fallback;
+  if (cause instanceof ApiError && cause.requestId && /^[A-Za-z0-9._-]{1,128}$/.test(cause.requestId)) {
+    return `${cause.message} Référence : ${cause.requestId}`;
+  }
+  return cause.message;
+}
 
 export default function App() {
   const [products, setProducts] = useState<Product[]>(() => isDemo ? readDemoProducts() : demoProducts);
@@ -52,7 +60,7 @@ export default function App() {
     remove(id);
   };
 
-  return <><a className="skip-link" href="#main">Aller au contenu</a><header className="site-header"><Link className="brand" to="/"><span className="brand-mark">M</span> marché<span className="accent">.</span></Link><nav aria-label="Navigation principale"><Link to="/catalogue">Explorer</Link><Link to="/assistant">Assistant</Link>{user && <Link to="/messages">Messages</Link>}</nav><div className="header-actions">{user ? <><Link className="sell-link" to="/annonces/nouvelle">＋ Déposer une annonce</Link><Link className="user-avatar" to="/profil" aria-label="Mon profil">{user.name.slice(0, 1).toUpperCase()}</Link></> : <><Link to="/connexion">Connexion</Link><Link className="button small-button" to="/inscription">Créer un compte</Link></>}</div></header>
+  return <><a className="skip-link" href="#main">Aller au contenu</a><header className="site-header"><Link className="brand" to="/"><span className="brand-mark">M</span> marché<span className="accent">.</span></Link><nav aria-label="Navigation principale"><Link to="/catalogue">Explorer</Link>{user && <Link to="/messages">Messages</Link>}</nav><div className="header-actions">{user ? <><Link className="sell-link" to="/annonces/nouvelle">＋ Déposer une annonce</Link><Link className="user-avatar" to="/profil" aria-label="Mon profil">{user.name.slice(0, 1).toUpperCase()}</Link></> : <><Link to="/connexion">Connexion</Link><Link className="button small-button" to="/inscription">Créer un compte</Link></>}</div></header>
     {isDemo && <div className="demo-banner"><span aria-hidden="true">●</span> Démonstration locale : données fictives, API métier non connectée.</div>}{notice && <div role="status" className="toast">{notice}</div>}
     <main id="main"><Routes>
       <Route path="/" element={<Home products={products} />} /><Route path="/catalogue" element={<Catalog products={products} demo={isDemo} categories={apiCategories} />} /><Route path="/produit/:id" element={<Detail products={products} user={user} demo={isDemo} categories={apiCategories} />} />
@@ -60,8 +68,8 @@ export default function App() {
       <Route path="/annonces/nouvelle" element={user ? <ProductForm user={user} categories={apiCategories} demo={isDemo} onSave={saveProduct} /> : <Navigate to="/connexion" replace />} />
       <Route path="/annonces/:id/modifier" element={user ? <EditRoute products={products} user={user} categories={apiCategories} demo={isDemo} onSave={saveProduct} /> : <Navigate to="/connexion" replace />} />
       <Route path="/profil" element={user ? <Profile user={user} products={products} onRename={async (name) => { const updated = isDemo ? { ...user, name, displayName: name } : await api.updateMe(name); setUser(updated); }} onLogout={async () => { if (!isDemo) { try { await api.logout(); } catch (error) { flash(error instanceof Error ? error.message : 'Déconnexion impossible.'); return; } } setUser(null); setProducts((current) => current.filter((product) => product.ownerId !== user.id)); flash(isDemo ? 'Session de démonstration terminée.' : 'Session terminée.'); }} onRemove={async (id) => { try { await removeProduct(id); flash('Annonce supprimée.'); } catch (error) { flash(error instanceof Error ? error.message : 'Suppression impossible.'); } }} /> : <Navigate to="/connexion" replace />} />
-      <Route path="/messages" element={user ? <Messages demo={isDemo} user={user} /> : <Navigate to="/connexion" replace />} /><Route path="/assistant" element={<Assistant products={products} demo={isDemo} categories={apiCategories} user={user} />} /><Route path="*" element={<NotFound />} />
-    </Routes></main><footer><Link className="brand footer-brand" to="/">marché<span className="accent">.</span></Link><span>Donner une nouvelle histoire aux objets.</span><span>© 2026 Marché</span></footer></>;
+      <Route path="/messages" element={user ? <Messages demo={isDemo} user={user} /> : <Navigate to="/connexion" replace />} /><Route path="/assistant" element={<Assistant key={user?.id ?? 'public'} products={products} demo={isDemo} categories={apiCategories} user={user} />} /><Route path="*" element={<NotFound />} />
+    </Routes></main><AssistantWidget key={user?.id ?? 'public'} products={products} demo={isDemo} categories={apiCategories} user={user} /><footer><Link className="brand footer-brand" to="/">marché<span className="accent">.</span></Link><span>Donner une nouvelle histoire aux objets.</span><span>© 2026 Marché</span></footer></>;
 }
 
 function Home({ products }: { products: Product[] }) {
@@ -76,8 +84,8 @@ function ProductGrid({ products }: { products: Product[] }) { return products.le
 export function Catalog({ products, demo, categories }: { products: Product[]; demo: boolean; categories: ApiCategory[] }) {
   const [params, setParams] = useSearchParams(); const query = (params.get('q') || '').slice(0, 80); const availableCategories = demo ? categoryList.map((label) => ({ label })) : categories; const category = availableCategories.some((item) => item.label === params.get('categorie')) ? params.get('categorie')! : 'Toutes'; const [search, setSearch] = useState(query); const [sort, setSort] = useState('recent'); const [minInput, setMinInput] = useState(params.get('minPrice') || ''); const [maxInput, setMaxInput] = useState(params.get('maxPrice') || ''); const [remoteProducts, setRemoteProducts] = useState<Product[]>([]); const [nextCursor, setNextCursor] = useState<string | null>(null); const [loading, setLoading] = useState(false); const [loadError, setLoadError] = useState('');
   useEffect(() => { setSearch(query); }, [query]);
-  useEffect(() => { const timer = window.setTimeout(() => { const next = new URLSearchParams(params); search.trim() ? next.set('q', search.trim().slice(0, 80)) : next.delete('q'); setParams(next, { replace: true }); }, 250); return () => window.clearTimeout(timer); }, [search]);
-  useEffect(() => { const timer = window.setTimeout(() => { const next = new URLSearchParams(params); const min = canonicalFilterPrice(minInput); const max = canonicalFilterPrice(maxInput); min ? next.set('minPrice', min) : next.delete('minPrice'); max ? next.set('maxPrice', max) : next.delete('maxPrice'); if (min && max && Number(min) > Number(max)) next.delete('maxPrice'); setParams(next, { replace: true }); }, 300); return () => window.clearTimeout(timer); }, [minInput, maxInput]);
+  useEffect(() => { const timer = window.setTimeout(() => { setParams((current) => { const next = new URLSearchParams(current); search.trim() ? next.set('q', search.trim().slice(0, 80)) : next.delete('q'); return next; }, { replace: true }); }, 250); return () => window.clearTimeout(timer); }, [search, setParams]);
+  useEffect(() => { const timer = window.setTimeout(() => { setParams((current) => { const next = new URLSearchParams(current); const min = canonicalFilterPrice(minInput); const max = canonicalFilterPrice(maxInput); min ? next.set('minPrice', min) : next.delete('minPrice'); max ? next.set('maxPrice', max) : next.delete('maxPrice'); if (min && max && Number(min) > Number(max)) next.delete('maxPrice'); return next; }, { replace: true }); }, 300); return () => window.clearTimeout(timer); }, [minInput, maxInput, setParams]);
   const minPrice = params.get('minPrice') || undefined; const maxPrice = params.get('maxPrice') || undefined;
   useEffect(() => { setMinInput(params.get('minPrice') || ''); setMaxInput(params.get('maxPrice') || ''); }, [params.get('minPrice'), params.get('maxPrice')]);
   useEffect(() => { if (demo) return; const controller = new AbortController(); const timer = window.setTimeout(() => { setLoading(true); setLoadError(''); const categoryId = categories.find((item) => item.label === category)?.id; void api.products({ q: query || undefined, categoryId, minPrice, maxPrice, sort: sort === 'price-up' ? 'price_asc' : sort === 'price-down' ? 'price_desc' : 'newest', limit: 20 }, controller.signal).then((page) => { setRemoteProducts(page.items.map((item) => toProduct(item, categories))); setNextCursor(page.nextCursor); }).catch((error) => { if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : 'Le catalogue est indisponible.'); }).finally(() => { if (!controller.signal.aborted) setLoading(false); }); }, 200); return () => { controller.abort(); window.clearTimeout(timer); }; }, [demo, categories, category, query, sort, minPrice, maxPrice]);
@@ -127,43 +135,161 @@ function Profile({ user, products, onRename, onLogout, onRemove }: { user: User;
 }
 function importName(value: string): string | null { const clean = value.trim(); return [...clean].length >= 1 && [...clean].length <= 50 && !/\p{Cc}/u.test(clean) ? clean : null; }
 
-function Messages({ demo, user }: { demo: boolean; user: User }) { return demo ? <DemoMessages /> : <LiveMessages user={user} />; }
+function Messages({ demo, user }: { demo: boolean; user: User }) { return demo ? <DemoMessages key={user.id} /> : <LiveMessages key={user.id} user={user} />; }
 function DemoMessages() { const [message, setMessage] = useState(''); const [items, setItems] = useState([{ body: 'Bonjour ! Je suis intéressée par votre annonce. Est-elle toujours disponible ?', time: '10:42', mine: false }, { body: 'Bonjour, oui elle est toujours disponible !', time: '10:48', mine: true }]); const send = (event: React.FormEvent) => { event.preventDefault(); const clean = message.trim().slice(0, 2000); if (!clean) return; setItems((current) => [...current, { body: clean, time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), mine: true }]); setMessage(''); };
   return <section className="page-wrap"><span className="eyebrow">RESTER EN CONTACT</span><h1>Vos <em>conversations.</em></h1><p className="subtle">Aperçu de démonstration — Socket.IO et l’historique serveur ne sont pas connectés.</p><div className="chat-shell"><aside className="conversation-list"><strong>Messages récents</strong><button type="button" className="conversation-choice"><span className="seller-initial">Y</span><span>Yasmine<small>Appareil photo argentique</small></span></button></aside><section className="chat-thread" aria-label="Conversation avec Yasmine"><header className="thread-head"><span className="seller-initial">Y</span><strong>Yasmine<small>Appareil photo argentique</small></strong><span className="simulation-tag">Simulation</span></header><div className="chat-messages" aria-live="polite">{items.map((item, index) => <div key={`${item.time}-${index}`} className={item.mine ? 'message mine' : 'message'}><p>{item.body}</p><time>{item.time}</time></div>)}</div><form className="chat-form" onSubmit={send}><label className="sr-only" htmlFor="message-input">Votre message</label><input id="message-input" maxLength={2000} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Écrire un message…"/><button type="submit" className="button" aria-label="Envoyer">↑</button></form></section></div></section>;
 }
 
 export function LiveMessages({ user }: { user: User }) {
-  const [params, setParams] = useSearchParams(); const requestedId = params.get('conversation'); const [conversations, setConversations] = useState<import('../domain').Conversation[]>([]); const [conversationCursor, setConversationCursor] = useState<string | null>(null); const [messages, setMessages] = useState<import('../domain').Message[]>([]); const [historyCursor, setHistoryCursor] = useState<string | null>(null); const [draft, setDraft] = useState(''); const [status, setStatus] = useState('Chargement des conversations…'); const [error, setError] = useState(''); const [connected, setConnected] = useState(false); const [reconnect, setReconnect] = useState(0); const socketRef = useRef<ReturnType<typeof createRealtimeSocket> | null>(null); const pendingSend = useRef<{ conversationId: string; body: string; clientMessageId: string } | null>(null);
-  const selected = conversations.find((item) => item.id === requestedId) || conversations[0];
-  useEffect(() => { const controller = new AbortController(); void api.conversations(undefined, controller.signal).then((page) => { setConversations(page.items); setConversationCursor(page.nextCursor); setStatus(page.items.length ? '' : 'Aucune conversation pour le moment. Ouvrez une annonce pour contacter son vendeur.'); if (!requestedId && page.items[0]) setParams({ conversation: page.items[0].id }, { replace: true }); }).catch((cause) => { if (!controller.signal.aborted) { setError(cause instanceof Error ? cause.message : 'Impossible de charger les conversations.'); setStatus(''); } }); return () => controller.abort(); }, []);
+  const [params, setParams] = useSearchParams();
+  const requestedId = params.get('conversation');
+  const [conversations, setConversations] = useState<import('../domain').Conversation[]>([]);
+  const [conversationCursor, setConversationCursor] = useState<string | null>(null);
+  const [messages, setMessages] = useState<import('../domain').Message[]>([]);
+  const [historyCursor, setHistoryCursor] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [status, setStatus] = useState('Chargement des conversations…');
+  const [error, setError] = useState('');
+  const [connected, setConnected] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [reconnect, setReconnect] = useState(0);
+  const socketRef = useRef<ReturnType<typeof createRealtimeSocket> | null>(null);
+  const messagesRef = useRef<import('../domain').Message[]>([]);
+  const scope = useRef<AbortController | null>(null);
+  const sendFlight = useRef(false), historyFlight = useRef(false), listFlight = useRef(false);
+  const pendingSend = useRef<{ conversationId: string; body: string; clientMessageId: string } | null>(null);
+  const selected = conversations.find(item => item.id === requestedId) || conversations[0];
   useEffect(() => {
-    if (!selected) { setMessages([]); return; }
-    const conversationId = selected.id; const controller = new AbortController(); let socket: ReturnType<typeof createRealtimeSocket> | null = null; setMessages([]); setHistoryCursor(null); setError(''); setStatus('Connexion à la conversation…');
-    const addMessage = (message: import('../domain').Message) => setMessages((current) => current.some((item) => item.id === message.id || item.clientMessageId === message.clientMessageId) ? current : [...current, message].sort((a, b) => a.seq - b.seq));
-    const mergeHistory = (page: import('../domain').MessagePage) => { setMessages((current) => { const merged = new Map(current.map((item) => [item.id, item])); for (const item of page.items) merged.set(item.id, item); return [...merged.values()].sort((a, b) => a.seq - b.seq); }); setHistoryCursor(page.nextCursor); };
-    void api.messages(conversationId, 0, controller.signal).then((page) => { if (!controller.signal.aborted) { mergeHistory(page); setStatus(''); } }).catch((cause) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Impossible de charger l’historique.'); });
+    const controller = new AbortController();
+    setError('');
+    void api.conversations(undefined, controller.signal).then(page => {
+      if (controller.signal.aborted) return;
+      setConversations(page.items); setConversationCursor(page.nextCursor);
+      setStatus(page.items.length ? '' : 'Aucune conversation pour le moment. Ouvrez une annonce pour contacter son vendeur.');
+      if (!requestedId && page.items[0]) setParams({ conversation: page.items[0].id }, { replace: true });
+    }).catch(cause => { if (!controller.signal.aborted) { setError(actionError(cause, 'Liste indisponible.')); setStatus(''); } });
+    return () => controller.abort();
+  }, [user.id, reconnect]);
+  const merge = (incoming: import('../domain').Message[], id: string) => {
+    messagesRef.current = mergeMessages(messagesRef.current, incoming, id);
+    setMessages(messagesRef.current);
+  };
+  useEffect(() => {
+    if (!selected) { messagesRef.current = []; setMessages([]); return; }
+    const conversationId = selected.id, controller = new AbortController();
+    scope.current = controller;
+    let socket: ReturnType<typeof createRealtimeSocket> | null = null;
+    messagesRef.current = []; setMessages([]); setHistoryCursor(null); setError('');
+    setDraft(''); pendingSend.current = null; sendFlight.current = false; historyFlight.current = false; setSending(false);
+    setStatus('Connexion à la conversation…'); setConnected(false);
+    const mergePage = (page: import('../domain').MessagePage) => {
+      if (controller.signal.aborted) return;
+      merge(page.items, conversationId); setHistoryCursor(page.nextCursor);
+    };
+    const initial = api.messages(conversationId, 0, controller.signal).then(mergePage)
+      .catch(cause => { if (!controller.signal.aborted) { setError(actionError(cause, 'Historique indisponible.')); setStatus(''); } });
     void api.me(controller.signal).then(() => {
       if (controller.signal.aborted) return;
       socket = createRealtimeSocket(); socketRef.current = socket;
-      socket.on('message:created', (payload: unknown) => { const parsed = realtime.parseMessage(payload); if (parsed.success && parsed.data.conversationId === conversationId) addMessage(parsed.data); });
-      socket.on('connect_error', () => { setConnected(false); setStatus('Temps réel indisponible ; l’historique REST reste consultable.'); });
-      socket.on('disconnect', () => setConnected(false));
-      socket.on('connect', () => { setConnected(true); setStatus('Synchronisation de l’historique…'); void realtime.join(socket!, conversationId).then(() => api.messages(conversationId, 0, controller.signal)).then((page) => { if (!controller.signal.aborted) { mergeHistory(page); setStatus(''); } }).catch((cause) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'La synchronisation a échoué.'); }); });
+      socket.on('message:created', (payload: unknown) => {
+        if (controller.signal.aborted) return;
+        const parsed = realtime.parseMessage(payload);
+        if (parsed.success && parsed.data.conversationId === conversationId) {
+          try { merge([parsed.data], conversationId); } catch { setError('Historique incohérent. Reprenez la connexion.'); setConnected(false); }
+        }
+      });
+      socket.on('connect_error', () => { if (!controller.signal.aborted) { setConnected(false); setStatus('Temps réel indisponible ; réessayez la connexion.'); } });
+      socket.on('disconnect', (reason: string) => {
+        if (!controller.signal.aborted) {
+          setConnected(false); setStatus('Hors ligne. Reprenez la connexion.');
+          // The shared server forcibly disconnects expired/revoked sessions.
+          if (reason === 'io server disconnect') clearSession();
+        }
+      });
+      socket.on('connect', () => {
+        setStatus('Synchronisation de l’historique…');
+        void realtime.join(socket!, conversationId).then(async ({ lastMessageSeq }) => {
+          await initial;
+          if (controller.signal.aborted) return;
+          await resumeHistory({ current: () => messagesRef.current, target: lastMessageSeq, signal: controller.signal,
+            load: (afterSeq, cursor) => api.messages(conversationId, afterSeq, controller.signal, cursor), merge: mergePage });
+          if (!controller.signal.aborted && socket?.connected) { setConnected(true); setStatus(''); }
+        }).catch(cause => { if (!controller.signal.aborted) { setConnected(false); setError(actionError(cause, 'Synchronisation impossible.')); setStatus(''); } });
+      });
       socket.connect();
-    }).catch((cause) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Socket.IO indisponible.'); });
-    return () => { controller.abort(); if (socket) { if (socket.connected) void realtime.leave(socket, conversationId).catch(() => undefined); socket.removeAllListeners(); socket.disconnect(); } socketRef.current = null; setConnected(false); };
-  }, [selected?.id, reconnect]);
-  const loadMoreHistory = async () => { if (!selected || !historyCursor) return; try { const page = await api.messages(selected.id, undefined, undefined, historyCursor); setMessages((current) => { const merged = new Map(current.map((item) => [item.id, item])); for (const item of page.items) merged.set(item.id, item); return [...merged.values()].sort((a, b) => a.seq - b.seq); }); setHistoryCursor(page.nextCursor); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Impossible de poursuivre l’historique.'); } };
-  const loadMoreConversations = async () => { if (!conversationCursor) return; try { const page = await api.conversations(conversationCursor); setConversations((current) => [...current, ...page.items.filter((item) => !current.some((existing) => existing.id === item.id))]); setConversationCursor(page.nextCursor); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Impossible de poursuivre la liste.'); } };
-  const send = async (event: React.FormEvent) => { event.preventDefault(); const body = draft.trim(); if (!selected || !body || body.length > 2000) return; const pending = pendingSend.current; const clientMessageId = pending?.conversationId === selected.id && pending.body === body ? pending.clientMessageId : crypto.randomUUID(); pendingSend.current = { conversationId: selected.id, body, clientMessageId }; setError(''); try { let sent; const socket = socketRef.current; if (socket?.connected) sent = await realtime.send(socket, selected.id, body, clientMessageId); else sent = await api.sendMessage(selected.id, body, clientMessageId); setMessages((current) => current.some((item) => item.id === sent.id || item.clientMessageId === sent.clientMessageId) ? current : [...current, sent].sort((a, b) => a.seq - b.seq)); pendingSend.current = null; setDraft(''); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Le message n’a pas été confirmé. Gardez le brouillon puis réessayez.'); } };
-  return <section className="page-wrap"><span className="eyebrow">RESTER EN CONTACT</span><h1>Vos <em>conversations.</em></h1><p className="subtle">Messages enregistrés par le serveur · {connected ? 'temps réel connecté' : 'connexion temps réel en attente'}.</p>{!connected && selected && <button type="button" className="button outline-button" onClick={() => setReconnect((current) => current + 1)}>Reprendre la connexion</button>}{status && <p role="status" className="subtle">{status}</p>}{error && <p role="alert" className="form-error">{error}</p>}<div className="chat-shell"><aside className="conversation-list"><strong>Messages récents</strong>{conversations.map((item) => { const other = item.buyer.id === user.id ? item.seller : item.buyer; return <button type="button" key={item.id} className="conversation-choice" onClick={() => setParams({ conversation: item.id })}><span className="seller-initial">{other.displayName.slice(0, 1)}</span><span>{other.displayName}<small>{item.lastMessage?.body || 'Nouvelle conversation'}</small></span></button>; })}{conversationCursor && <button type="button" className="text-link" onClick={() => void loadMoreConversations()}>Afficher plus</button>}</aside>{selected ? <section className="chat-thread" aria-label={`Conversation ${selected.id}`}><header className="thread-head"><span className="seller-initial">{(selected.buyer.id === user.id ? selected.seller.displayName : selected.buyer.displayName).slice(0, 1)}</span><strong>{selected.buyer.id === user.id ? selected.seller.displayName : selected.buyer.displayName}<small>Annonce Marketplace</small></strong><span className="simulation-tag">{connected ? 'En ligne' : 'Hors ligne'}</span></header><div className="chat-messages" aria-live="polite">{historyCursor && <button type="button" className="text-link" onClick={() => void loadMoreHistory()}>Charger la suite</button>}{messages.map((item) => <div key={item.id} className={item.senderId === user.id ? 'message mine' : 'message'}><p>{item.body}</p><time>{new Date(item.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time></div>)}</div><form className="chat-form" onSubmit={(event) => void send(event)}><label className="sr-only" htmlFor="message-input">Votre message</label><input id="message-input" maxLength={2000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Écrire un message…"/><button type="submit" className="button" disabled={!draft.trim()} aria-label="Envoyer">↑</button></form></section> : <div className="chat-thread"><Empty title="Pas encore de conversation" text="Les échanges avec les vendeurs apparaîtront ici."/></div>}</div></section>;
+    }).catch(cause => { if (!controller.signal.aborted) { setError(actionError(cause, 'Session indisponible.')); setStatus(''); } });
+    return () => {
+      controller.abort();
+      if (socket) { if (socket.connected) void realtime.leave(socket, conversationId).catch(() => undefined); socket.removeAllListeners(); socket.disconnect(); }
+      socketRef.current = null;
+    };
+  }, [selected?.id, user.id, reconnect]);
+  const loadMoreHistory = async () => {
+    const controller = scope.current;
+    if (!selected || !historyCursor || !controller || historyFlight.current) return;
+    historyFlight.current = true;
+    try {
+      const page = await api.messages(selected.id, undefined, controller.signal, historyCursor);
+      if (!controller.signal.aborted) { merge(page.items, selected.id); setHistoryCursor(page.nextCursor); }
+    } catch (cause) { if (!controller.signal.aborted) setError(actionError(cause, 'Historique indisponible.')); }
+    finally { if (scope.current === controller) historyFlight.current = false; }
+  };
+  const loadMoreConversations = async () => {
+    const controller = scope.current;
+    if (!conversationCursor || !controller || listFlight.current) return;
+    listFlight.current = true;
+    try {
+      const page = await api.conversations(conversationCursor, controller.signal);
+      if (!controller.signal.aborted) { setConversations(current => [...current, ...page.items.filter(item => !current.some(existing => existing.id === item.id))]); setConversationCursor(page.nextCursor); }
+    } catch (cause) { if (!controller.signal.aborted) setError(actionError(cause, 'Liste indisponible.')); }
+    finally { listFlight.current = false; }
+  };
+  const send = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const body = draft.replace(/\r\n?/g, '\n').trim(), controller = scope.current;
+    if (!selected || !body || [...body].length > 2000 || !controller || sendFlight.current) return;
+    sendFlight.current = true; setSending(true);
+    const pending = pendingSend.current;
+    const clientMessageId = pending?.conversationId === selected.id && pending.body === body ? pending.clientMessageId : crypto.randomUUID();
+    pendingSend.current = { conversationId: selected.id, body, clientMessageId }; setError('');
+    try {
+      const socket = socketRef.current;
+      const sent = socket?.connected && connected
+        ? await realtime.send(socket, selected.id, body, clientMessageId, user.id)
+        : await api.sendMessage(selected.id, body, clientMessageId, controller.signal);
+      if (controller.signal.aborted) return;
+      if (sent.conversationId !== selected.id || sent.clientMessageId !== clientMessageId || sent.senderId !== user.id || sent.body !== body) throw new Error('Accusé incohérent. Brouillon conservé.');
+      merge([sent], selected.id); pendingSend.current = null; setDraft('');
+    } catch (cause) { if (!controller.signal.aborted) setError(actionError(cause, 'Message non confirmé. Réessayez avec le même brouillon.')); }
+    finally { if (!controller.signal.aborted) { sendFlight.current = false; setSending(false); } }
+  };
+  return <section className="page-wrap"><span className="eyebrow">RESTER EN CONTACT</span><h1>Vos <em>conversations.</em></h1><p className="subtle">Messages enregistrés par le serveur · {connected ? 'temps réel connecté' : 'connexion temps réel en attente'}.</p>{((!connected && selected) || error) && <button type="button" className="button outline-button" onClick={() => setReconnect((current) => current + 1)}>Reprendre la connexion</button>}{status && <p role="status" className="subtle">{status}</p>}{error && <p role="alert" className="form-error">{error}</p>}<div className="chat-shell"><aside className="conversation-list"><strong>Messages récents</strong>{conversations.map((item) => { const other = item.buyer.id === user.id ? item.seller : item.buyer; return <button type="button" key={item.id} className="conversation-choice" onClick={() => setParams({ conversation: item.id })}><span className="seller-initial">{other.displayName.slice(0, 1)}</span><span>{other.displayName}<small>{item.lastMessage?.body || 'Nouvelle conversation'}</small></span></button>; })}{conversationCursor && <button type="button" className="text-link" onClick={() => void loadMoreConversations()}>Afficher plus</button>}</aside>{selected ? <section className="chat-thread" aria-label={`Conversation ${selected.id}`}><header className="thread-head"><span className="seller-initial">{(selected.buyer.id === user.id ? selected.seller.displayName : selected.buyer.displayName).slice(0, 1)}</span><strong>{selected.buyer.id === user.id ? selected.seller.displayName : selected.buyer.displayName}<small>Annonce Marketplace</small></strong><span className="simulation-tag">{connected ? 'En ligne' : 'Hors ligne'}</span></header><div className="chat-messages" aria-live="polite">{historyCursor && <button type="button" className="text-link" onClick={() => void loadMoreHistory()}>Charger la suite</button>}{messages.map((item) => <div key={item.id} className={item.senderId === user.id ? 'message mine' : 'message'}><p>{item.body}</p><time>{new Date(item.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time></div>)}</div><form className="chat-form" onSubmit={(event) => void send(event)}><label className="sr-only" htmlFor="message-input">Votre message</label><input id="message-input" maxLength={2000} disabled={sending} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Écrire un message…"/><button type="submit" className="button" disabled={sending || !draft.trim()} aria-label="Envoyer">↑</button></form></section> : <div className="chat-thread"><Empty title="Pas encore de conversation" text="Les échanges avec les vendeurs apparaîtront ici."/></div>}</div></section>;
 }
 
-function Assistant({ products, demo, categories, user }: { products: Product[]; demo: boolean; categories: ApiCategory[]; user: User | null }) { const [input, setInput] = useState(''); const [busy, setBusy] = useState(false); const [items, setItems] = useState<{ role: 'assistant' | 'user'; text: string; refs?: Product[] }[]>([{ role: 'assistant', text: 'Bonjour ! Je peux vous aider à trouver une belle pièce parmi les annonces disponibles. Que recherchez-vous ?' }]); const send = async (event: React.FormEvent) => { event.preventDefault(); const query = input.trim().slice(0, 2000); if (!query || busy) return; setItems((current) => [...current, { role: 'user', text: query }]); setInput(''); setBusy(true); try {
-    if (!demo) { if (!user) throw new Error('Connectez-vous pour utiliser l’assistant.'); const result = await api.assistant(query, undefined, items.slice(-10).map((item) => ({ role: item.role, content: item.text }))); setItems((current) => [...current, { role: 'assistant', text: result.reply, refs: result.products.map((product) => toProduct(product, categories)) }]); }
-    else { await new Promise((resolve) => window.setTimeout(resolve, 350)); const words = query.toLocaleLowerCase('fr').split(/\s+/).filter((word) => word.length > 3); const refs = products.filter((product) => product.active && words.some((word) => `${product.title} ${product.description} ${product.category}`.toLocaleLowerCase('fr').includes(word))).slice(0, 3); setItems((current) => [...current, { role: 'assistant', text: refs.length ? 'Voici quelques annonces qui pourraient vous plaire :' : 'Je n’ai pas trouvé de correspondance exacte. Essayez maison, livres, sport ou électronique.', refs }]); }
-  } catch (cause) { setItems((current) => [...current, { role: 'assistant', text: cause instanceof Error ? cause.message : 'L’assistant est momentanément indisponible.' }]); } finally { setBusy(false); } };
-  return <section className="assistant-layout"><div className="assistant-intro"><span className="eyebrow">VOTRE COMPAGNON DE TROUVAILLES</span><h1>Une idée en tête ?<br/><em>Parlons-en.</em></h1><p>Décrivez ce que vous cherchez, je vous aide à explorer.</p><small>{demo ? 'ASSISTANT DE DÉMONSTRATION · RECHERCHE LOCALE' : 'ASSISTANT IA · SERVICE MARKETPLACE'}</small></div><div className="assistant-box"><div className="assistant-messages" aria-live="polite">{items.map((item, index) => <article key={index} className={`assistant-message ${item.role}`}><span className="assistant-icon" aria-hidden="true">{item.role === 'assistant' ? '✳' : 'VOUS'}</span><div><p>{item.text}</p>{item.refs?.length ? <div className="assistant-refs">{item.refs.map((product) => <Link key={product.id} to={`/produit/${product.id}`}>{product.title}<strong>{money(product.price)} ↗</strong></Link>)}</div> : null}</div></article>)}{busy && <p className="typing" role="status">Je cherche…</p>}</div><form className="assistant-form" onSubmit={send}><label className="sr-only" htmlFor="assistant-input">Que recherchez-vous ?</label><input id="assistant-input" maxLength={2000} value={input} onChange={(event) => setInput(event.target.value)} placeholder="Ex. une chaise en bois pour mon salon…"/><button type="submit" className="button" disabled={busy || !input.trim()} aria-label="Envoyer">↗</button></form><small>Ne partagez pas d'informations personnelles. Les réponses et annonces sont affichées comme du texte sûr.</small></div></section>;
+function Assistant({ products, demo, categories, user }: { products: Product[]; demo: boolean; categories: ApiCategory[]; user: User | null }) { const request = useRef<AbortController | null>(null); useEffect(() => () => request.current?.abort(), []); const [input, setInput] = useState(''); const [busy, setBusy] = useState(false); const [items, setItems] = useState<{ role: 'assistant' | 'user'; text: string; refs?: Product[]; simulated?: boolean }[]>([{ role: 'assistant', text: 'Bonjour ! Je peux vous aider à trouver une belle pièce parmi les annonces disponibles. Que recherchez-vous ?' }]); const send = async (event: React.FormEvent) => { event.preventDefault(); const query = input.trim().slice(0, 2000); if (!query || request.current) return; const controller = new AbortController(); request.current = controller; setItems((current) => [...current, { role: 'user', text: query }]); setInput(''); setBusy(true); try {
+    if (!demo) { if (!user) throw new Error('Connectez-vous pour utiliser l’assistant.'); const result = await api.assistant(query, controller.signal, items.slice(-10).map((item) => ({ role: item.role, content: item.text }))); if (controller.signal.aborted) return; setItems((current) => [...current, { role: 'assistant', text: result.reply, simulated: result.mode === 'mock', refs: result.products.map((product) => toProduct(product, categories)) }]); }
+    else { await new Promise((resolve) => window.setTimeout(resolve, 350)); if (controller.signal.aborted) return; const words = query.toLocaleLowerCase('fr').split(/\s+/).filter((word) => word.length > 3); const refs = products.filter((product) => product.active && words.some((word) => `${product.title} ${product.description} ${product.category}`.toLocaleLowerCase('fr').includes(word))).slice(0, 3); setItems((current) => [...current, { role: 'assistant', text: refs.length ? 'Voici quelques annonces qui pourraient vous plaire :' : 'Je n’ai pas trouvé de correspondance exacte. Essayez maison, livres, sport ou électronique.', refs }]); }
+  } catch (cause) { if (controller.signal.aborted) return; setItems((current) => [...current, { role: 'assistant', text: cause instanceof Error ? cause.message : 'L’assistant est momentanément indisponible.' }]); } finally { if (!controller.signal.aborted) { request.current = null; setBusy(false); } } };
+  return <section className="assistant-layout"><div className="assistant-intro"><span className="eyebrow">VOTRE COMPAGNON DE TROUVAILLES</span><h1>Une idée en tête ?<br/><em>Parlons-en.</em></h1><p>Décrivez ce que vous cherchez, je vous aide à explorer.</p><small>{demo ? 'ASSISTANT DE DÉMONSTRATION · RECHERCHE LOCALE' : 'ASSISTANT IA · SERVICE MARKETPLACE'}</small></div><div className="assistant-box"><div className="assistant-messages" aria-live="polite">{items.map((item, index) => <article key={index} className={`assistant-message ${item.role}`}><div><p>{item.text}</p>{item.simulated && <small>SIMULATION DU FOURNISSEUR IA</small>}{item.refs?.length ? <div className="assistant-refs">{item.refs.map((product) => <Link key={product.id} to={`/produit/${product.id}`}>{product.title}<strong>{money(product.price)} ↗</strong></Link>)}</div> : null}</div></article>)}{busy && <p className="typing" role="status">Je cherche…</p>}</div><form className="assistant-form" onSubmit={send}><label className="sr-only" htmlFor="assistant-input">Que recherchez-vous ?</label><input id="assistant-input" maxLength={2000} value={input} onChange={(event) => setInput(event.target.value)} placeholder="Ex. une chaise en bois pour mon salon…"/><button type="submit" className="button" disabled={busy || !input.trim()} aria-label="Envoyer">↗</button></form><small>Ne partagez pas d'informations personnelles. Les réponses et annonces sont affichées comme du texte sûr.</small></div></section>;
+}
+
+function AssistantIcon() { return <svg viewBox="0 0 24 24" focusable="false"><path d="M5 5.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4.5 3v-3H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01"/></svg>; }
+
+function AssistantWidget({ products, demo, categories, user }: { products: Product[]; demo: boolean; categories: ApiCategory[]; user: User | null }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [open]);
+  return <div className="assistant-widget">
+    {open && <section id="assistant-widget-panel" className="assistant-widget-panel" role="dialog" aria-modal="false" aria-labelledby="assistant-widget-title">
+      <header className="assistant-widget-header"><strong id="assistant-widget-title">Assistant RetroMarket</strong><button type="button" className="assistant-widget-close" onClick={() => setOpen(false)} aria-label="Fermer l’assistant"><svg viewBox="0 0 24 24" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+      <Assistant key={user?.id ?? 'public'} products={products} demo={demo} categories={categories} user={user} />
+    </section>}
+    <button type="button" className="assistant-widget-toggle" aria-label={open ? 'Fermer l’assistant' : 'Ouvrir l’assistant'} aria-expanded={open} aria-controls="assistant-widget-panel" onClick={() => setOpen((current) => !current)}><span className="assistant-widget-icon" aria-hidden="true"><AssistantIcon /></span></button>
+  </div>;
 }
 
 function Empty({ title, text }: { title: string; text: string }) { return <div className="empty-state"><span aria-hidden="true">✳</span><h2>{title}</h2><p>{text}</p></div>; }

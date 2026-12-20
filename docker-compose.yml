@@ -10,6 +10,7 @@ services:
       args:
         VITE_API_BASE_URL: ${WEB_API_BASE_URL:-http://localhost:3000/api/v1}
         VITE_DEMO_MODE: "false"
+        VITE_ALLOW_LOCAL_HTTP: "true"
     restart: unless-stopped
     ports:
       - "127.0.0.1:5173:8080"
@@ -52,16 +53,15 @@ services:
       NODE_ENV: development
       PORT: 3000
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8081}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081,http://127.0.0.1:8081}
       TRUST_PROXY: ${TRUST_PROXY:-false}
       BODY_LIMIT: ${BODY_LIMIT:-64kb}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is required}
       JWT_ISSUER: ${JWT_ISSUER:-marketplace-api}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-marketplace-clients}
-      ASSISTANT_MODE: ${ASSISTANT_MODE:-mock}
-      ASSISTANT_TIMEOUT_MS: ${ASSISTANT_TIMEOUT_MS:-8000}
       DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db-dev:5432/${POSTGRES_DB}"
       DATABASE_URL_TEST: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db-test:5432/${POSTGRES_TEST_DB}"
+      DATABASE_URL_MIGRATE: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db-dev:5432/${POSTGRES_DB}"
 
     ports:
       - "127.0.0.1:3000:3000"

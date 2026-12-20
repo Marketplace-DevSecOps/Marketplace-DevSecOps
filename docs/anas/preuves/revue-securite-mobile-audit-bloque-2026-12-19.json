@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2026-12-19T22:20:30.820Z",
+  "tool": "npm audit",
+  "exitCode": null,
+  "status": "blocked",
+  "counts": null,
+  "alerts": [],
+  "limits": [
+    "Dated npm database query, not a guarantee of absence of unknown vulnerabilities",
+    "No native dependency or binary scan"
+  ],
+  "redaction": "No registry credentials, environment, raw command output or local paths included."
+}

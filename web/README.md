@@ -10,7 +10,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-`web/.env.example` décrit les deux options publiques de configuration. Pour utiliser l'API, copier le fichier en `.env.local`, régler `VITE_DEMO_MODE=false` et `VITE_API_BASE_URL` vers l'API. HTTP est admis uniquement sur localhost en développement ; un déploiement distant doit employer HTTPS. Une variable `VITE_*` ne doit jamais contenir un secret.
+`web/.env.example` décrit les options publiques de configuration. Pour utiliser l'API, copier le fichier en `.env.local`, régler `VITE_DEMO_MODE=false` et `VITE_API_BASE_URL` vers l'API. Ouvrir `http://localhost:5173` avec l'API locale `http://localhost:3000/api/v1` : ne pas mélanger `localhost` et `127.0.0.1`, car les cookies sont liés au nom d'hôte et à SameSite. Configurer exactement l'origine du Web dans CORS. HTTP n'est admis que sur le loopback, en développement ou avec l'option explicite `VITE_ALLOW_LOCAL_HTTP=true` du Compose local. Cette option est désactivée par défaut pour l'image compilée ; une livraison distante utilise HTTPS. Une variable `VITE_*` ne doit jamais contenir un secret.
 
 ## Parcours
 
@@ -25,7 +25,11 @@ npm.cmd run dev
 
 `src/services/api.ts` valide les DTO avec Zod, impose un délai de 10 secondes, relaie l'annulation, construit les chemins sous la base API autorisée, normalise les erreurs et regroupe les renouvellements concurrents après 401. Aucun jeton n'est placé dans `localStorage`, `sessionStorage` ou une URL. L'API doit toujours vérifier identité, propriétaire, participant et permissions ; les gardes React ne sont qu'une aide d'interface.
 
-`src/services/realtime.ts` ouvre une socket sur l'origine API, au chemin `/socket.io`, avec le token seulement dans `auth.accessToken`. La reconnexion est explicite et les écritures ne sont pas rejouées automatiquement. Le serveur doit revérifier la session, l'origine et la participation pour chaque opération et livraison.
+`src/services/realtime.ts` ouvre une socket sur l'origine API, au chemin `/socket.io`, avec le jeton seulement dans `auth.accessToken`. Les accusés sont validés contre la conversation, l'expéditeur, `clientMessageId` et le texte normalisé ; les erreurs conservent code, corrélation et délai 429. Après une nouvelle autorisation de room, `messageHistory.ts` reprend à la dernière séquence contiguë puis suit uniquement les curseurs opaques. Un trou empêche l'affichage d'une synchronisation réussie. La reconnexion est explicite ; un envoi non confirmé conserve son identifiant pour une reprise manuelle. Le serveur revérifie session et participation à chaque opération et livraison.
+
+Les réponses privées tardives sont refusées après changement de session. Les vues de conversation et d'assistant sont isolées par compte. Le service IA partage la limite serveur de 8 000 points de code pour la question et son historique ; les tours récents complets sont conservés dans cette limite. `mode: mock` du fournisseur reste visible même quand l'API est réelle.
+
+La commande racine `node backend/scripts/validate-mobile-local.mjs --team` teste les modules Web réels contre le backend et PostgreSQL temporaires. Son adaptateur de cookies sous Node ne valide ni un navigateur ni les attributs natifs des cookies. Voir `docs/integration-equipe.md` pour les preuves et limites.
 
 ## Vérification
 

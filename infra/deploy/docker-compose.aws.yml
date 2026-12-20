@@ -139,7 +139,8 @@ services:
   migrate:
     profiles: [migrate]
     image: ${MIGRATE_IMAGE:-scratch}
-    command: ["npx", "prisma", "migrate", "deploy"]
+    # The image entrypoint is the Prisma CLI run by node (no npm/npx in the image).
+    command: ["migrate", "deploy"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     environment:

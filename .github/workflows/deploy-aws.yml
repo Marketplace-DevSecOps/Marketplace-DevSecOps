@@ -61,7 +61,11 @@ jobs:
       - name: Build backend images (runtime and migrate targets)
         run: |
           docker build -f backend/dockerfile --target runtime -t "marketplace-backend:${GITHUB_SHA}" backend
-          docker build -f backend/dockerfile --target ci -t "marketplace-backend:migrate-${GITHUB_SHA}" backend
+          docker build -f backend/dockerfile --target ci -t "marketplace-backend:ci-${GITHUB_SHA}" backend
+          # Migration image without the base image's bundled npm (vulnerable nested tar).
+          docker build -f infra/deploy/migrate.Dockerfile \
+            --build-arg "BASE_IMAGE=marketplace-backend:ci-${GITHUB_SHA}" \
+            -t "marketplace-backend:migrate-${GITHUB_SHA}" infra/deploy
 
       - name: Build web image
         env:

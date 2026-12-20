@@ -22,6 +22,12 @@ variable "github_repository" {
   default     = "Marketplace-DevSecOps/Marketplace-DevSecOps"
 }
 
+variable "github_repository_immutable" {
+  description = "Immutable OIDC subject prefix (without 'repo:') from `gh api repos/<repo>/actions/oidc/customization/sub` (sub_claim_prefix). The repository emits this form in its OIDC tokens."
+  type        = string
+  default     = "Marketplace-DevSecOps@360858542/Marketplace-DevSecOps@1447000089"
+}
+
 variable "alert_email" {
   description = "Email receiving SNS security alarms and budget alerts. The SNS subscription must be confirmed manually."
   type        = string

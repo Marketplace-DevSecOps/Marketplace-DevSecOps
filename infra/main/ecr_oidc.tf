@@ -124,10 +124,16 @@ data "aws_iam_policy_document" "deploy_assume" {
       values   = ["sts.amazonaws.com"]
     }
     # Exact match (StringEquals, no wildcard): only the staging branch of this repository.
+    # The repository uses GitHub's immutable OIDC subject, which embeds the owner
+    # and repository numeric IDs (repo:<owner>@<id>/<repo>@<id>:...). Both forms are
+    # accepted so a rename cannot hijack the trust; neither matches another branch.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:ref:refs/heads/staging"]
+      values = [
+        "repo:${var.github_repository}:ref:refs/heads/staging",
+        "repo:${var.github_repository_immutable}:ref:refs/heads/staging",
+      ]
     }
   }
 }

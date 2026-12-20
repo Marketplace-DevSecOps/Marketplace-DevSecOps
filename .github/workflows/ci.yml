@@ -240,7 +240,7 @@ jobs:
           --test .github/scripts/wait-for-ci.test.mjs .github/scripts/normalize-coverage.test.mjs
       - name: Test the DAST gate and measure Python coverage
         run: |
-          python -m pip install coverage==7.11.0
+          python -m pip install --only-binary=:all: coverage==7.11.0
           python -m coverage run --include='*/.github/zap/check-alerts.py' -m unittest discover -s .github/zap -p 'test_*.py'
           python -m coverage xml -o coverage/ops/python.xml
       - name: Install the PowerShell test framework

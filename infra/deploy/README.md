@@ -19,7 +19,7 @@ Le document SSM `marketplace-staging-deploy` (`infra/main/ecr_oidc.tf`) embarque
 Tags dans le dépôt ECR `marketplace-backend` (IMMUABLES) pour un SHA `<sha>` :
 
 - `<sha>` : image backend, cible `runtime` de `backend/dockerfile` (obligatoire).
-- `migrate-<sha>` : cible `ci` du même dockerfile (contient npm, Prisma, les migrations et `prisma/sql/app-role.sql`). Obligatoire hors rollback.
+- `migrate-<sha>` : `infra/deploy/migrate.Dockerfile` construit sur la cible `ci` du même dockerfile (Prisma, les migrations et `prisma/sql/app-role.sql`), sans le npm fourni par l'image Node (son `tar` imbriqué portait 22 CVE HIGH). Point d'entrée : la CLI Prisma lancée par `node`. Obligatoire hors rollback.
 - `web-<sha>` : image `web/Dockerfile`, construite avec `VITE_API_BASE_URL=<URL CloudFront>/api/v1` (optionnel : sinon le proxy sert une page texte).
 
 `ImageTag` peut aussi valoir `status` (affiche `current=` et `previous=`, pour enregistrer le tag précédent avant le déploiement) ou `rollback` (redéploie le tag précédent sans migration). Un échec de déploiement ou de santé déclenche un retour automatique vers le tag courant, puis le script se termine en erreur pour que la CI voie l'échec.

@@ -47,3 +47,11 @@ Index de tous les documents de `docs/backend/`. Spécification de référence : 
 
 - Contrat HTTP : `backend/src/contracts/openapi.yaml`.
 - Plan de travail : [ELKHANFAF_phases.md](../plan/ELKHANFAF_phases.md).
+
+## Déploiement AWS (staging)
+
+- [Plan de la couche AWS](../aws/PLAN.md) et [architecture](../aws/architecture.md).
+- [Runbook d'exploitation](../aws/RUNBOOK.md) : installation, déploiement, capture des preuves.
+- [Script de démonstration](../aws/DEMO-SCRIPT.md) : soutenance du 2026-12-24.
+- [Coûts et démantèlement](../aws/cost-and-teardown.md) : estimation et procédure de teardown (infra/scripts/teardown.ps1).
+- [Matrice des contrôles](../aws/security-controls-matrix.md), [modèle de menaces cloud](../aws/threat-model-cloud.md), [runbook d'incident](../aws/incident-response-runbook.md).

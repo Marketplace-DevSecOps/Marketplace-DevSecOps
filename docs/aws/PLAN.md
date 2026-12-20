@@ -1,26 +1,26 @@
 # Plan de la couche AWS
 
-**Statut : I5 terminé (audit, supervision, conformité). Rien n'a été appliqué sur AWS. Soutenance : jeudi 2026-12-24.**
+**Statut : I5 terminï¿½ (audit, supervision, conformitï¿½). Rien n'a ï¿½tï¿½ appliquï¿½ sur AWS. Soutenance : jeudi 2026-12-24.**
 
-Ce plan suit les tâches de la couche AWS (code et documentation uniquement). Chaque tâche fait l'objet d'un commit dédié, coché dans ce même commit.
+Ce plan suit les tï¿½ches de la couche AWS (code et documentation uniquement). Chaque tï¿½che fait l'objet d'un commit dï¿½diï¿½, cochï¿½ dans ce mï¿½me commit.
 
-- [x] **I0** Script de préflight en lecture seule (`infra/scripts/preflight.ps1`) et ce plan
-- [x] **I1** Squelette `infra/`, `.gitignore` Terraform, README, pile `infra/bootstrap` (bucket d'état)
-- [x] **I2** Réseau, EC2, groupe de sécurité, SSM, rôle d'instance, KMS, paramètres SSM, script de bootstrap
-- [x] **I3** CloudFront, WAF (us-east-1), en-têtes de sécurité, journalisation
-- [x] **I4** ECR, fournisseur OIDC GitHub, rôle de déploiement
-- [x] **I5** Audit, supervision, conformité (CloudTrail, filtres CIS, SNS, Config, Budgets, politique de mots de passe, bucket de preuves, patch baseline, dashboard, flow logs)
-- [ ] **I6** Compose de déploiement, scripts de déploiement, vérification du contrat d'environnement du backend
-- [ ] **B1** Relaxation des quotas du backend par variables d'environnement (uniquement si nécessaire)
+- [x] **I0** Script de prï¿½flight en lecture seule (`infra/scripts/preflight.ps1`) et ce plan
+- [x] **I1** Squelette `infra/`, `.gitignore` Terraform, README, pile `infra/bootstrap` (bucket d'ï¿½tat)
+- [x] **I2** Rï¿½seau, EC2, groupe de sï¿½curitï¿½, SSM, rï¿½le d'instance, KMS, paramï¿½tres SSM, script de bootstrap
+- [x] **I3** CloudFront, WAF (us-east-1), en-tï¿½tes de sï¿½curitï¿½, journalisation
+- [x] **I4** ECR, fournisseur OIDC GitHub, rï¿½le de dï¿½ploiement
+- [x] **I5** Audit, supervision, conformitï¿½ (CloudTrail, filtres CIS, SNS, Config, Budgets, politique de mots de passe, bucket de preuves, patch baseline, dashboard, flow logs)
+- [x] **I6** Compose de dï¿½ploiement, scripts de dï¿½ploiement, vï¿½rification du contrat d'environnement du backend
+- [ ] **B1** Relaxation des quotas du backend par variables d'environnement (uniquement si nï¿½cessaire)
 - [ ] **W1** Workflow `deploy-aws.yml`
 - [ ] **W2** Workflow `iac-security.yml`
-- [ ] **D1** Architecture, matrice des contrôles, modèle de menaces cloud
-- [ ] **D2** Runbook d'incident et politiques de sécurité
-- [ ] **D3** Runbook, coûts et démantèlement, script de démo, script de teardown, lien dans l'index
-- [ ] **V1** Passe de vérification
+- [ ] **D1** Architecture, matrice des contrï¿½les, modï¿½le de menaces cloud
+- [ ] **D2** Runbook d'incident et politiques de sï¿½curitï¿½
+- [ ] **D3** Runbook, coï¿½ts et dï¿½mantï¿½lement, script de dï¿½mo, script de teardown, lien dans l'index
+- [ ] **V1** Passe de vï¿½rification
 
 ## Contraintes connues du compte
 
-- Une SCP d'organisation restreint les régions : `eu-north-1` pour le régional, `us-east-1` uniquement pour le WAF CloudFront et ses logs.
-- GuardDuty, Security Hub, Inspector v2 et IAM Access Analyzer sont bloqués. Ils sont remplacés par des filtres de métriques CloudTrail, des alarmes et des règles EventBridge.
-- `infra/scripts/preflight.ps1` reproduit ces sondes et sert de preuve : à lancer avant tout `terraform apply`.
+- Une SCP d'organisation restreint les rï¿½gions : `eu-north-1` pour le rï¿½gional, `us-east-1` uniquement pour le WAF CloudFront et ses logs.
+- GuardDuty, Security Hub, Inspector v2 et IAM Access Analyzer sont bloquï¿½s. Ils sont remplacï¿½s par des filtres de mï¿½triques CloudTrail, des alarmes et des rï¿½gles EventBridge.
+- `infra/scripts/preflight.ps1` reproduit ces sondes et sert de preuve : ï¿½ lancer avant tout `terraform apply`.

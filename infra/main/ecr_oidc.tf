@@ -37,32 +37,71 @@ resource "aws_ecr_lifecycle_policy" "backend" {
 # ---------------------------------------------------------------- Deploy command document
 # CI may only run this document, never AWS-RunShellScript. The only input is
 # the image tag, restricted by a strict pattern (no shell metacharacters).
+# Step 1 writes the deploy bundle (infra/deploy/*, task I6) into
+# /opt/marketplace from the document itself, so the instance needs no access
+# to GitHub or S3 and the scripts it runs are exactly the reviewed ones
+# (changing them requires a `terraform apply`). Step 2 runs deploy.sh.
+locals {
+  deploy_bundle_files = {
+    "deploy.sh"              = "0750"
+    "docker-compose.aws.yml" = "0640"
+    "Caddyfile.web"          = "0644"
+    "Caddyfile.api"          = "0644"
+  }
+  # CRLF checkouts (Windows) are normalised to LF before encoding.
+  deploy_stage_commands = concat(
+    ["set -eu", "install -d -m 0750 /opt/marketplace"],
+    [
+      for name, mode in local.deploy_bundle_files :
+      "echo '${base64encode(replace(file("${path.module}/../deploy/${name}"), "\r\n", "\n"))}' | base64 -d > /opt/marketplace/${name} && chmod ${mode} /opt/marketplace/${name}"
+    ],
+  )
+}
+
 resource "aws_ssm_document" "deploy" {
   name            = "${local.name}-deploy"
   document_type   = "Command"
   document_format = "JSON"
-
   content = jsonencode({
     schemaVersion = "2.2"
-    description   = "Deploy a backend image tag on the ${local.name} instance (runs /opt/marketplace/deploy.sh, shipped by task I6)."
+    description   = "Deploy a backend image tag on the ${local.name} instance (stages infra/deploy/* then runs /opt/marketplace/deploy.sh)."
     parameters = {
       ImageTag = {
         type           = "String"
-        description    = "ECR image tag (git sha) to deploy."
+        description    = "ECR image tag (git sha), or the reserved words rollback and status."
         allowedPattern = "^[A-Za-z0-9_.-]{1,128}$"
       }
     }
-    mainSteps = [{
-      action = "aws:runShellScript"
-      name   = "deploy"
-      inputs = {
-        timeoutSeconds = "900"
-        runCommand     = ["/opt/marketplace/deploy.sh \"{{ ImageTag }}\""]
-      }
-    }]
+    mainSteps = [
+      {
+        action = "aws:runShellScript"
+        name   = "stageBundle"
+        inputs = {
+          timeoutSeconds = "120"
+          runCommand     = local.deploy_stage_commands
+        }
+      },
+      {
+        action = "aws:runShellScript"
+        name   = "deploy"
+        inputs = {
+          timeoutSeconds = "900"
+          runCommand     = ["/opt/marketplace/deploy.sh \"{{ ImageTag }}\""]
+        }
+      },
+    ]
   })
-
   tags = { Name = "${local.name}-deploy" }
+}
+
+# Non-secret value read by deploy.sh: the public URL is the only allowed CORS
+# origin of the backend (CloudFront is created after the instance, so the
+# value cannot be passed through user_data).
+resource "aws_ssm_parameter" "public_url" {
+  name        = "${local.ssm_prefix}/PUBLIC_URL"
+  description = "Public HTTPS URL of the application (CORS_ORIGINS, web API_ORIGIN)."
+  type        = "String"
+  value       = "https://${aws_cloudfront_distribution.main.domain_name}"
 }
 
 # ---------------------------------------------------------------- GitHub OIDC

@@ -1,5 +1,15 @@
 # Validation du projet commun — 20 décembre 2026
 
+## Suivi de la publication commune
+
+L'intégration est publiée sur `develop` au commit `508e78fcf03173e4ba62efaa0d2fff628e6b1ce0`, en conservant les ajouts AWS reçus jusqu'à `57813cb`. Le commit de documentation suivant `65e1220` est également conservé.
+
+Le [premier run commun](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50648831706) prouve : 1 248 tests backend réussis et 2 ignorés, tests Web/mobile réussis, analyses de dépendances et secrets réussies, ainsi que Terraform/Trivy réussis. Checkov conserve son mode non bloquant explicite. Le job d'intégration s'est arrêté au démarrage du PostgreSQL temporaire sous Linux, avant tout scénario ; Sonar et la construction des images ont ensuite été annulés par l'arrivée du commit suivant. Ce run ne valide donc pas la CI globale.
+
+Le cluster temporaire est maintenant configuré sans socket Unix : tous ses clients utilisent déjà TCP sur `127.0.0.1`, avec les mêmes exigences SCRAM. Cela supprime la dépendance au répertoire de sockets choisi lors de la compilation du paquet Linux. La [documentation PostgreSQL 16](https://www.postgresql.org/docs/16/runtime-config-connection.html#GUC-UNIX-SOCKET-DIRECTORIES) précise la signification de cette valeur vide. La validation Linux et le verdict Sonar doivent être constatés sur le run de correction, sans les déduire d'un succès Windows.
+
+La [campagne réelle après correction](anas/preuves/integration-mobile-locale-2026-12-20T16-21-50-342Z.json) passe sous Windows avec PostgreSQL 18.3 : 27 tests serveur, 7 cas mobiles, 6 cas Web-mobile et l'initialisation des catégories. Sources surveillées inchangées et nettoyage réussi. Elle utilise toujours un stockage mobile injecté et un transport de cookies Node, sans valider SecureStore ni le navigateur natif.
+
 ## Ce qui est rassemblé
 
 Base inspectée : `develop` au commit `29524e5b63e3d1f76f73a49360d0dde8a0477383`, copie locale propre avant intervention. Les dix branches de travail/correctifs comparées à develop ne possèdent plus aucun commit propre : CI/CD, Web, durcissement Web, intégration API et documentation IA sont déjà dans cet historique. La branche Web phase 1 de Hanane est également intégrée. Les branches staging/production restent des branches de livraison ; aucune publication ni fusion vers elles n'est effectuée ici.

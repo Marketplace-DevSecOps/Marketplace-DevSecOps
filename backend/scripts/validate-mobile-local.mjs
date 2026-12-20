@@ -78,8 +78,10 @@ try {
   await new Promise(ok => reservation.close(ok));
   stage = 'Start isolated PostgreSQL';
   pgStarted = true;
+  // All clients use loopback TCP. Linux packages may default Unix sockets to a
+  // system-owned directory, unlike Windows; this private cluster needs none.
   command(executable('pg_ctl'), ['-D', data, '-l', join(temporary, 'postgres.log'), '-w', '-t', '20',
-    '-o', '-h 127.0.0.1 -p ' + port + ' -c log_statement=none -c log_min_error_statement=panic -c log_min_messages=panic', 'start'], env, true);
+    '-o', '-h 127.0.0.1 -p ' + port + ' -c unix_socket_directories= -c log_statement=none -c log_min_error_statement=panic -c log_min_messages=panic', 'start'], env, true);
   stage = 'Create isolated test database';
   command(executable('createdb'), ['-h', '127.0.0.1', '-p', String(port), '-U', 'marketplace', 'marketplace_anas_test'], env);
   env.DATABASE_URL_TEST = 'postgresql://marketplace:' + password + '@127.0.0.1:' + port + '/marketplace_anas_test';

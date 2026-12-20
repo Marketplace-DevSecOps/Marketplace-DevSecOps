@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "date": "2026-12-20",
   "initialLocalRevision": "29524e5b63e3d1f76f73a49360d0dde8a0477383",
-  "integratedUpstreamRevision": "97b616a381a651628531f5b0110713182372c17f",
+  "integratedUpstreamRevision": "65e122079ace8adadd363cff7d25b187a699ba97",
   "status": "code_integrated_with_documented_runtime_limits",
   "checks": {
     "installFromThreeLockfiles": "passed",
@@ -19,10 +19,23 @@
     "mobileTests": { "passed": 480, "failed": 0, "suites": 35, "environment": "Jest Expo" },
     "exactRevisionDeploymentGateTests": { "passed": 4, "failed": 0, "networkAccess": false },
     "composeConfiguration": "passed",
-    "workflowYamlParsing": "passed"
+    "workflowYamlParsing": "passed",
+    "firstSharedGitHubRun": {
+      "url": "https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50648831706",
+      "revision": "508e78fcf03173e4ba62efaa0d2fff628e6b1ce0",
+      "backendTestsPassed": 1248,
+      "backendTestsSkipped": 2,
+      "webAndMobileTests": "passed",
+      "dependenciesAndSecrets": "passed",
+      "terraformAndTrivy": "passed",
+      "checkov": "reported with existing soft-fail policy",
+      "integration": "failed before scenarios: temporary PostgreSQL startup on Linux",
+      "sonarAndImageBuild": "cancelled after subsequent team commit",
+      "globalResult": "not passed; Linux cluster startup correction requires a new run"
+    }
   },
   "realServiceCampaign": {
-    "report": "docs/anas/preuves/integration-mobile-locale-2026-12-20T16-02-04-363Z.json",
+    "report": "docs/anas/preuves/integration-mobile-locale-2026-12-20T16-21-50-342Z.json",
     "database": "isolated local PostgreSQL 18.3",
     "backendTestsPassed": 27,
     "mobileServiceCasesPassed": 7,
@@ -42,7 +55,7 @@
     "dockerStack": "not executed: Docker engine pipe permission denied in this environment",
     "aws": "not executed: no AWS API, terraform apply or external deployment",
     "remoteGemini": "not executed: adapter tested with a fictional transport only",
-    "newGitHubWorkflowExecution": "not yet verified at report creation",
+    "newGitHubWorkflowExecution": "first run recorded above; corrected Linux integration requires a new run",
     "sonarQualityGate": "new result pending; initial new-code coverage was 79.9 percent versus unchanged threshold 80"
   },
   "pipelineLinkage": {

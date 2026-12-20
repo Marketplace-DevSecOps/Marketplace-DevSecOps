@@ -20,6 +20,8 @@ export function normalizeLcov(text, component, base = root) {
       else if (source.startsWith('/app/')) source = `${component}/${source.slice(5)}`;
       else if (!source.startsWith(`${component}/`)) source = `${component}/${source}`;
     }
+    // Prisma output is already excluded from Sonar and is absent in the scan job.
+    if (source.startsWith('backend/src/generated/')) return '';
     if (source.split('/').includes('..') || !existsSync(resolve(base, source))) {
       throw new Error('Coverage source does not exist in this checkout');
     }

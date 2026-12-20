@@ -22,6 +22,7 @@ test('coverage paths identify the correct application across Docker, Linux and W
   }
   assert.match(normalizeLcov(report('C:\\project\\.github\\scripts\\wait-for-ci.mjs'), 'ops', root), /SF:\.github\/scripts\/wait-for-ci.mjs/);
   assert.equal(normalizeLcov(report('src/tests/helper.ts'), 'mobile', root), '');
+  assert.equal(normalizeLcov(report('/app/src/generated/prisma/client.ts'), 'backend', root), '');
   assert.throws(() => normalizeLcov(report('missing.ts'), 'web', root), /does not exist/);
   assert.throws(() => normalizeLcov(report('../backend/src/index.ts'), 'web', root), /does not exist/);
   assert.throws(() => normalizeLcov('DA:1,1\nend_of_record', 'web', root), /no source/);

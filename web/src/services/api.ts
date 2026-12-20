@@ -226,12 +226,14 @@ export const api = {
   },
 };
 
-export function toProduct(dto: z.infer<typeof productResponseSchema>, categories: ApiCategory[], ownerId?: string, version?: number): Product {
+export function toProduct(dto: z.infer<typeof productResponseSchema> | z.infer<typeof ownProductResponseSchema>, categories: ApiCategory[], ownerId?: string, version?: number): Product {
+  const canonicalVersion = 'version' in dto ? dto.version : version;
   return {
     id: dto.id, title: dto.title, description: dto.description, price: dto.price, currency: 'MAD',
     categoryId: dto.categoryId, category: categories.find((item) => item.id === dto.categoryId)?.label || 'Autre',
     seller: dto.seller.displayName, sellerId: dto.seller.id, ...(ownerId ? { ownerId } : {}),
-    ...(version ? { version } : {}), active: true, createdAt: dto.createdAt, updatedAt: dto.updatedAt,
+    ...(canonicalVersion ? { version: canonicalVersion } : {}), active: !('status' in dto) || dto.status === 'ACTIVE',
+    createdAt: dto.createdAt, updatedAt: dto.updatedAt,
   };
 }
 

@@ -35,11 +35,14 @@ const connect = async (socket: Socket) => {
   });
   return socket;
 };
-function event(socket: Socket) {
+function event(socket: Socket, clientMessageId: string) {
   return new Promise<Message>((resolve, reject) => {
-    const handler = (value: Message) => { clearTimeout(timer); resolve(value); };
+    const handler = (value: Message) => {
+      if (value.conversationId !== conversation || value.clientMessageId !== clientMessageId) return;
+      socket.off('message:created', handler); clearTimeout(timer); resolve(value);
+    };
     const timer = setTimeout(() => { socket.off('message:created', handler); reject(new Error('Event deadline')); }, 10000);
-    socket.once('message:created', handler);
+    socket.on('message:created', handler);
   });
 }
 // Vitest runs these non-concurrent tests in declaration order.
@@ -82,11 +85,12 @@ describe('Actual Web and mobile service integration', () => {
     await realtime.join(webSocket, conversation); await realtime.join(mobileSocket, conversation);
   });
   it('TEAM-REAL-02 compares mobile REST to Web event and Web send to mobile event', async () => {
-    const webEvent = event(webSocket);
-    const sent = await mobile.messages.send(conversation, { clientMessageId: randomUUID(), body: 'Fictitious mobile to Web' });
+    const mobileKey = randomUUID(), replyKey = randomUUID();
+    const webEvent = event(webSocket, mobileKey);
+    const sent = await mobile.messages.send(conversation, { clientMessageId: mobileKey, body: 'Fictitious mobile to Web' });
     expect(await webEvent).toEqual(sent);
-    const mobileEvent = event(mobileSocket);
-    const reply = await realtime.send(webSocket, conversation, 'Fictitious Web to mobile', randomUUID(), sellerId);
+    const mobileEvent = event(mobileSocket, replyKey);
+    const reply = await realtime.send(webSocket, conversation, 'Fictitious Web to mobile', replyKey, sellerId);
     expect(await mobileEvent).toEqual(reply);
     expect(sent.senderId).toBe(buyerId); expect(reply.seq).toBe(sent.seq + 1);
   });

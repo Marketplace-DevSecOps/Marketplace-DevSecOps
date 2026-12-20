@@ -15,6 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  iac-security:
+    name: Shared infrastructure security checks
+    uses: ./.github/workflows/iac-security.yml
+
   test-backend:
     name: Backend types, tests and coverage
     runs-on: ubuntu-latest
@@ -163,6 +167,50 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  integration:
+    name: Shared Web-mobile-backend protocol integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: [test-backend, test-mobile, test-web]
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_TELEMETRY_DETACH: '1'
+      MARKETPLACE_PG_BIN: /usr/lib/postgresql/16/bin
+    steps:
+      - name: Checkout shared revision
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up shared Node runtime
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            web/package-lock.json
+            mobile/package-lock.json
+      - name: Install each application from its own lockfile
+        run: npm run setup
+      - name: Install local isolated PostgreSQL tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes postgresql-16
+      - name: Verify the exact-revision deployment gate without cloud access
+        run: node --test .github/scripts/wait-for-ci.test.mjs
+      - name: Exercise actual shared client services and backend
+        env:
+          MARKETPLACE_VALIDATION_REPORT_DIR: ${{ runner.temp }}/marketplace-integration
+        run: npm run test:integration
+      - name: Upload sanitized integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-protocol-integration-${{ github.sha }}
+          path: ${{ runner.temp }}/marketplace-integration/*.json
+          if-no-files-found: warn
+          retention-days: 7
+
   sast:
     name: SAST and SonarQube analysis
     runs-on: ubuntu-latest
@@ -188,6 +236,11 @@ jobs:
       - name: Run mobile source SAST review
         working-directory: mobile
         run: npm run security:source
+
+      - name: Install backend and Web type dependencies for complete analysis
+        run: |
+          npm --prefix backend ci --ignore-scripts
+          npm --prefix web ci --ignore-scripts
 
       - name: Check optional SonarQube configuration
         id: sonar
@@ -260,10 +313,7 @@ jobs:
             -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
-            -Dsonar.sources=backend/src,mobile/src,mobile/app,web/src
-            -Dsonar.tests=backend/tests,mobile/src/tests
             -Dsonar.exclusions=backend/src/generated/**,backend/prisma/migrations/**,backend/scripts/**,backend/tests/**,mobile/src/tests/**,web/src/**/*.test.ts,web/src/**/*.test.tsx,web/src/test/**
-            -Dsonar.test.inclusions=backend/tests/**/*.ts,mobile/src/tests/**/*.ts,web/src/**/*.test.ts,web/src/**/*.test.tsx,web/src/test/**
             -Dsonar.javascript.lcov.reportPaths=backend/coverage/lcov.info,mobile/coverage/lcov.info,web/coverage/lcov.info
 
   sca:
@@ -395,7 +445,7 @@ jobs:
       - name: Build production web image
         run: docker build --pull --tag marketplace-web:release ./web
 
-      - name: Build production mobile image
+      - name: Build Expo development server image
         run: docker build --pull --tag marketplace-mobile:release ./mobile
 
       - name: Export application images

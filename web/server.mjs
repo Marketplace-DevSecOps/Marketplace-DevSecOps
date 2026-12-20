@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -59,7 +60,19 @@ async function sendFile(res, headers, path) {
   }
 }
 
-export function createStaticServer(root = process.env.STATIC_ROOT || defaultRoot, apiOrigin = process.env.API_ORIGIN || 'http://localhost:3000') {
+function configuredApiOrigin(root) {
+  if (process.env.API_ORIGIN) return process.env.API_ORIGIN;
+  try {
+    const config = JSON.parse(readFileSync(join(root, 'api-config.json'), 'utf8'));
+    if (typeof config.apiOrigin !== 'string') throw new Error('Invalid public API configuration');
+    return config.apiOrigin;
+  } catch (error) {
+    if (error?.code === 'ENOENT') return 'http://localhost:3000';
+    throw new Error('Invalid public API configuration');
+  }
+}
+
+export function createStaticServer(root = process.env.STATIC_ROOT || defaultRoot, apiOrigin = configuredApiOrigin(root)) {
   const staticRoot = resolve(root);
   const headers = securityHeaders(apiOrigin);
 

@@ -1,6 +1,7 @@
 name: IaC Security
 
 on:
+  workflow_call:
   pull_request:
     paths:
       - "infra/**"
@@ -14,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: iac-security-${{ github.ref }}
+  group: iac-security-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:

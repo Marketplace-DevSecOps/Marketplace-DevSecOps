@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-20",
+  "initialLocalRevision": "29524e5b63e3d1f76f73a49360d0dde8a0477383",
+  "integratedUpstreamRevision": "97b616a381a651628531f5b0110713182372c17f",
+  "status": "code_integrated_with_documented_runtime_limits",
+  "checks": {
+    "installFromThreeLockfiles": "passed",
+    "privateConfigurationsIgnoredByGit": 4,
+    "privateGeneratedValuesFoundInChanges": 0,
+    "backendTypes": "passed",
+    "backendLint": "passed",
+    "backendUnitTests": { "passed": 376, "failed": 0, "files": 26, "usesDoubles": true },
+    "webBuild": "passed",
+    "webTests": { "passed": 64, "failed": 0, "files": 7, "environment": "JSDOM and transport doubles" },
+    "webLineCoveragePercent": 84.75,
+    "webBranchCoveragePercent": 69.23,
+    "mobileTypes": "passed",
+    "mobileTests": { "passed": 480, "failed": 0, "suites": 35, "environment": "Jest Expo" },
+    "exactRevisionDeploymentGateTests": { "passed": 4, "failed": 0, "networkAccess": false },
+    "composeConfiguration": "passed",
+    "workflowYamlParsing": "passed"
+  },
+  "realServiceCampaign": {
+    "report": "docs/anas/preuves/integration-mobile-locale-2026-12-20T16-02-04-363Z.json",
+    "database": "isolated local PostgreSQL 18.3",
+    "backendTestsPassed": 27,
+    "mobileServiceCasesPassed": 7,
+    "webMobileServiceCasesPassed": 6,
+    "categoryBootstrapCasesPassed": 1,
+    "webCookieTransport": "in-memory Node adapter, not native browser cookies",
+    "mobileStorage": "injected memory, not native SecureStore",
+    "assistantProvider": "mock, explicitly identified",
+    "sourceChangedDuringRun": false,
+    "cleanup": "passed"
+  },
+  "runtimeLimits": {
+    "compiledWebUi": "blocked: Edge closed during automated launch before application scenarios",
+    "browserSandboxDisabled": false,
+    "nativeAndroid": "not executed: ADB detected no connected device",
+    "nativeSecureStore": "not executed",
+    "dockerStack": "not executed: Docker engine pipe permission denied in this environment",
+    "aws": "not executed: no AWS API, terraform apply or external deployment",
+    "remoteGemini": "not executed: adapter tested with a fictional transport only",
+    "newGitHubWorkflowExecution": "not yet verified at report creation",
+    "sonarQualityGate": "new result pending; initial new-code coverage was 79.9 percent versus unchanged threshold 80"
+  },
+  "pipelineLinkage": {
+    "sharedCi": "real integration job after backend, Web and mobile tests",
+    "infrastructure": "IaC workflow called by shared CI; Checkov remains explicitly soft-fail as received from the team",
+    "awsDeploy": "requires successful push CI for exact staging SHA and repository",
+    "normalQuotaMultiplier": 1,
+    "upstreamStagingDastQuotaMultiplier": 50,
+    "stagingDastConfigurationExecutedHere": false
+  },
+  "redaction": "No passwords, access or refresh tokens, account or device identifiers, private message contents, raw DOM snapshots or AWS credentials are retained."
+}

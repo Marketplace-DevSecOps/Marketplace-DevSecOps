@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, clearSession, getAccessToken, setAccessToken } from './api';
+import { api, clearSession, getAccessToken, setAccessToken, toProduct } from './api';
 
 const user = {
   id: '9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f', email: 'hanane@example.test', displayName: 'Hanane', role: 'USER',
@@ -8,6 +8,14 @@ const user = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 describe('web API session transport', () => {
+  it('preserves the canonical server version and availability of an owned listing after a mutation', () => {
+    const owned = { id: '11111111-1111-4111-8111-111111111111', title: 'Fictitious listing', description: 'Fictitious public text',
+      price: '125.00', currency: 'MAD' as const, categoryId: '22222222-2222-4222-8222-222222222222',
+      seller: { id: user.id, displayName: user.displayName }, createdAt: user.createdAt, updatedAt: user.createdAt,
+      version: 7, status: 'ACTIVE' as const };
+    expect(toProduct(owned, [], user.id)).toMatchObject({ version: 7, active: true, ownerId: user.id });
+    expect(toProduct({ ...owned, status: 'REMOVED' }, [], user.id, 99)).toMatchObject({ version: 7, active: false });
+  });
   beforeEach(() => { clearSession(); document.cookie = 'mp_csrf=csrf%2Bvalue; path=/'; });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); document.cookie = 'mp_csrf=; Max-Age=0; path=/'; clearSession(); });
 

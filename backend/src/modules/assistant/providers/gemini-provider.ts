@@ -62,7 +62,13 @@ function responseText(payload: unknown): unknown {
     .join('')
     .trim();
   if (text.length === 0) throw new Error('gemini response text is empty');
-  const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/iu)?.[1] ?? text;
+  // Prefix/suffix slicing is linear even for a long, malformed provider reply.
+  let fenced = text;
+  if (text.startsWith('```') && text.endsWith('```')) {
+    fenced = text.slice(3, -3);
+    if (fenced.slice(0, 4).toLowerCase() === 'json') fenced = fenced.slice(4);
+    fenced = fenced.trim();
+  }
   try {
     return JSON.parse(fenced) as unknown;
   } catch {

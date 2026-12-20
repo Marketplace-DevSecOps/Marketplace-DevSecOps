@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assertSafeSeedTarget } from '../../prisma/seed-guard.js';
 
@@ -38,6 +39,7 @@ describe('seed target guard', () => {
   it('makes the seed script exit 1 before connecting to a production database', () => {
     const tsxCli = createRequire(import.meta.url).resolve('tsx/cli');
     const result = spawnSync(process.execPath, [tsxCli, 'prisma/seed.ts'], {
+      cwd: fileURLToPath(new URL('../../', import.meta.url)),
       encoding: 'utf8',
       env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: 'postgresql://u:p@db.example.com:5432/prod' },
       timeout: 60_000,

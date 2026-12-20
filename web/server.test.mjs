@@ -45,6 +45,19 @@ afterAll(async () => {
 });
 
 describe('production static server', () => {
+  it('uses the compiled API origin for CSP and fails closed on malformed configuration', async () => {
+    await writeFile(join(root, 'api-config.json'), JSON.stringify({ apiOrigin: 'https://shared-api.example.test' }));
+    const configured = createStaticServer(root);
+    await new Promise(resolve => configured.listen(0, '127.0.0.1', resolve));
+    try {
+      const response = await fetch(`http://127.0.0.1:${configured.address().port}/images/product.jpg`);
+      expect(response.headers.get('Content-Security-Policy')).toContain('https://shared-api.example.test');
+      expect(response.headers.get('Content-Security-Policy')).toContain('wss://shared-api.example.test');
+    } finally { await new Promise(resolve => configured.close(resolve)); }
+    await writeFile(join(root, 'api-config.json'), '{malformed');
+    expect(() => createStaticServer(root)).toThrow('Invalid public API configuration');
+    await rm(join(root, 'api-config.json'));
+  });
   it('requires HTTPS for a non-local browser API origin', () => {
     expect(() => createStaticServer(root, 'http://api.example.test')).toThrow(/HTTPS origin/);
     expect(() => createStaticServer(root, 'https://api.example.test/api/v1')).toThrow(/HTTPS origin/);

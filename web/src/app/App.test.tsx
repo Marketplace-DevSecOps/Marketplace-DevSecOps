@@ -321,6 +321,15 @@ describe('Marketplace web journeys', () => {
     expect(screen.getByAltText(/Appareils photo anciens/)).toBeInTheDocument();
   });
 
+  it('recognizes its seller from the public API without enabling contact on its own listing', () => {
+    const own: Product = { id: 'own-listing', title: 'Fictitious owned listing', description: 'Public text',
+      price: '125.00', currency: 'MAD', category: 'Maison', seller: demoUser.displayName, sellerId: demoUser.id, active: true };
+    render(<MemoryRouter initialEntries={['/produit/own-listing']}><Routes><Route path="/produit/:id"
+      element={<Detail products={[own]} user={demoUser} demo={false} categories={[]} />} /></Routes></MemoryRouter>);
+    expect(screen.queryByRole('button', { name: /Contacter le vendeur/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modifier mon annonce' })).toHaveAttribute('href', '/annonces/own-listing/modifier');
+  });
+
   it('loads a live product detail from the API instead of falling back to demo listings', async () => {
     const categoryId = '55555555-5555-4555-8555-555555555555';
     const productId = '66666666-6666-4666-8666-666666666666';

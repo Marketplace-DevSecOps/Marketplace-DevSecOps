@@ -20,6 +20,7 @@ on:
       - "web/**"
       - "infra/deploy/**"
       - ".github/scripts/ssm-deploy.sh"
+      - ".github/scripts/wait-for-ci*"
       - ".github/zap/**"
       - ".github/workflows/deploy-aws.yml"
 
@@ -131,9 +132,34 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  ci-gate:
+    name: Require shared CI for the exact staging revision
+    needs: build-scan
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify CI gate logic without network or cloud access
+        run: node --test .github/scripts/wait-for-ci.test.mjs
+      - name: Wait for all shared CI checks before any AWS operation
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/wait-for-ci.mjs
+
   deploy:
     name: Push to ECR and deploy
-    needs: build-scan
+    needs: [build-scan, ci-gate]
     if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     timeout-minutes: 45

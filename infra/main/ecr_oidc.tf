@@ -22,7 +22,7 @@ resource "aws_ecr_lifecycle_policy" "backend" {
 
   policy = jsonencode({
     rules = [{
-      rulePosition = 1
+      rulePriority = 1
       description  = "Keep the last 10 images"
       selection = {
         tagStatus   = "any"

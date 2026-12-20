@@ -71,6 +71,7 @@ describe('migrations on a blank database', () => {
       'ConversationParticipant',
       'Message',
       'Product',
+      'ProductImage',
       'Session',
       'User',
     ]);

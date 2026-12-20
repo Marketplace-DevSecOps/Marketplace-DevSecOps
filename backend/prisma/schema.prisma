@@ -36,6 +36,11 @@ enum ProductStatus {
   REMOVED
 }
 
+enum ProductImageStatus {
+  PENDING
+  READY
+}
+
 enum ParticipantRole {
   BUYER
   SELLER
@@ -120,6 +125,7 @@ model Product {
   seller        User           @relation(fields: [sellerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   category      Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   conversations Conversation[]
+  images        ProductImage[]
 
   @@index([status, categoryId, createdAt])
   @@index([status, createdAt])
@@ -186,4 +192,25 @@ model Message {
   // This unique index also serves (conversationId, seq) range scans for
   // history pagination; a separate non-unique index would duplicate it.
   @@unique([conversationId, seq])
+}
+
+/// Picture of a product. The row is created PENDING when the upload slot is issued and
+/// becomes READY once the object is verified. The bytes live in the private media bucket;
+/// storageKey is server-generated and never taken from a request.
+model ProductImage {
+  id          String             @id @default(uuid()) @db.Uuid
+  productId   String             @db.Uuid
+  storageKey  String             @unique @db.VarChar(200)
+  status      ProductImageStatus @default(PENDING)
+  contentType String             @db.VarChar(50)
+  sizeBytes   Int
+  width       Int?
+  height      Int?
+  position    Int                @default(0)
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([productId, status, position])
 }

@@ -73,6 +73,12 @@ const GEMINI_MODEL_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
 export const QUOTA_MULTIPLIER_MAX = 1000;
 const QUOTA_MULTIPLIER_MESSAGE = `must be an integer between 1 and ${String(QUOTA_MULTIPLIER_MAX)}`;
 
+/** Product pictures: default and upper bound of one uploaded file (bytes). */
+export const MEDIA_MAX_BYTES_DEFAULT = 5 * 1024 * 1024;
+export const MEDIA_MAX_BYTES_CEILING = 10 * 1024 * 1024;
+const MEDIA_MAX_BYTES_MESSAGE = `must be an integer between 1 and ${String(MEDIA_MAX_BYTES_CEILING)} (bytes)`;
+const S3_BUCKET_PATTERN = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
+const AWS_REGION_PATTERN = /^[a-z]{2}(-[a-z]+)+-\d{1,2}$/;
 const MIN_JWT_SECRET_LENGTH = 32;
 // Markers used by .env.example and the test setup; production refuses them.
 const PLACEHOLDER_SECRET_MARKERS = ['change-me', 'test-only'];
@@ -183,8 +189,29 @@ const configSchema = z
       .min(1, { error: QUOTA_MULTIPLIER_MESSAGE })
       .max(QUOTA_MULTIPLIER_MAX, { error: QUOTA_MULTIPLIER_MESSAGE })
       .default(1),
+    // Product pictures. All optional: without MEDIA_BUCKET the image routes answer 503 and
+    // products expose no images. Credentials come from the default AWS chain (instance role).
+    MEDIA_BUCKET: z.string().trim().regex(S3_BUCKET_PATTERN, { error: 'must be a valid S3 bucket name' }).optional(),
+    // Public https origin of the CDN (no path), e.g. https://d123.cloudfront.net.
+    MEDIA_PUBLIC_BASE_URL: z
+      .string()
+      .trim()
+      .refine((value) => parseOrigin(value) !== null && value.startsWith('https://'), {
+        error: 'must be an exact https origin such as https://d123.cloudfront.net (no path, no trailing slash)',
+      })
+      .optional(),
+    MEDIA_MAX_BYTES: z.coerce
+      .number({ error: MEDIA_MAX_BYTES_MESSAGE })
+      .int({ error: MEDIA_MAX_BYTES_MESSAGE })
+      .min(1, { error: MEDIA_MAX_BYTES_MESSAGE })
+      .max(MEDIA_MAX_BYTES_CEILING, { error: MEDIA_MAX_BYTES_MESSAGE })
+      .default(MEDIA_MAX_BYTES_DEFAULT),
+    AWS_REGION: z.string().trim().regex(AWS_REGION_PATTERN, { error: 'must be an AWS region such as eu-north-1' }).optional(),
   })
   .superRefine((config, ctx) => {
+    if (config.MEDIA_BUCKET !== undefined && config.MEDIA_PUBLIC_BASE_URL === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['MEDIA_PUBLIC_BASE_URL'], message: 'is required when MEDIA_BUCKET is set' });
+    }
     if (config.NODE_ENV === 'test' && config.DATABASE_URL_TEST === undefined) {
       ctx.addIssue({ code: 'custom', path: ['DATABASE_URL_TEST'], message: 'is required when NODE_ENV=test' });
     }

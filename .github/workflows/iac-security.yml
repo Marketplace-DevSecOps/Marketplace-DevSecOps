@@ -1,0 +1,127 @@
+name: IaC Security
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/iac-security.yml"
+  push:
+    paths:
+      - "infra/**"
+      - ".github/workflows/iac-security.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iac-security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7
+  CHECKOV_IMAGE: bridgecrew/checkov:3.2.255@sha256:4aeb6ec527837beb5507392074b56df946545ebb34b8da8855c6814d80b6944a
+
+jobs:
+  terraform:
+    name: Terraform fmt, validate, tflint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [bootstrap, main]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.15.9"
+          terraform_wrapper: false
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff
+        working-directory: infra/${{ matrix.stack }}
+
+      - name: terraform init (no backend)
+        run: terraform init -backend=false -input=false
+        working-directory: infra/${{ matrix.stack }}
+
+      - name: terraform validate
+        run: terraform validate
+        working-directory: infra/${{ matrix.stack }}
+
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+
+      - name: tflint
+        run: tflint --format=compact --chdir=infra/${{ matrix.stack }} | tee "tflint-${{ matrix.stack }}.txt"
+
+      - name: Upload tflint report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tflint-${{ matrix.stack }}
+          path: tflint-${{ matrix.stack }}.txt
+          if-no-files-found: ignore
+          retention-days: 30
+
+  trivy-config:
+    name: Trivy config scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      # Justified exceptions live in infra/.trivyignore.yaml (path scoped, one statement each).
+      - name: Trivy config (JSON report, never fails)
+        run: |
+          mkdir -p reports
+          docker run --rm -v "$PWD:/repo" "$TRIVY_IMAGE" config \
+            --severity HIGH,CRITICAL --ignorefile /repo/infra/.trivyignore.yaml \
+            --format json --output /repo/reports/trivy-iac.json --exit-code 0 /repo/infra
+
+      - name: Trivy config (gate on HIGH/CRITICAL)
+        run: |
+          docker run --rm -v "$PWD:/repo" "$TRIVY_IMAGE" config \
+            --severity HIGH,CRITICAL --ignorefile /repo/infra/.trivyignore.yaml \
+            --format table --exit-code 1 /repo/infra | tee reports/trivy-iac.txt
+          exit "${PIPESTATUS[0]}"
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: trivy-iac
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  checkov:
+    name: Checkov (soft fail)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      # Soft fail on the first runs: findings are reported as evidence and triaged in docs/aws.
+      - name: Checkov
+        run: |
+          mkdir -p reports
+          docker run --rm -v "$PWD:/repo" "$CHECKOV_IMAGE" \
+            -d /repo/infra --framework terraform --soft-fail \
+            -o cli -o sarif --output-file-path /repo/reports/ || true
+          ls -la reports
+
+      - name: Upload Checkov report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: checkov-iac
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 30

@@ -1,0 +1,50 @@
+# Trivy config ignore file for infra/. Each entry is scoped to a path and carries a
+# justification. Only findings forced by AWS, organization SCP or cost constraints are
+# listed. Review again before any production use.
+misconfigurations:
+  # S3 encryption with a customer-managed KMS key (SSE-KMS)
+  - id: AVD-AWS-0132
+    paths:
+      - "main/audit.tf"
+    statement: >-
+      The audit bucket receives CloudTrail and Config deliveries. SSE-S3 avoids coupling the
+      bucket to a KMS key policy for delivery services (cost and complexity in a 5-day
+      account). Bucket is private, TLS-only, public-access blocked.
+  - id: AVD-AWS-0132
+    paths:
+      - "main/compliance.tf"
+    statement: >-
+      Evidence bucket is versioned, private, TLS-only and holds scan reports only. SSE-S3 is
+      accepted to avoid KMS request costs and extra deploy-role KMS permissions.
+  - id: AVD-AWS-0132
+    paths:
+      - "bootstrap/main.tf"
+    statement: >-
+      Terraform state bucket uses SSE-S3 with versioning, public access block and a TLS-only
+      policy. A CMK would add a key to the bootstrap stack that must outlive the main stack
+      and complicates teardown. Upgrade path for production: SSE-KMS.
+  # CloudTrail log encryption with KMS
+  - id: AVD-AWS-0015
+    paths:
+      - "main/audit.tf"
+    statement: >-
+      Trail logs go to the SSE-S3 audit bucket. Log file validation is enabled. SSE-KMS would
+      need a key policy for CloudTrail and CloudWatch Logs; accepted trade-off for the demo
+      account, recommended for production.
+  # SNS topic encryption
+  - id: AVD-AWS-0095
+    paths:
+      - "main/audit.tf"
+    statement: >-
+      CloudWatch alarms and EventBridge cannot publish to a topic encrypted with a CMK
+      without extra key grants, and the AWS-managed alias/aws/sns key does not allow it.
+      Messages carry alarm names only, no secrets.
+  # Unrestricted egress on 443 and 80
+  - id: aws-vpc-no-public-egress-sgr
+    paths:
+      - "main/network.tf"
+    statement: >-
+      The instance has no NAT gateway and no VPC endpoints (cost). SSM, ECR, CloudWatch Logs
+      and package mirrors are only reachable over the public internet on 443, and 80 for
+      Amazon Linux mirrors. Egress is limited to those two ports; ingress is limited to the
+      CloudFront prefix list. AWS service IP ranges are too broad to enumerate.

@@ -13,7 +13,7 @@ Ce plan suit les t�ches de la couche AWS (code et documentation uniquement). C
 - [x] **I6** Compose de d�ploiement, scripts de d�ploiement, v�rification du contrat d'environnement du backend
 - [x] **B1** Relaxation des quotas du backend par variables d'environnement (uniquement si n�cessaire)
 - [x] **W1** Workflow `deploy-aws.yml`
-- [ ] **W2** Workflow `iac-security.yml`
+- [x] **W2** Workflow `iac-security.yml`
 - [ ] **D1** Architecture, matrice des contr�les, mod�le de menaces cloud
 - [ ] **D2** Runbook d'incident et politiques de s�curit�
 - [ ] **D3** Runbook, co�ts et d�mant�lement, script de d�mo, script de teardown, lien dans l'index

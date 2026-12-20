@@ -12,6 +12,8 @@ export interface AssistantQuotaOptions {
   perUser?: number;
   perIp?: number;
   windowMs?: number;
+  /** Scales the default limits (QUOTA_MULTIPLIER); explicit perUser/perIp win. */
+  multiplier?: number;
   /** In-flight slot ceiling after the response (tests); defaults to ASSISTANT_INFLIGHT_CEILING_MS. */
   inFlightCeilingMs?: number;
 }
@@ -30,8 +32,9 @@ export interface AssistantLimiters {
  * needed with several instances, Phase 7).
  */
 export function createAssistantLimiters({
-  perUser = ASSISTANT_REQUESTS_PER_USER_PER_MINUTE,
-  perIp = ASSISTANT_REQUESTS_PER_IP_PER_MINUTE,
+  multiplier = 1,
+  perUser = ASSISTANT_REQUESTS_PER_USER_PER_MINUTE * multiplier,
+  perIp = ASSISTANT_REQUESTS_PER_IP_PER_MINUTE * multiplier,
   windowMs = ASSISTANT_QUOTA_WINDOW_MS,
 }: AssistantQuotaOptions = {}): AssistantLimiters {
   const common = {

@@ -15,7 +15,7 @@ import type { AccessTokenService } from './tokens.js';
 
 export interface AuthRouterDependencies {
   prisma: PrismaClient;
-  config: Pick<Config, 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET'>;
+  config: Pick<Config, 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET'> & Partial<Pick<Config, 'QUOTA_MULTIPLIER'>>;
   sessions: SessionsService;
   tokens: AccessTokenService;
   /** Registration quota per IP (src/middlewares/quotas.ts), before validation. */
@@ -32,7 +32,7 @@ export function createAuthRouter({ prisma, config, sessions, tokens, registerLim
   const service = createAuthService(createAuthRepository(prisma), createPasswordHasher(), { sessions, tokens });
   const controller = createAuthController(service, createCsrfTokens(config.JWT_ACCESS_SECRET));
   // One set of limiters per router: both login variants share the same counters.
-  const limiters = createLoginLimiters();
+  const limiters = createLoginLimiters(config.QUOTA_MULTIPLIER ?? 1);
   const allowedOrigin = requireAllowedOrigin(config.CORS_ORIGINS);
   // Unsigned parsing only: the refresh token is opaque and checked against its hash.
   const cookies = cookieParser();

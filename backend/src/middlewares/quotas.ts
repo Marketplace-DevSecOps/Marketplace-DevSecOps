@@ -56,8 +56,15 @@ export interface AbuseLimiters {
  * express-rate-limit's `store` option (e.g. rate-limit-redis), and a shared
  * store for the messaging quotas (src/modules/messages/messages.quota.ts).
  */
-export function createAbuseLimiters(overrides: Partial<QuotaLimits> = {}): AbuseLimiters {
-  const limits = { ...DEFAULT_QUOTA_LIMITS, ...overrides };
+export function createAbuseLimiters(overrides: Partial<QuotaLimits> = {}, multiplier = 1): AbuseLimiters {
+  const scaled: QuotaLimits = {
+    registerPerIp: DEFAULT_QUOTA_LIMITS.registerPerIp * multiplier,
+    productCreatesPerUser: DEFAULT_QUOTA_LIMITS.productCreatesPerUser * multiplier,
+    productUpdatesPerUser: DEFAULT_QUOTA_LIMITS.productUpdatesPerUser * multiplier,
+    conversationOpensPerUser: DEFAULT_QUOTA_LIMITS.conversationOpensPerUser * multiplier,
+    productSearchesPerIp: DEFAULT_QUOTA_LIMITS.productSearchesPerIp * multiplier,
+  };
+  const limits = { ...scaled, ...overrides };
   const common = {
     standardHeaders: 'draft-8',
     legacyHeaders: false,

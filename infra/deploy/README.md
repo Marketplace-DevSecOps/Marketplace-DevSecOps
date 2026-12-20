@@ -47,6 +47,7 @@ Comparaison avec `backend/src/infrastructure/config.ts` (schéma zod) :
 | `JWT_ACCESS_SECRET` | 64 caractères alphanumériques aléatoires | conforme (≥ 32, sans marqueur `change-me` / `test-only`) |
 | `JWT_ISSUER`, `JWT_AUDIENCE` | valeurs par défaut explicites | conforme |
 | `ASSISTANT_MODE`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ASSISTANT_TIMEOUT_MS` | `mock` (ou `provider` si la clé existe), clé vide si absente, `8000` | conforme : `parseConfig` traite la chaîne vide comme non définie |
+| `QUOTA_MULTIPLIER` | `50` (défaut du compose de staging ; `1` par défaut dans le backend) | **risque accepté, staging uniquement** : les quotas anti-abus (connexion, inscription, recherche, messages, assistant) sont multipliés par 50 pour que le scan actif ZAP ne reçoive pas de 429. Le déploiement reste protégé par WAF (règle de débit) et par le groupe de sécurité limité à CloudFront. Pour la production, laisser `1` |
 | `DATABASE_URL_MIGRATE` | uniquement dans le job `migrate` | hors schéma de l'application (lu par `prisma.config.ts`) |
 
 Vérification exécutée : `parseConfig` appelé avec ce jeu de variables renvoie une configuration valide (`TRUST_PROXY=2`, CORS exact, clé Gemini absente). Le même appel avec `TRUST_PROXY=true` en production est refusé (`ConfigError`).

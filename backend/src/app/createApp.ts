@@ -39,7 +39,7 @@ export function createApp({
   prisma = getPrisma(config),
   extendApiRouter,
   sessionEvents = createSessionEvents({ logger }),
-  messaging = createMessaging(prisma, { logger }),
+  messaging = createMessaging(prisma, { logger, quota: { multiplier: config.QUOTA_MULTIPLIER } }),
   assistant,
   quotas,
 }: AppOptions): Express {

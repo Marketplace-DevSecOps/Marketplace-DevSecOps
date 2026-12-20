@@ -96,6 +96,7 @@ Noms uniquement. Source : `backend/src/infrastructure/config.ts` et `backend/.en
 | `JWT_AUDIENCE` | Audience des jetons | non | `marketplace-clients` |
 | `ASSISTANT_MODE` | Fournisseur de l'assistant | non | `mock` (défaut) ou `provider` pour l'adaptateur Gemini ; le mode `provider` exige `GEMINI_API_KEY` côté backend |
 | `ASSISTANT_TIMEOUT_MS` | Délai d'un tour d'assistant | non | `8000`; entier de 1000 à 15000 |
+| `QUOTA_MULTIPLIER` | Multiplicateur des quotas anti-abus (connexion, inscription, recherche, messages, assistant) | non | `1` (limites de production); entier de 1 à 1000. Réservé au staging pour un scan DAST actif (risque accepté) |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_TEST_DB` | Création des conteneurs PostgreSQL | oui pour Docker Compose | utilisées par `docker-compose.yml` |
 | `POSTGRES_PORT`, `POSTGRES_TEST_PORT` | Ports hôte des deux bases | oui pour Docker Compose | `5432` et `5433` dans `.env.example` |
 

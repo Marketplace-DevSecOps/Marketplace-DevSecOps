@@ -70,6 +70,9 @@ export type AssistantMode = (typeof ASSISTANT_MODES)[number];
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const GEMINI_MODEL_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
 
+export const QUOTA_MULTIPLIER_MAX = 1000;
+const QUOTA_MULTIPLIER_MESSAGE = `must be an integer between 1 and ${String(QUOTA_MULTIPLIER_MAX)}`;
+
 const MIN_JWT_SECRET_LENGTH = 32;
 // Markers used by .env.example and the test setup; production refuses them.
 const PLACEHOLDER_SECRET_MARKERS = ['change-me', 'test-only'];
@@ -172,6 +175,14 @@ const configSchema = z
       .min(ASSISTANT_TIMEOUT_MIN_MS, { error: ASSISTANT_TIMEOUT_MESSAGE })
       .max(ASSISTANT_TIMEOUT_MAX_MS, { error: ASSISTANT_TIMEOUT_MESSAGE })
       .default(ASSISTANT_TIMEOUT_DEFAULT_MS),
+    // Multiplies the default abuse quotas (login, registration, listings, conversations,
+    // search, messages, assistant). 1 keeps the production limits; staging DAST raises it.
+    QUOTA_MULTIPLIER: z.coerce
+      .number({ error: QUOTA_MULTIPLIER_MESSAGE })
+      .int({ error: QUOTA_MULTIPLIER_MESSAGE })
+      .min(1, { error: QUOTA_MULTIPLIER_MESSAGE })
+      .max(QUOTA_MULTIPLIER_MAX, { error: QUOTA_MULTIPLIER_MESSAGE })
+      .default(1),
   })
   .superRefine((config, ctx) => {
     if (config.NODE_ENV === 'test' && config.DATABASE_URL_TEST === undefined) {

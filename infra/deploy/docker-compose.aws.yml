@@ -68,6 +68,9 @@ services:
       JWT_AUDIENCE: marketplace-clients
       ASSISTANT_MODE: ${ASSISTANT_MODE:-mock}
       ASSISTANT_TIMEOUT_MS: "8000"
+      # Accepted risk (staging only): abuse quotas x50 so the authenticated ZAP active scan is not
+      # answered with 429. The production default is 1. See docs/backend/operations-guide.md.
+      QUOTA_MULTIPLIER: ${QUOTA_MULTIPLIER:-50}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     tmpfs:

@@ -48,7 +48,7 @@ export async function startServer({
 }: StartServerOptions): Promise<RunningServer> {
   // One instance of each, shared by REST (createApp) and Socket.IO (createRealtime).
   const sessionEvents = createSessionEvents({ logger });
-  const messaging = createMessaging(prisma, { logger });
+  const messaging = createMessaging(prisma, { logger, quota: { multiplier: config.QUOTA_MULTIPLIER } });
   const app = createApp({ config, logger, prisma, sessionEvents, messaging });
   const server = createServer(app);
   const realtime = createRealtime(server, { config, prisma, sessionEvents, messaging });

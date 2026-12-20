@@ -48,7 +48,11 @@ variable "enable_waf" {
 variable "waf_rate_limit" {
   description = "WAF rate-based rule: max requests per IP per 5 minutes before blocking."
   type        = number
-  default     = 2000
+  # 2000 blocked the single-IP authenticated ZAP API scan on run 50663252079
+  # (runner got 403 after the scan, so the DAST result was invalid). Staging uses
+  # 20000 so the scan completes; the rule still stops floods. Accepted staging risk,
+  # recorded in docs/aws; production should go back to a low value.
+  default = 20000
 }
 
 variable "instance_type" {

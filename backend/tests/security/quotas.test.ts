@@ -64,6 +64,7 @@ describe('production limits', () => {
       registerPerIp: 20,
       productCreatesPerUser: 20,
       productUpdatesPerUser: 60,
+      productImagesPerUser: 60,
       conversationOpensPerUser: 60,
       productSearchesPerIp: 120,
     });

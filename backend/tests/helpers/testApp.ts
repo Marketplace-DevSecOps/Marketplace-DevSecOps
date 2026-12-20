@@ -7,6 +7,7 @@ import { parseConfig } from '../../src/infrastructure/config.js';
 import { createLogger } from '../../src/infrastructure/logger.js';
 import type { QuotaLimits } from '../../src/middlewares/quotas.js';
 import type { AssistantOptions } from '../../src/modules/assistant/assistant.routes.js';
+import type { MediaStorage } from '../../src/modules/media/media.storage.js';
 import type { SessionEvents } from '../../src/modules/auth/session-events.js';
 
 export const ALLOWED_ORIGIN = 'http://localhost:5173';
@@ -29,6 +30,7 @@ export const RELAXED_QUOTAS: Readonly<QuotaLimits> = Object.freeze({
   registerPerIp: 10_000,
   productCreatesPerUser: 10_000,
   productUpdatesPerUser: 10_000,
+  productImagesPerUser: 10_000,
   conversationOpensPerUser: 10_000,
   productSearchesPerIp: 10_000,
 });
@@ -46,6 +48,8 @@ export interface TestAppOptions {
   messaging?: Messaging;
   /** Assistant overrides (provider, deadline, quotas, catalogue search). */
   assistant?: AssistantOptions;
+  /** Picture storage (in-memory fake); omitted: built from the env, so unset means pictures disabled. */
+  media?: MediaStorage | null;
   /** Abuse quota limits; defaults to RELAXED_QUOTAS, `{}` gives the production limits. */
   quotas?: Partial<QuotaLimits>;
 }
@@ -58,6 +62,7 @@ export function buildTestApp({
   sessionEvents,
   messaging,
   assistant,
+  media,
   quotas = RELAXED_QUOTAS,
 }: TestAppOptions = {}) {
   const config = parseConfig({ ...TEST_ENV, ...(captureLogs ? { LOG_LEVEL: 'info' } : {}), ...env });
@@ -77,6 +82,7 @@ export function buildTestApp({
     ...(sessionEvents ? { sessionEvents } : {}),
     ...(messaging ? { messaging } : {}),
     ...(assistant ? { assistant } : {}),
+    ...(media !== undefined ? { media } : {}),
     quotas,
   });
   return { app, logger, logs: () => lines.join('') };

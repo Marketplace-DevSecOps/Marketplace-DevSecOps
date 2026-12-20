@@ -22,6 +22,7 @@ function product(n: number): ProductDto {
     currency: 'MAD',
     categoryId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     seller: SELLER,
+    images: [],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   };

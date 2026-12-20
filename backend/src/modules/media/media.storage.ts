@@ -4,8 +4,8 @@
  * a request.
  *
  * Layout: `uploads/<productId>/<imageId>` holds the raw browser upload (the bucket
- * lifecycle deletes it after one day); `products/<productId>/<imageId>.<ext>` holds the
- * re-encoded image served through CloudFront.
+ * lifecycle deletes it after one day); `media/<productId>/<imageId>.webp` holds the
+ * re-encoded image served through CloudFront (the `/media/*` behavior).
  */
 export const MEDIA_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export type MediaContentType = (typeof MEDIA_CONTENT_TYPES)[number];
@@ -20,8 +20,8 @@ export function uploadKey(productId: string, imageId: string): string {
   return `uploads/${productId}/${imageId}`;
 }
 
-export function publicKey(productId: string, imageId: string, contentType: MediaContentType): string {
-  return `products/${productId}/${imageId}.${MEDIA_EXTENSIONS[contentType]}`;
+export function publicKey(productId: string, imageId: string): string {
+  return `media/${productId}/${imageId}.webp`;
 }
 
 export interface UploadSlotRequest {
@@ -53,6 +53,6 @@ export interface MediaStorage {
   putObject(key: string, body: Buffer, contentType: MediaContentType): Promise<void>;
   /** Idempotent: deleting a missing key succeeds. */
   deleteObject(key: string): Promise<void>;
-  /** Public CDN URL of a key under `products/`. */
+  /** Public CDN URL of a key under `media/`. */
   publicUrl(key: string): string;
 }

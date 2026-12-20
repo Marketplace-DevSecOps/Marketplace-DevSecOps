@@ -1,4 +1,4 @@
-import type { Category, Conversation, Message, Product, User } from '../generated/prisma/client.js';
+import type { Category, Conversation, Message, Product, ProductImage, User } from '../generated/prisma/client.js';
 
 /**
  * DTO mappers: the only way a database row reaches a response.
@@ -56,6 +56,33 @@ export function toCurrentUserDto(row: Pick<User, 'id' | 'email' | 'displayName' 
   };
 }
 
+/** READY picture of a listing; url is the public CDN address of the re-encoded WebP. */
+export interface ProductImageDto {
+  id: string;
+  url: string;
+  width: number;
+  height: number;
+}
+
+export type ProductImageRow = Pick<ProductImage, 'id' | 'storageKey' | 'width' | 'height'>;
+
+/** Builds the public URL of a storage key; absent when pictures are not configured. */
+export type ImageUrlBuilder = (storageKey: string) => string;
+
+export function toProductImageDto(row: ProductImageRow, imageUrl: ImageUrlBuilder): ProductImageDto | null {
+  // READY rows always carry their dimensions; a row without them is not shown.
+  if (row.width === null || row.height === null) return null;
+  return { id: row.id, url: imageUrl(row.storageKey), width: row.width, height: row.height };
+}
+
+function toImageDtos(rows: readonly ProductImageRow[], imageUrl: ImageUrlBuilder | undefined): ProductImageDto[] {
+  if (imageUrl === undefined) return [];
+  return rows.flatMap((row) => {
+    const dto = toProductImageDto(row, imageUrl);
+    return dto === null ? [] : [dto];
+  });
+}
+
 /** Public view of an active product listing. */
 export interface ProductDto {
   id: string;
@@ -65,6 +92,8 @@ export interface ProductDto {
   currency: string;
   categoryId: string;
   seller: PublicSellerDto;
+  /** READY pictures in display order; empty when none or when picture storage is not configured. */
+  images: ProductImageDto[];
   createdAt: string;
   updatedAt: string;
 }
@@ -72,9 +101,9 @@ export interface ProductDto {
 export type ProductRow = Pick<
   Product,
   'id' | 'title' | 'description' | 'price' | 'currency' | 'categoryId' | 'createdAt' | 'updatedAt'
-> & { seller: Pick<User, 'id' | 'displayName'> };
+> & { seller: Pick<User, 'id' | 'displayName'>; images: ProductImageRow[] };
 
-export function toProductDto(row: ProductRow): ProductDto {
+export function toProductDto(row: ProductRow, imageUrl?: ImageUrlBuilder): ProductDto {
   return {
     id: row.id,
     title: row.title,
@@ -83,6 +112,7 @@ export function toProductDto(row: ProductRow): ProductDto {
     currency: row.currency,
     categoryId: row.categoryId,
     seller: toPublicSellerDto(row.seller),
+    images: toImageDtos(row.images, imageUrl),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -100,8 +130,10 @@ export interface OwnProductDto extends ProductDto {
 
 export type OwnProductRow = ProductRow & Pick<Product, 'status' | 'version'>;
 
-export function toOwnProductDto(row: OwnProductRow): OwnProductDto {
-  return { ...toProductDto(row), status: row.status, version: row.version };
+export function toOwnProductDto(row: OwnProductRow, imageUrl?: ImageUrlBuilder): OwnProductDto {
+  // A removed listing keeps its pictures hidden, like the listing itself.
+  const dto = toProductDto(row, row.status === 'REMOVED' ? undefined : imageUrl);
+  return { ...dto, status: row.status, version: row.version };
 }
 
 /**

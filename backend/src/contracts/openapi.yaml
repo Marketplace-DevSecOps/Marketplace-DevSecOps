@@ -499,6 +499,7 @@ paths:
                         currency: MAD
                         categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
                         seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                        images: []
                         createdAt: '2026-11-30T10:15:00.000Z'
                         updatedAt: '2026-11-30T10:15:00.000Z'
                     nextCursor: eyJzIjoibmV3ZXN0IiwiZiI6Ii4uLiJ9
@@ -569,6 +570,7 @@ paths:
                     currency: MAD
                     categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
                     seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                    images: []
                     createdAt: '2026-11-30T10:15:00.000Z'
                     updatedAt: '2026-11-30T10:15:00.000Z'
                     status: ACTIVE
@@ -669,6 +671,7 @@ paths:
                     currency: MAD
                     categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
                     seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                    images: []
                     createdAt: '2026-11-30T10:15:00.000Z'
                     updatedAt: '2026-11-30T11:00:00.000Z'
                     status: ACTIVE
@@ -716,6 +719,141 @@ paths:
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /products/{id}/images/upload-url:
+    parameters:
+      - { $ref: '#/components/parameters/IdPath' }
+    post:
+      tags: [products]
+      operationId: createProductImageUploadUrl
+      summary: Reserve a picture slot and get a presigned upload.
+      description: |
+        Owner only (an unknown product, someone else's and a removed one are the same
+        404 NOT_FOUND). Creates a PENDING picture and returns a presigned S3 POST for
+        one key, the exact contentType and a size range, valid 5 minutes at most.
+        Upload the file straight to upload.url (fields first, ile last), then call
+        confirm. A product holds at most 5 pictures (READY plus pending slots younger
+        than 15 minutes); beyond that 409 CONFLICT. sizeBytes above the server limit
+        is a 400 VALIDATION_ERROR. When picture storage is not configured the answer is
+        503 SERVICE_UNAVAILABLE. Quota: 60 picture operations per hour per user.
+      x-api-ref: API-08
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UploadProductImageRequest' }
+            examples:
+              jpeg:
+                value: { contentType: image/jpeg, sizeBytes: 482113 }
+      responses:
+        '201':
+          description: Upload slot.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductImageUploadSlot' }
+              examples:
+                slot:
+                  value:
+                    imageId: 4c9d1e2f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+                    upload:
+                      url: https://media-bucket.s3.eu-north-1.amazonaws.com/
+                      fields: { key: uploads/3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47/4c9d1e2f-6a7b-4c8d-9e0f-1a2b3c4d5e6f, Content-Type: image/jpeg, Policy: example-policy, X-Amz-Signature: example-signature }
+                    expiresInSeconds: 300
+        '409': { $ref: '#/components/responses/Conflict' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /products/{id}/images/{imageId}/confirm:
+    parameters:
+      - { $ref: '#/components/parameters/IdPath' }
+      - name: imageId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Id' }
+    post:
+      tags: [products]
+      operationId: confirmProductImage
+      summary: Validate the uploaded file and publish the picture.
+      description: |
+        Owner only. Reads the uploaded object, checks it is a still JPEG, PNG or WebP
+        (at most 40 megapixels, not animated), applies the EXIF orientation, resizes to
+        at most 1600 px and re-encodes to WebP, which drops all metadata (EXIF, GPS).
+        The raw upload is deleted. Any validation failure is a neutral
+        400 VALIDATION_ERROR and the upload is deleted. Confirming a READY picture
+        returns it again. No body.
+      x-api-ref: API-08
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The READY picture.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductImage' }
+              examples:
+                image:
+                  value:
+                    id: 4c9d1e2f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+                    url: https://d1234example.cloudfront.net/media/3f1c9a52-7b4e-4d21-9a0e-5c8b2d6e1f47/4c9d1e2f-6a7b-4c8d-9e0f-1a2b3c4d5e6f.webp
+                    width: 1600
+                    height: 1067
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /products/{id}/images/{imageId}:
+    parameters:
+      - { $ref: '#/components/parameters/IdPath' }
+      - name: imageId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Id' }
+    delete:
+      tags: [products]
+      operationId: removeProductImage
+      summary: Delete a picture of an own listing.
+      description: |
+        Owner only. Deletes the stored objects and the row. Unknown, someone else's and
+        removed-listing pictures are the same 404 NOT_FOUND.
+      x-api-ref: API-08
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Picture deleted.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Cache-Control: { $ref: '#/components/headers/Cache-Control-No-Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CorsForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /users/me/products:
     get:
       tags: [products]
@@ -757,6 +895,7 @@ paths:
                         currency: MAD
                         categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
                         seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                        images: []
                         createdAt: '2026-11-30T10:15:00.000Z'
                         updatedAt: '2026-11-30T12:00:00.000Z'
                         status: REMOVED
@@ -1157,6 +1296,7 @@ paths:
                         currency: MAD
                         categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
                         seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+                        images: []
                         createdAt: '2026-11-30T10:15:00.000Z'
                         updatedAt: '2026-11-30T10:15:00.000Z'
                     requestId: 5e0c2a9b-8f1d-4c3e-9a7b-6d5e4f3a2b1c
@@ -1326,6 +1466,7 @@ components:
         currency: MAD
         categoryId: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b
         seller: { id: 9d2e4c61-3a5b-4f7c-8e9d-1a2b3c4d5e6f, displayName: Vendeur A }
+        images: []
         createdAt: '2026-11-30T10:15:00.000Z'
         updatedAt: '2026-11-30T10:15:00.000Z'
     Conversation:
@@ -1618,10 +1759,42 @@ components:
       properties:
         id: { $ref: '#/components/schemas/Id' }
         displayName: { type: string, maxLength: 50 }
+    ProductImage:
+      type: object
+      additionalProperties: false
+      required: [id, url, width, height]
+      description: ProductImageDto. READY picture, re-encoded to WebP (at most 1600 px on the longest side).
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        url: { type: string, format: uri, description: Public CDN address (MEDIA_PUBLIC_BASE_URL + path). }
+        width: { type: integer, minimum: 1 }
+        height: { type: integer, minimum: 1 }
+    ProductImageUploadSlot:
+      type: object
+      additionalProperties: false
+      required: [imageId, upload, expiresInSeconds]
+      properties:
+        imageId: { $ref: '#/components/schemas/Id' }
+        upload:
+          type: object
+          additionalProperties: false
+          required: [url, fields]
+          description: Presigned S3 POST. Send every field first, then the file part last, as multipart/form-data to url.
+          properties:
+            url: { type: string, format: uri }
+            fields: { type: object, additionalProperties: { type: string } }
+        expiresInSeconds: { type: integer, minimum: 1, maximum: 300 }
+    UploadProductImageRequest:
+      type: object
+      additionalProperties: false
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        sizeBytes: { type: integer, minimum: 1, description: At most MEDIA_MAX_BYTES (default 5 MiB, ceiling 10 MiB). }
     Product:
       type: object
       additionalProperties: false
-      required: [id, title, description, price, currency, categoryId, seller, createdAt, updatedAt]
+      required: [id, title, description, price, currency, categoryId, seller, images, createdAt, updatedAt]
       description: ProductDto (toProductDto). Public view of an active listing.
       properties:
         id: { $ref: '#/components/schemas/Id' }
@@ -1631,6 +1804,11 @@ components:
         currency: { $ref: '#/components/schemas/Currency' }
         categoryId: { $ref: '#/components/schemas/Id' }
         seller: { $ref: '#/components/schemas/PublicSeller' }
+        images:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/ProductImage' }
+          description: READY pictures in display order; empty when none or when picture storage is not configured.
         createdAt: { $ref: '#/components/schemas/Timestamp' }
         updatedAt: { $ref: '#/components/schemas/Timestamp' }
     OwnProduct:
@@ -1640,7 +1818,7 @@ components:
         fields plus `status` and `version`.
       type: object
       additionalProperties: false
-      required: [id, title, description, price, currency, categoryId, seller, createdAt, updatedAt, status, version]
+      required: [id, title, description, price, currency, categoryId, seller, images, createdAt, updatedAt, status, version]
       properties:
         id: { $ref: '#/components/schemas/Id' }
         title: { type: string, maxLength: 120 }
@@ -1649,6 +1827,11 @@ components:
         currency: { $ref: '#/components/schemas/Currency' }
         categoryId: { $ref: '#/components/schemas/Id' }
         seller: { $ref: '#/components/schemas/PublicSeller' }
+        images:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/ProductImage' }
+          description: READY pictures in display order; empty when none or when picture storage is not configured.
         createdAt: { $ref: '#/components/schemas/Timestamp' }
         updatedAt: { $ref: '#/components/schemas/Timestamp' }
         status: { type: string, enum: [ACTIVE, REMOVED] }

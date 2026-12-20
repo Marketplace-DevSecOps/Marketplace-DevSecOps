@@ -10,6 +10,7 @@ import {
   searchProductsSchemas,
   updateProductSchemas,
 } from './products.controller.js';
+import type { MediaStorage } from '../media/media.storage.js';
 import { createProductsRepository } from './products.repository.js';
 import { createProductsService } from './products.service.js';
 
@@ -22,8 +23,9 @@ export function createProductsRouter(
   prisma: PrismaClient,
   requireAuth: RequestHandler,
   quotas: Pick<AbuseLimiters, 'productSearch' | 'productCreate' | 'productUpdate'>,
+  media: MediaStorage | null = null,
 ): Router {
-  const controller = createProductsController(createProductsService(createProductsRepository(prisma)));
+  const controller = createProductsController(createProductsService(createProductsRepository(prisma), media));
   const router = Router();
   router.get('/products', quotas.productSearch, validate(searchProductsSchemas), controller.search);
   router.post('/products', requireAuth, quotas.productCreate, validate(createProductSchemas), controller.create);

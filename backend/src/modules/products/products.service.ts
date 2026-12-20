@@ -1,8 +1,16 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { toOwnProductDto, toProductDto, type OwnProductDto, type ProductDto } from '../../contracts/dto.js';
+import {
+  toOwnProductDto,
+  toProductDto,
+  type OwnProductDto,
+  type OwnProductRow,
+  type ProductDto,
+  type ProductRow,
+} from '../../contracts/dto.js';
 import { buildPage, decodeCursor, type Page } from '../../contracts/pagination.js';
 import { AppError } from '../../middlewares/errors.js';
+import type { MediaStorage } from '../media/media.storage.js';
 import type { ProductsRepository, SearchPosition } from './products.repository.js';
 import {
   PRICE_PATTERN,
@@ -90,7 +98,11 @@ const ownCursorSchema = z.strictObject({
   id: z.uuid(),
 });
 
-export function createProductsService(repository: ProductsRepository): ProductsService {
+export function createProductsService(repository: ProductsRepository, media: MediaStorage | null = null): ProductsService {
+  // Without picture storage products expose no images.
+  const imageUrl = media === null ? undefined : (key: string) => media.publicUrl(key);
+  const publicDto = (row: ProductRow) => toProductDto(row, imageUrl);
+  const ownDto = (row: OwnProductRow) => toOwnProductDto(row, imageUrl);
   return {
     async search({ q, categoryId, minPrice, maxPrice, sort, cursor, limit }) {
       const scope = cursorScope('catalogue', { sort, q, categoryId, minPrice, maxPrice });
@@ -101,7 +113,7 @@ export function createProductsService(repository: ProductsRepository): ProductsS
         after = { key: decodeSearchKey(sort, position.k), id: position.id };
       }
       const rows = await repository.searchPublic({ q, categoryId, minPrice, maxPrice, sort, after, take: limit + 1 });
-      return buildPage(rows, limit, toProductDto, (row) => ({
+      return buildPage(rows, limit, publicDto, (row) => ({
         s: sort,
         f: scope,
         k: encodeSearchKey(sort, row),
@@ -112,7 +124,7 @@ export function createProductsService(repository: ProductsRepository): ProductsS
     async getPublic(productId) {
       const row = await repository.findPublicById(productId);
       if (row === null) throw new AppError('NOT_FOUND');
-      return toProductDto(row);
+      return publicDto(row);
     },
 
     async listOwn(sellerId, { status, cursor, limit }) {
@@ -125,7 +137,7 @@ export function createProductsService(repository: ProductsRepository): ProductsS
         after = { createdAt: new Date(position.c), id: position.id };
       }
       const rows = await repository.listOwn({ sellerId, status, after, take: limit + 1 });
-      return buildPage(rows, limit, toOwnProductDto, (row) => ({
+      return buildPage(rows, limit, ownDto, (row) => ({
         f: scope,
         c: row.createdAt.toISOString(),
         id: row.id,
@@ -135,14 +147,14 @@ export function createProductsService(repository: ProductsRepository): ProductsS
     async create(sellerId, input) {
       const row = await repository.create({ ...input, sellerId });
       if (row === null) throw invalidCategory();
-      return toOwnProductDto(row);
+      return ownDto(row);
     },
 
     async update(sellerId, productId, { version, ...fields }) {
       const result = await repository.update({ productId, sellerId, version, fields });
       switch (result.outcome) {
         case 'updated':
-          return toOwnProductDto(result.row);
+          return ownDto(result.row);
         case 'not_found':
           throw new AppError('NOT_FOUND');
         case 'conflict':

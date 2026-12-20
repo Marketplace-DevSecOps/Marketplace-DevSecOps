@@ -12,6 +12,8 @@ export const REGISTRATIONS_PER_IP_PER_HOUR = 20;
 export const PRODUCT_CREATES_PER_USER_PER_HOUR = 20;
 /** PATCH /products/:id per user per hour. */
 export const PRODUCT_UPDATES_PER_USER_PER_HOUR = 60;
+/** Picture upload slots, confirmations and deletions per user per hour (image decoding costs CPU). */
+export const PRODUCT_IMAGE_OPS_PER_USER_PER_HOUR = 60;
 /** POST /conversations per user per hour, re-opens included. */
 export const CONVERSATION_OPENS_PER_USER_PER_HOUR = 60;
 /** GET /products (public search) per IP per minute (scraping). */
@@ -21,6 +23,7 @@ export interface QuotaLimits {
   registerPerIp: number;
   productCreatesPerUser: number;
   productUpdatesPerUser: number;
+  productImagesPerUser: number;
   conversationOpensPerUser: number;
   productSearchesPerIp: number;
 }
@@ -29,6 +32,7 @@ export const DEFAULT_QUOTA_LIMITS: Readonly<QuotaLimits> = Object.freeze({
   registerPerIp: REGISTRATIONS_PER_IP_PER_HOUR,
   productCreatesPerUser: PRODUCT_CREATES_PER_USER_PER_HOUR,
   productUpdatesPerUser: PRODUCT_UPDATES_PER_USER_PER_HOUR,
+  productImagesPerUser: PRODUCT_IMAGE_OPS_PER_USER_PER_HOUR,
   conversationOpensPerUser: CONVERSATION_OPENS_PER_USER_PER_HOUR,
   productSearchesPerIp: PRODUCT_SEARCHES_PER_IP_PER_MINUTE,
 });
@@ -42,6 +46,8 @@ export interface AbuseLimiters {
   productCreate: RequestHandler;
   /** After requireAuth and before validation. */
   productUpdate: RequestHandler;
+  /** After requireAuth and before validation. */
+  productImage: RequestHandler;
   /** After requireAuth and before validation. */
   conversationOpen: RequestHandler;
 }
@@ -61,6 +67,7 @@ export function createAbuseLimiters(overrides: Partial<QuotaLimits> = {}, multip
     registerPerIp: DEFAULT_QUOTA_LIMITS.registerPerIp * multiplier,
     productCreatesPerUser: DEFAULT_QUOTA_LIMITS.productCreatesPerUser * multiplier,
     productUpdatesPerUser: DEFAULT_QUOTA_LIMITS.productUpdatesPerUser * multiplier,
+    productImagesPerUser: DEFAULT_QUOTA_LIMITS.productImagesPerUser * multiplier,
     conversationOpensPerUser: DEFAULT_QUOTA_LIMITS.conversationOpensPerUser * multiplier,
     productSearchesPerIp: DEFAULT_QUOTA_LIMITS.productSearchesPerIp * multiplier,
   };
@@ -103,6 +110,13 @@ export function createAbuseLimiters(overrides: Partial<QuotaLimits> = {}, multip
       windowMs: QUOTA_HOUR_MS,
       limit: limits.productUpdatesPerUser,
       identifier: 'product-update-user',
+      keyGenerator: byUser,
+    }),
+    productImage: rateLimit({
+      ...common,
+      windowMs: QUOTA_HOUR_MS,
+      limit: limits.productImagesPerUser,
+      identifier: 'product-image-user',
       keyGenerator: byUser,
     }),
     conversationOpen: rateLimit({

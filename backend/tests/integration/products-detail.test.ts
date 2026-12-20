@@ -49,6 +49,7 @@ describe('GET /api/v1/products/:id (API-06)', () => {
       currency: 'MAD',
       categoryId: category.id,
       seller: { id: seller.id, displayName: 'Vendeuse' },
+      images: [],
       createdAt: product.createdAt.toISOString(),
       updatedAt: product.updatedAt.toISOString(),
     });

@@ -26,6 +26,7 @@ function productRow() {
     version: 3,
     createdAt,
     updatedAt,
+    images: [],
     seller: {
       id: 'u-1',
       email: 'seller@example.test',
@@ -60,6 +61,7 @@ describe('toProductDto', () => {
       currency: 'MAD',
       categoryId: 'c-1',
       seller: { id: 'u-1', displayName: 'Seller' },
+      images: [],
       createdAt: '2025-01-02T03:04:05.678Z',
       updatedAt: '2025-01-03T00:00:00.000Z',
     });

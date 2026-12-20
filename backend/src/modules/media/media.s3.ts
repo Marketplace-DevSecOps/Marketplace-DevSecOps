@@ -76,6 +76,6 @@ export class S3MediaStorage implements MediaStorage {
   }
 
   publicUrl(key: string): string {
-    return `${this.publicBaseUrl}/media/${key}`;
+    return `${this.publicBaseUrl}/${key}`;
   }
 }

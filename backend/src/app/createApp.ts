@@ -10,6 +10,7 @@ import { cors } from '../middlewares/cors.js';
 import { errorHandler, notFoundHandler } from '../middlewares/errors.js';
 import type { QuotaLimits } from '../middlewares/quotas.js';
 import { requireJsonBody } from '../middlewares/requireJsonBody.js';
+import type { MediaStorage } from '../modules/media/media.storage.js';
 import type { AssistantOptions } from '../modules/assistant/assistant.routes.js';
 import { createSessionEvents, type SessionEvents } from '../modules/auth/session-events.js';
 import { createMessaging, type Messaging } from './messaging.js';
@@ -28,6 +29,8 @@ export interface AppOptions {
   messaging?: Messaging;
   /** Assistant provider, deadline, quotas and catalogue search overrides (used by tests only). */
   assistant?: AssistantOptions;
+  /** Picture storage override (tests); omitted: built from MEDIA_BUCKET, null: pictures disabled. */
+  media?: MediaStorage | null;
   /** Limits of the registration, listing, conversation and search quotas (used by tests only). */
   quotas?: Partial<QuotaLimits>;
 }
@@ -41,6 +44,7 @@ export function createApp({
   sessionEvents = createSessionEvents({ logger }),
   messaging = createMessaging(prisma, { logger, quota: { multiplier: config.QUOTA_MULTIPLIER } }),
   assistant,
+  media,
   quotas,
 }: AppOptions): Express {
   const app = express();
@@ -101,6 +105,7 @@ export function createApp({
     messaging,
     logger,
     ...(assistant ? { assistant } : {}),
+    ...(media !== undefined ? { media } : {}),
     ...(quotas ? { quotas } : {}),
   });
   extendApiRouter?.(apiRouter);

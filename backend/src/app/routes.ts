@@ -16,6 +16,9 @@ import { createAccessTokenService } from '../modules/auth/tokens.js';
 import { createCategoriesRouter } from '../modules/categories/categories.routes.js';
 import { createConversationsRouter } from '../modules/conversations/conversations.routes.js';
 import { createHealthRouter } from '../modules/health/health.routes.js';
+import { createProductImagesRouter } from '../modules/media/media.routes.js';
+import { createMediaStorage } from '../modules/media/media.factory.js';
+import type { MediaStorage } from '../modules/media/media.storage.js';
 import { createMessagesRouter } from '../modules/messages/messages.routes.js';
 import { createProductsRepository } from '../modules/products/products.repository.js';
 import { createProductsRouter } from '../modules/products/products.routes.js';
@@ -34,6 +37,8 @@ export interface ApiDependencies {
   assistant?: AssistantOptions;
   /** Limits of the abuse quotas (tests only); defaults to DEFAULT_QUOTA_LIMITS. */
   quotas?: Partial<QuotaLimits>;
+  /** Picture storage; defaults to the one configured by MEDIA_BUCKET, null disables pictures (tests). */
+  media?: MediaStorage | null;
   /** App logger, for security events raised outside a request logger (refresh-token reuse). */
   logger?: Logger;
 }
@@ -46,6 +51,7 @@ export function createApiRouter({
   messaging,
   assistant = {},
   quotas = {},
+  media = createMediaStorage(config),
   logger,
 }: ApiDependencies): Router {
   const sessions = createSessionsService(createSessionsRepository(prisma), {
@@ -62,14 +68,15 @@ export function createApiRouter({
   router.use(createAuthRouter({ prisma, config, sessions, tokens, registerLimiter: abuse.register }));
   router.use(createUsersRouter(prisma, requireAuth));
   router.use(createCategoriesRouter(prisma));
-  router.use(createProductsRouter(prisma, requireAuth, abuse));
+  router.use(createProductsRouter(prisma, requireAuth, abuse, media));
+  router.use(createProductImagesRouter(prisma, requireAuth, abuse, media, config.MEDIA_MAX_BYTES));
   router.use(createConversationsRouter(messaging.conversations, requireAuth, abuse.conversationOpen));
   router.use(createMessagesRouter(messaging, requireAuth));
   // API-12. In provider mode, the Gemini adapter reads its key from the backend environment.
   const assistantService = createAssistantService({
     provider: resolveAssistantProvider(config, assistant.provider),
     // Same public-visibility search as GET /products.
-    products: assistant.products ?? createProductsService(createProductsRepository(prisma)),
+    products: assistant.products ?? createProductsService(createProductsRepository(prisma), media),
     timeoutMs: assistant.timeoutMs ?? config.ASSISTANT_TIMEOUT_MS,
   });
   router.use(

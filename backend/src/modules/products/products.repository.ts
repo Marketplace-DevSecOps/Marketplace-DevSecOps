@@ -10,6 +10,15 @@ import type { ProductSort } from './products.schemas.js';
  * price and id filters go through Prisma's parameterized query builder.
  */
 
+/** Pictures of a listing: READY only, in display order. */
+export const MAX_IMAGES_PER_PRODUCT = 5;
+const READY_IMAGES = {
+  where: { status: 'READY' },
+  orderBy: [{ position: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+  take: MAX_IMAGES_PER_PRODUCT,
+  select: { id: true, storageKey: true, width: true, height: true },
+} satisfies Prisma.Product$imagesArgs;
+
 /** Columns read for the public ProductDto. */
 export const PRODUCT_SELECT = {
   id: true,
@@ -21,6 +30,7 @@ export const PRODUCT_SELECT = {
   createdAt: true,
   updatedAt: true,
   seller: { select: { id: true, displayName: true } },
+  images: READY_IMAGES,
 } as const;
 
 /** Columns read for the owner OwnProductDto. */

@@ -1,6 +1,6 @@
 rules:
   - id: marketplace-no-eval
     languages: [javascript, typescript]
-    message: Éviter l’exécution dynamique de code.
+    message: "Avoid dynamic code execution."
     severity: ERROR
     pattern: eval(...)

@@ -35,6 +35,9 @@ RUN npm run build
 FROM build AS ci
 
 # CI needs npm, Prisma CLI and the development dependencies for tests/migrations.
+# Match the hosted runner's coverage-export owner without running tests as root.
+RUN adduser -D -u 1001 ci && chown ci:ci /app /app/node_modules
+USER ci
 EXPOSE 3000
 CMD ["node", "dist/server.js"]
 

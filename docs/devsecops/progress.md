@@ -14,3 +14,5 @@ Après b12a63b — 11 contrôles hors ligne réussis, nouvelle analyse requise a
 Après c36568d — Actionlint réussi, Gitleaks bloque le témoin. Démonstration distante à réaliser. (.github/workflows/sast.yml .github/semgrep.yml backend/eslint.web.mjs .githooks docs/devsecops/evidence/shift-left)
 
 Après 288fa3d — Contrôles quotidiens configurés, non exécutés. Valider après fusion sur develop. (.github/workflows/scheduled-security.yml .github/zap/baseline.yaml .github/CODEOWNERS .github/pull_request_template.md .githooks/pre-commit)
+
+Après 6ff5b98 — Run 50714435239, utilisateur root dans la cible ci. Passage à UID 1001, diagnostics de parsing limités aux chemins vérifiés. Actionlint réussi. IaC 50714435063 réussi. Plan 0 ajout, 4 modifications, 0 suppression. Aucun apply. (.github/semgrep.yml .github/workflows/sast.yml .github/workflows/deploy-aws.yml backend/dockerfile backend/src/contracts/openapi.yaml docs/devsecops/evidence/monitoring/README.md)

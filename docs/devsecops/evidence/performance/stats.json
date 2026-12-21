@@ -1,0 +1,568 @@
+{
+  "workflows": {
+    "ci.yml": {
+      "runs_collectes": 19,
+      "runs_succes": 5,
+      "runs_echec": 3,
+      "runs_autres": 11,
+      "duree_run_s": {
+        "n": 8,
+        "mean": 550,
+        "median": 551,
+        "min": 490,
+        "max": 606
+      }
+    },
+    "sast.yml": {
+      "runs_collectes": 20,
+      "runs_succes": 12,
+      "runs_echec": 8,
+      "runs_autres": 0,
+      "duree_run_s": {
+        "n": 20,
+        "mean": 43,
+        "median": 43,
+        "min": 36,
+        "max": 53
+      }
+    },
+    "iac-security.yml": {
+      "runs_collectes": 20,
+      "runs_succes": 20,
+      "runs_echec": 0,
+      "runs_autres": 0,
+      "duree_run_s": {
+        "n": 20,
+        "mean": 37,
+        "median": 35,
+        "min": 29,
+        "max": 50
+      }
+    },
+    "deploy-aws.yml": {
+      "runs_collectes": 8,
+      "runs_succes": 3,
+      "runs_echec": 5,
+      "runs_autres": 0,
+      "duree_run_s": {
+        "n": 8,
+        "mean": 647,
+        "median": 692,
+        "min": 140,
+        "max": 1199
+      }
+    },
+    "cd.yaml": {
+      "runs_collectes": 20,
+      "runs_succes": 0,
+      "runs_echec": 0,
+      "runs_autres": 20,
+      "duree_run_s": null
+    },
+    "scheduled-security.yml": {
+      "runs_collectes": 2,
+      "runs_succes": 0,
+      "runs_echec": 2,
+      "runs_autres": 0,
+      "duree_run_s": {
+        "n": 2,
+        "mean": 60,
+        "median": 60,
+        "min": 54,
+        "max": 65
+      }
+    },
+    "ai-security-review.yml": {
+      "runs_collectes": 13,
+      "runs_succes": 13,
+      "runs_echec": 0,
+      "runs_autres": 0,
+      "duree_run_s": {
+        "n": 13,
+        "mean": 43,
+        "median": 41,
+        "min": 34,
+        "max": 66
+      }
+    }
+  },
+  "jobs": {
+    "ci.yml | Offline operational scripts and coverage": {
+      "workflow": "ci.yml",
+      "job": "Offline operational scripts and coverage",
+      "securite": false,
+      "n": 19,
+      "mean": 36,
+      "median": 38,
+      "min": 21,
+      "max": 53,
+      "non_comptes": 0
+    },
+    "ci.yml | Web tests and coverage": {
+      "workflow": "ci.yml",
+      "job": "Web tests and coverage",
+      "securite": false,
+      "n": 19,
+      "mean": 20,
+      "median": 19,
+      "min": 15,
+      "max": 27,
+      "non_comptes": 0
+    },
+    "ci.yml | SCA - backend": {
+      "workflow": "ci.yml",
+      "job": "SCA - backend",
+      "securite": true,
+      "n": 19,
+      "mean": 17,
+      "median": 16,
+      "min": 13,
+      "max": 21,
+      "non_comptes": 0
+    },
+    "ci.yml | SCA - mobile": {
+      "workflow": "ci.yml",
+      "job": "SCA - mobile",
+      "securite": true,
+      "n": 19,
+      "mean": 29,
+      "median": 28,
+      "min": 22,
+      "max": 38,
+      "non_comptes": 0
+    },
+    "ci.yml | Shared infrastructure security checks / Trivy config scan": {
+      "workflow": "ci.yml",
+      "job": "Shared infrastructure security checks / Trivy config scan",
+      "securite": true,
+      "n": 19,
+      "mean": 23,
+      "median": 23,
+      "min": 19,
+      "max": 27,
+      "non_comptes": 0
+    },
+    "ci.yml | Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)": {
+      "workflow": "ci.yml",
+      "job": "Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",
+      "securite": false,
+      "n": 19,
+      "mean": 19,
+      "median": 19,
+      "min": 16,
+      "max": 22,
+      "non_comptes": 0
+    },
+    "ci.yml | Shared infrastructure security checks / Checkov (soft fail)": {
+      "workflow": "ci.yml",
+      "job": "Shared infrastructure security checks / Checkov (soft fail)",
+      "securite": true,
+      "n": 19,
+      "mean": 22,
+      "median": 22,
+      "min": 17,
+      "max": 29,
+      "non_comptes": 0
+    },
+    "ci.yml | Backend types, tests and coverage": {
+      "workflow": "ci.yml",
+      "job": "Backend types, tests and coverage",
+      "securite": false,
+      "n": 13,
+      "mean": 268,
+      "median": 280,
+      "min": 205,
+      "max": 296,
+      "non_comptes": 6
+    },
+    "ci.yml | SCA - web": {
+      "workflow": "ci.yml",
+      "job": "SCA - web",
+      "securite": true,
+      "n": 19,
+      "mean": 14,
+      "median": 13,
+      "min": 8,
+      "max": 20,
+      "non_comptes": 0
+    },
+    "ci.yml | Shared infrastructure security checks / Terraform fmt, validate, tflint (main)": {
+      "workflow": "ci.yml",
+      "job": "Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",
+      "securite": false,
+      "n": 19,
+      "mean": 21,
+      "median": 21,
+      "min": 14,
+      "max": 24,
+      "non_comptes": 0
+    },
+    "ci.yml | Mobile types, tests and coverage": {
+      "workflow": "ci.yml",
+      "job": "Mobile types, tests and coverage",
+      "securite": false,
+      "n": 17,
+      "mean": 64,
+      "median": 64,
+      "min": 47,
+      "max": 79,
+      "non_comptes": 2
+    },
+    "ci.yml | Secret scanning": {
+      "workflow": "ci.yml",
+      "job": "Secret scanning",
+      "securite": true,
+      "n": 19,
+      "mean": 13,
+      "median": 13,
+      "min": 10,
+      "max": 18,
+      "non_comptes": 0
+    },
+    "ci.yml | Shared Web-mobile-backend protocol integration": {
+      "workflow": "ci.yml",
+      "job": "Shared Web-mobile-backend protocol integration",
+      "securite": false,
+      "n": 12,
+      "mean": 71,
+      "median": 73,
+      "min": 57,
+      "max": 83,
+      "non_comptes": 7
+    },
+    "ci.yml | Build applications and release image": {
+      "workflow": "ci.yml",
+      "job": "Build applications and release image",
+      "securite": false,
+      "n": 10,
+      "mean": 174,
+      "median": 171,
+      "min": 145,
+      "max": 218,
+      "non_comptes": 9
+    },
+    "ci.yml | SAST and SonarQube analysis": {
+      "workflow": "ci.yml",
+      "job": "SAST and SonarQube analysis",
+      "securite": true,
+      "n": 11,
+      "mean": 100,
+      "median": 110,
+      "min": 36,
+      "max": 164,
+      "non_comptes": 8
+    },
+    "ci.yml | Container security scan (backend, marketplace-backend:release)": {
+      "workflow": "ci.yml",
+      "job": "Container security scan (backend, marketplace-backend:release)",
+      "securite": true,
+      "n": 8,
+      "mean": 55,
+      "median": 56,
+      "min": 43,
+      "max": 66,
+      "non_comptes": 2
+    },
+    "ci.yml | Container security scan (mobile, marketplace-mobile:release)": {
+      "workflow": "ci.yml",
+      "job": "Container security scan (mobile, marketplace-mobile:release)",
+      "securite": true,
+      "n": 8,
+      "mean": 68,
+      "median": 67,
+      "min": 60,
+      "max": 86,
+      "non_comptes": 2
+    },
+    "ci.yml | Container security scan (web, marketplace-web:release)": {
+      "workflow": "ci.yml",
+      "job": "Container security scan (web, marketplace-web:release)",
+      "securite": true,
+      "n": 8,
+      "mean": 50,
+      "median": 49,
+      "min": 39,
+      "max": 64,
+      "non_comptes": 2
+    },
+    "ci.yml | Container security scan": {
+      "workflow": "ci.yml",
+      "job": "Container security scan",
+      "securite": true,
+      "non_comptes": 9
+    },
+    "sast.yml | Semgrep ERROR": {
+      "workflow": "sast.yml",
+      "job": "Semgrep ERROR",
+      "securite": true,
+      "n": 20,
+      "mean": 33,
+      "median": 32,
+      "min": 28,
+      "max": 40,
+      "non_comptes": 0
+    },
+    "sast.yml | ESLint backend et web": {
+      "workflow": "sast.yml",
+      "job": "ESLint backend et web",
+      "securite": false,
+      "n": 20,
+      "mean": 21,
+      "median": 21,
+      "min": 11,
+      "max": 29,
+      "non_comptes": 0
+    },
+    "iac-security.yml | Terraform fmt, validate, tflint (main)": {
+      "workflow": "iac-security.yml",
+      "job": "Terraform fmt, validate, tflint (main)",
+      "securite": false,
+      "n": 20,
+      "mean": 20,
+      "median": 21,
+      "min": 15,
+      "max": 23,
+      "non_comptes": 0
+    },
+    "iac-security.yml | Checkov (soft fail)": {
+      "workflow": "iac-security.yml",
+      "job": "Checkov (soft fail)",
+      "securite": true,
+      "n": 20,
+      "mean": 21,
+      "median": 21,
+      "min": 17,
+      "max": 27,
+      "non_comptes": 0
+    },
+    "iac-security.yml | Trivy config scan": {
+      "workflow": "iac-security.yml",
+      "job": "Trivy config scan",
+      "securite": true,
+      "n": 20,
+      "mean": 22,
+      "median": 22,
+      "min": 18,
+      "max": 26,
+      "non_comptes": 0
+    },
+    "iac-security.yml | Terraform fmt, validate, tflint (bootstrap)": {
+      "workflow": "iac-security.yml",
+      "job": "Terraform fmt, validate, tflint (bootstrap)",
+      "securite": false,
+      "n": 20,
+      "mean": 20,
+      "median": 21,
+      "min": 15,
+      "max": 23,
+      "non_comptes": 0
+    },
+    "deploy-aws.yml | Build, scan, SBOM": {
+      "workflow": "deploy-aws.yml",
+      "job": "Build, scan, SBOM",
+      "securite": false,
+      "n": 8,
+      "mean": 142,
+      "median": 143,
+      "min": 125,
+      "max": 160,
+      "non_comptes": 0
+    },
+    "deploy-aws.yml | Require shared CI for the exact staging revision": {
+      "workflow": "deploy-aws.yml",
+      "job": "Require shared CI for the exact staging revision",
+      "securite": false,
+      "n": 7,
+      "mean": 329,
+      "median": 375,
+      "min": 133,
+      "max": 381,
+      "non_comptes": 1
+    },
+    "deploy-aws.yml | Push to ECR and deploy": {
+      "workflow": "deploy-aws.yml",
+      "job": "Push to ECR and deploy",
+      "securite": false,
+      "n": 6,
+      "mean": 175,
+      "median": 174,
+      "min": 155,
+      "max": 195,
+      "non_comptes": 2
+    },
+    "deploy-aws.yml | DAST (authenticated ZAP)": {
+      "workflow": "deploy-aws.yml",
+      "job": "DAST (authenticated ZAP)",
+      "securite": true,
+      "n": 6,
+      "mean": 281,
+      "median": 265,
+      "min": 12,
+      "max": 652,
+      "non_comptes": 2
+    },
+    "cd.yaml | Build backend images": {
+      "workflow": "cd.yaml",
+      "job": "Build backend images",
+      "securite": false,
+      "non_comptes": 20
+    },
+    "cd.yaml | Publish backend image": {
+      "workflow": "cd.yaml",
+      "job": "Publish backend image",
+      "securite": false,
+      "non_comptes": 20
+    },
+    "cd.yaml | Dynamic application security testing": {
+      "workflow": "cd.yaml",
+      "job": "Dynamic application security testing",
+      "securite": false,
+      "non_comptes": 20
+    },
+    "scheduled-security.yml | scan (zap)": {
+      "workflow": "scheduled-security.yml",
+      "job": "scan (zap)",
+      "securite": true,
+      "n": 2,
+      "mean": 50,
+      "median": 50,
+      "min": 44,
+      "max": 55,
+      "non_comptes": 0
+    },
+    "scheduled-security.yml | scan (trivy)": {
+      "workflow": "scheduled-security.yml",
+      "job": "scan (trivy)",
+      "securite": true,
+      "n": 2,
+      "mean": 25,
+      "median": 25,
+      "min": 17,
+      "max": 32,
+      "non_comptes": 0
+    },
+    "scheduled-security.yml | scan (npm)": {
+      "workflow": "scheduled-security.yml",
+      "job": "scan (npm)",
+      "securite": true,
+      "n": 2,
+      "mean": 17,
+      "median": 17,
+      "min": 16,
+      "max": 18,
+      "non_comptes": 0
+    },
+    "ai-security-review.yml | AI security review (advisory)": {
+      "workflow": "ai-security-review.yml",
+      "job": "AI security review (advisory)",
+      "securite": true,
+      "n": 13,
+      "mean": 33,
+      "median": 31,
+      "min": 27,
+      "max": 46,
+      "non_comptes": 0
+    }
+  },
+  "shares": {
+    "ci.yml": {
+      "total_s": 13692,
+      "securite_s": 4723,
+      "zap_s": 0,
+      "trivy_s": 1821,
+      "ia_s": 0
+    },
+    "sast.yml": {
+      "total_s": 1081,
+      "securite_s": 657,
+      "zap_s": 0,
+      "trivy_s": 0,
+      "ia_s": 0
+    },
+    "iac-security.yml": {
+      "total_s": 1656,
+      "securite_s": 861,
+      "zap_s": 0,
+      "trivy_s": 436,
+      "ia_s": 0
+    },
+    "deploy-aws.yml": {
+      "total_s": 6172,
+      "securite_s": 1687,
+      "zap_s": 1687,
+      "trivy_s": 0,
+      "ia_s": 0
+    },
+    "cd.yaml": {
+      "total_s": 0,
+      "securite_s": 0,
+      "zap_s": 0,
+      "trivy_s": 0,
+      "ia_s": 0
+    },
+    "scheduled-security.yml": {
+      "total_s": 182,
+      "securite_s": 182,
+      "zap_s": 99,
+      "trivy_s": 49,
+      "ia_s": 0
+    },
+    "ai-security-review.yml": {
+      "total_s": 430,
+      "securite_s": 430,
+      "zap_s": 0,
+      "trivy_s": 0,
+      "ia_s": 430
+    },
+    "TOTAL": {
+      "total_s": 23213,
+      "securite_s": 8540,
+      "zap_s": 1786,
+      "trivy_s": 2306,
+      "ia_s": 430
+    }
+  },
+  "container": {
+    "avant": {
+      "runs": 9
+    },
+    "apres_par_image": {
+      "backend": {
+        "n": 8,
+        "mean": 55,
+        "median": 56,
+        "min": 43,
+        "max": 66
+      },
+      "web": {
+        "n": 8,
+        "mean": 50,
+        "median": 49,
+        "min": 39,
+        "max": 64
+      },
+      "mobile": {
+        "n": 8,
+        "mean": 68,
+        "median": 67,
+        "min": 60,
+        "max": 86
+      }
+    },
+    "apres_cumul_par_run": {
+      "n": 8,
+      "mean": 174,
+      "median": 170,
+      "min": 162,
+      "max": 197
+    },
+    "apres_max_par_run": {
+      "n": 8,
+      "mean": 68,
+      "median": 67,
+      "min": 60,
+      "max": 86
+    },
+    "apres_runs_complets": 8
+  }
+}

@@ -1,0 +1,6 @@
+# Fixture AWS factice (AKIA + ABCDEFGHIJKLMNOP) du test hors ligne de la revue IA.
+# Faux positifs vérifiés dans le commit 9036198 ; l'arbre courant ne contient plus la valeur littérale.
+9036198a0aebc80f0a8979593386f5dcff3b53ed:.github/ai/review-lib.test.mjs:aws-access-token:28
+9036198a0aebc80f0a8979593386f5dcff3b53ed:.github/ai/review-lib.test.mjs:aws-access-token:41
+9036198a0aebc80f0a8979593386f5dcff3b53ed:.github/ai/review-lib.test.mjs:aws-access-token:43
+9036198a0aebc80f0a8979593386f5dcff3b53ed:.github/ai/review-lib.test.mjs:aws-access-token:44

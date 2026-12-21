@@ -1,0 +1,556 @@
+workflow,run_id,event,branche,conclusion_run,debut_utc,duree_run_s,job,conclusion_job,duree_job_s
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,Offline operational scripts and coverage,success,38
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,Web tests and coverage,success,18
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,SCA - backend,success,17
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,SCA - mobile,success,32
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,Shared infrastructure security checks / Trivy config scan,success,19
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,17
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,Shared infrastructure security checks / Checkov (soft fail),success,21
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,"Backend types, tests and coverage",success,280
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,SCA - web,success,11
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,21
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,"Mobile types, tests and coverage",success,79
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,Secret scanning,success,14
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,Shared Web-mobile-backend protocol integration,success,64
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,Build applications and release image,success,191
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,SAST and SonarQube analysis,failure,113
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,"Container security scan (backend, marketplace-backend:release)",success,56
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,"Container security scan (mobile, marketplace-mobile:release)",success,86
+ci.yml,50837004700,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,606,"Container security scan (web, marketplace-web:release)",success,42
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,"Mobile types, tests and coverage",success,70
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,SCA - web,success,11
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,Secret scanning,success,15
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,Web tests and coverage,success,21
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,SCA - mobile,success,23
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,SCA - backend,success,16
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,19
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,Offline operational scripts and coverage,success,22
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,21
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,Shared infrastructure security checks / Trivy config scan,success,24
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,"Backend types, tests and coverage",cancelled,131
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,Shared infrastructure security checks / Checkov (soft fail),success,21
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,SAST and SonarQube analysis,cancelled,0
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,Build applications and release image,cancelled,0
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,Shared Web-mobile-backend protocol integration,cancelled,0
+ci.yml,50836612116,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:40:18Z,144,Container security scan,cancelled,0
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,Offline operational scripts and coverage,success,24
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,SCA - mobile,success,34
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,Web tests and coverage,success,18
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,"Backend types, tests and coverage",success,294
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,"Mobile types, tests and coverage",success,54
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,SCA - backend,success,13
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,Secret scanning,success,15
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,Shared infrastructure security checks / Checkov (soft fail),success,26
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,SCA - web,success,13
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,23
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,Shared infrastructure security checks / Trivy config scan,success,20
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,21
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,SAST and SonarQube analysis,failure,118
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,Build applications and release image,cancelled,137
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,Shared Web-mobile-backend protocol integration,success,57
+ci.yml,50835029607,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:32:22Z,481,Container security scan,cancelled,0
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,Secret scanning,success,13
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,SCA - web,success,11
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,Web tests and coverage,success,17
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,"Backend types, tests and coverage",cancelled,77
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,Offline operational scripts and coverage,success,43
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,19
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,"Mobile types, tests and coverage",success,60
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,SCA - mobile,success,26
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,SCA - backend,success,20
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,Shared infrastructure security checks / Checkov (soft fail),success,17
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,Shared infrastructure security checks / Trivy config scan,success,27
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,21
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,Shared Web-mobile-backend protocol integration,cancelled,0
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,Build applications and release image,cancelled,0
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,SAST and SonarQube analysis,cancelled,0
+ci.yml,50834739238,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:30:57Z,103,Container security scan,cancelled,0
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,Web tests and coverage,success,19
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,"Backend types, tests and coverage",cancelled,52
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,Secret scanning,success,13
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,Shared infrastructure security checks / Trivy config scan,success,24
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,SCA - mobile,success,27
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,SCA - web,success,20
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,SCA - backend,success,14
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,Offline operational scripts and coverage,success,42
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,"Mobile types, tests and coverage",cancelled,52
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,18
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,22
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,Shared infrastructure security checks / Checkov (soft fail),success,18
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,Shared Web-mobile-backend protocol integration,cancelled,0
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,SAST and SonarQube analysis,cancelled,0
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,Build applications and release image,cancelled,0
+ci.yml,50834488700,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:29:45Z,89,Container security scan,cancelled,0
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,Offline operational scripts and coverage,success,21
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,SCA - mobile,success,27
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,SCA - backend,success,18
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,14
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,Shared infrastructure security checks / Checkov (soft fail),success,29
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,"Backend types, tests and coverage",cancelled,67
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,"Mobile types, tests and coverage",cancelled,74
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,Secret scanning,success,12
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,Web tests and coverage,success,16
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,SCA - web,success,12
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,19
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,Shared infrastructure security checks / Trivy config scan,success,24
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,SAST and SonarQube analysis,cancelled,0
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,Shared Web-mobile-backend protocol integration,cancelled,0
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,Build applications and release image,cancelled,-1
+ci.yml,50834187418,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:28:11Z,110,Container security scan,cancelled,-1
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,"Backend types, tests and coverage",cancelled,133
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,Secret scanning,success,15
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,SCA - mobile,success,30
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,"Mobile types, tests and coverage",success,67
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,Offline operational scripts and coverage,success,31
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,SCA - backend,success,19
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,SCA - web,success,8
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,Web tests and coverage,success,27
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,Shared infrastructure security checks / Checkov (soft fail),success,21
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,Shared infrastructure security checks / Trivy config scan,success,19
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,18
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,23
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,Build applications and release image,cancelled,0
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,Shared Web-mobile-backend protocol integration,cancelled,0
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,SAST and SonarQube analysis,cancelled,0
+ci.yml,50833820314,pull_request,feature/final-deliverables,cancelled,2026-12-21T15:26:17Z,141,Container security scan,cancelled,-1
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,"Mobile types, tests and coverage",success,52
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,SCA - backend,success,20
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,Web tests and coverage,success,16
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,"Backend types, tests and coverage",success,288
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,Offline operational scripts and coverage,success,53
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,SCA - mobile,success,31
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,Secret scanning,success,14
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,Shared infrastructure security checks / Trivy config scan,success,20
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,SCA - web,success,14
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,16
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,Shared infrastructure security checks / Checkov (soft fail),success,26
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,19
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,Shared Web-mobile-backend protocol integration,success,77
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,SAST and SonarQube analysis,failure,164
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,Build applications and release image,success,170
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,"Container security scan (backend, marketplace-backend:release)",success,56
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,"Container security scan (mobile, marketplace-mobile:release)",success,70
+ci.yml,50826222047,pull_request,feature/final-deliverables,failure,2026-12-21T14:48:16Z,569,"Container security scan (web, marketplace-web:release)",success,52
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,"Backend types, tests and coverage",success,296
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,Offline operational scripts and coverage,success,42
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,SCA - backend,success,21
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,Secret scanning,success,13
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,"Mobile types, tests and coverage",success,75
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,Shared infrastructure security checks / Trivy config scan,success,24
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,SCA - mobile,success,23
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,SCA - web,success,16
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,Shared infrastructure security checks / Checkov (soft fail),success,22
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,Web tests and coverage,success,20
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,21
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,20
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,Shared Web-mobile-backend protocol integration,success,73
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,Build applications and release image,success,199
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,SAST and SonarQube analysis,failure,141
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,"Container security scan (mobile, marketplace-mobile:release)",cancelled,32
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,"Container security scan (backend, marketplace-backend:release)",cancelled,32
+ci.yml,50824467036,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:39:09Z,564,"Container security scan (web, marketplace-web:release)",cancelled,32
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,Web tests and coverage,success,26
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,SCA - web,success,20
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,Secret scanning,success,18
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,"Mobile types, tests and coverage",success,47
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,Offline operational scripts and coverage,success,40
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,Shared infrastructure security checks / Trivy config scan,success,23
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,"Backend types, tests and coverage",success,220
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,SCA - backend,success,20
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,SCA - mobile,success,22
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,24
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,Shared infrastructure security checks / Checkov (soft fail),success,18
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,17
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,Shared Web-mobile-backend protocol integration,success,83
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,SAST and SonarQube analysis,failure,106
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,Build applications and release image,success,147
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,"Container security scan (backend, marketplace-backend:release)",cancelled,42
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,"Container security scan (web, marketplace-web:release)",cancelled,52
+ci.yml,50822988269,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:31:30Z,472,"Container security scan (mobile, marketplace-mobile:release)",cancelled,45
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,Web tests and coverage,success,19
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,"Backend types, tests and coverage",success,286
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,SCA - backend,success,18
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,Secret scanning,failure,14
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,"Mobile types, tests and coverage",success,62
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,Shared infrastructure security checks / Trivy config scan,success,24
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,20
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,SCA - mobile,success,28
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,17
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,SCA - web,success,13
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,Shared infrastructure security checks / Checkov (soft fail),success,20
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,Offline operational scripts and coverage,success,37
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,Shared Web-mobile-backend protocol integration,success,81
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,SAST and SonarQube analysis,cancelled,98
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,Build applications and release image,cancelled,101
+ci.yml,50821654166,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:24:38Z,419,Container security scan,cancelled,-1
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,"Mobile types, tests and coverage",success,67
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,Shared infrastructure security checks / Trivy config scan,success,22
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,Secret scanning,failure,11
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,SCA - web,success,13
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,18
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,"Backend types, tests and coverage",success,269
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,Offline operational scripts and coverage,success,26
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,SCA - backend,success,14
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,16
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,Shared infrastructure security checks / Checkov (soft fail),success,22
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,Web tests and coverage,success,21
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,SCA - mobile,success,33
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,Shared Web-mobile-backend protocol integration,cancelled,48
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,SAST and SonarQube analysis,cancelled,38
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,Build applications and release image,cancelled,49
+ci.yml,50820627609,pull_request,feature/final-deliverables,cancelled,2026-12-21T14:19:20Z,334,Container security scan,cancelled,0
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,"Mobile types, tests and coverage",success,61
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,Offline operational scripts and coverage,success,27
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,Shared infrastructure security checks / Checkov (soft fail),success,19
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,SCA - backend,success,16
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,SCA - web,success,11
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,SCA - mobile,success,28
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,"Backend types, tests and coverage",success,254
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,Secret scanning,success,15
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,Web tests and coverage,success,22
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,20
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,Shared infrastructure security checks / Trivy config scan,success,26
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,21
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,Build applications and release image,success,218
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,SAST and SonarQube analysis,failure,97
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,Shared Web-mobile-backend protocol integration,success,58
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,"Container security scan (web, marketplace-web:release)",success,64
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,"Container security scan (backend, marketplace-backend:release)",success,66
+ci.yml,50818382257,pull_request,develop,failure,2026-12-21T14:07:53Z,563,"Container security scan (mobile, marketplace-mobile:release)",success,67
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,Web tests and coverage,success,25
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,Secret scanning,success,15
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,SCA - mobile,success,33
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,SCA - web,success,10
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,Shared infrastructure security checks / Checkov (soft fail),success,19
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,"Backend types, tests and coverage",success,280
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,"Mobile types, tests and coverage",success,73
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,Offline operational scripts and coverage,success,41
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,Shared infrastructure security checks / Trivy config scan,success,22
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,23
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,SCA - backend,success,15
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,22
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,Build applications and release image,success,145
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,SAST and SonarQube analysis,success,124
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,Shared Web-mobile-backend protocol integration,success,78
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,"Container security scan (mobile, marketplace-mobile:release)",success,63
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,"Container security scan (backend, marketplace-backend:release)",success,60
+ci.yml,50802859320,push,develop,success,2026-12-21T12:41:08Z,538,"Container security scan (web, marketplace-web:release)",success,39
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,"Mobile types, tests and coverage",success,49
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,Offline operational scripts and coverage,success,33
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,"Backend types, tests and coverage",cancelled,242
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,SCA - backend,success,14
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,SCA - mobile,success,33
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,Shared infrastructure security checks / Checkov (soft fail),success,22
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,17
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,Secret scanning,success,10
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,Web tests and coverage,success,18
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,Shared infrastructure security checks / Trivy config scan,success,23
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,23
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,SCA - web,success,16
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,SAST and SonarQube analysis,cancelled,0
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,Build applications and release image,cancelled,0
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,Shared Web-mobile-backend protocol integration,cancelled,0
+ci.yml,50802229542,push,develop,cancelled,2026-12-21T12:37:25Z,251,Container security scan,cancelled,0
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,Web tests and coverage,success,21
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,SCA - backend,success,16
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,SCA - web,success,13
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,Offline operational scripts and coverage,success,39
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,Shared infrastructure security checks / Checkov (soft fail),success,22
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,SCA - mobile,success,30
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,Secret scanning,success,13
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,"Backend types, tests and coverage",success,243
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,"Mobile types, tests and coverage",success,64
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,19
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,Shared infrastructure security checks / Trivy config scan,success,27
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,19
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,SAST and SonarQube analysis,success,50
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,Build applications and release image,success,154
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,Shared Web-mobile-backend protocol integration,success,73
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,"Container security scan (mobile, marketplace-mobile:release)",success,71
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,"Container security scan (web, marketplace-web:release)",success,46
+ci.yml,50798902708,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,521,"Container security scan (backend, marketplace-backend:release)",success,51
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,SCA - mobile,success,27
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,"Mobile types, tests and coverage",success,72
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,Web tests and coverage,success,19
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,SCA - web,success,19
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,Secret scanning,success,13
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,SCA - backend,success,14
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,Shared infrastructure security checks / Checkov (soft fail),success,22
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,Offline operational scripts and coverage,success,43
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,"Backend types, tests and coverage",success,205
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,19
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,19
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,Shared infrastructure security checks / Trivy config scan,success,21
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,Build applications and release image,success,172
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,SAST and SonarQube analysis,success,110
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,Shared Web-mobile-backend protocol integration,success,76
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,"Container security scan (mobile, marketplace-mobile:release)",success,60
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,"Container security scan (web, marketplace-web:release)",success,42
+ci.yml,50793792554,pull_request,ci/sonar-pr-analysis,success,2026-12-21T11:47:35Z,490,"Container security scan (backend, marketplace-backend:release)",success,60
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,"Mobile types, tests and coverage",success,57
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,Web tests and coverage,success,15
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,SCA - web,success,19
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,Secret scanning,success,12
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,SCA - mobile,success,25
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,19
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,"Backend types, tests and coverage",success,286
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,SCA - backend,success,19
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,Offline operational scripts and coverage,success,37
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,18
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,Shared infrastructure security checks / Checkov (soft fail),success,22
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,Shared infrastructure security checks / Trivy config scan,success,23
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,SAST and SonarQube analysis,success,36
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,Shared Web-mobile-backend protocol integration,success,68
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,Build applications and release image,success,199
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,"Container security scan (web, marketplace-web:release)",success,63
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,"Container security scan (mobile, marketplace-mobile:release)",success,62
+ci.yml,50719680467,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,572,"Container security scan (backend, marketplace-backend:release)",success,43
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,Web tests and coverage,success,17
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,"Backend types, tests and coverage",success,286
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,"Mobile types, tests and coverage",success,79
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,Secret scanning,success,11
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,SCA - web,success,15
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,Offline operational scripts and coverage,success,40
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,"Shared infrastructure security checks / Terraform fmt, validate, tflint (bootstrap)",success,20
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,SCA - mobile,success,38
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,SCA - backend,success,14
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,"Shared infrastructure security checks / Terraform fmt, validate, tflint (main)",success,22
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,Shared infrastructure security checks / Trivy config scan,success,19
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,Shared infrastructure security checks / Checkov (soft fail),success,23
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,Shared Web-mobile-backend protocol integration,success,64
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,Build applications and release image,success,148
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,SAST and SonarQube analysis,success,44
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,"Container security scan (web, marketplace-web:release)",success,55
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,"Container security scan (backend, marketplace-backend:release)",success,50
+ci.yml,50718495938,pull_request,feature/tier1-completion,success,2026-12-21T03:03:56Z,539,"Container security scan (mobile, marketplace-mobile:release)",success,66
+sast.yml,50845980897,pull_request,feature/final-deliverables,failure,2026-12-21T16:26:50Z,45,Semgrep ERROR,success,36
+sast.yml,50845980897,pull_request,feature/final-deliverables,failure,2026-12-21T16:26:50Z,45,ESLint backend et web,failure,15
+sast.yml,50845967032,push,feature/final-deliverables,failure,2026-12-21T16:26:46Z,42,Semgrep ERROR,success,35
+sast.yml,50845967032,push,feature/final-deliverables,failure,2026-12-21T16:26:46Z,42,ESLint backend et web,failure,11
+sast.yml,50837004512,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,39,Semgrep ERROR,success,28
+sast.yml,50837004512,pull_request,feature/final-deliverables,failure,2026-12-21T15:42:15Z,39,ESLint backend et web,failure,21
+sast.yml,50836986799,push,feature/final-deliverables,failure,2026-12-21T15:42:10Z,40,Semgrep ERROR,success,32
+sast.yml,50836986799,push,feature/final-deliverables,failure,2026-12-21T15:42:10Z,40,ESLint backend et web,failure,18
+sast.yml,50836611825,pull_request,feature/final-deliverables,failure,2026-12-21T15:40:18Z,41,ESLint backend et web,failure,21
+sast.yml,50836611825,pull_request,feature/final-deliverables,failure,2026-12-21T15:40:18Z,41,Semgrep ERROR,success,31
+sast.yml,50836597905,push,feature/final-deliverables,failure,2026-12-21T15:40:15Z,39,ESLint backend et web,failure,17
+sast.yml,50836597905,push,feature/final-deliverables,failure,2026-12-21T15:40:15Z,39,Semgrep ERROR,success,30
+sast.yml,50835029904,pull_request,feature/final-deliverables,success,2026-12-21T15:32:22Z,43,Semgrep ERROR,success,34
+sast.yml,50835029904,pull_request,feature/final-deliverables,success,2026-12-21T15:32:22Z,43,ESLint backend et web,success,20
+sast.yml,50835009289,push,feature/final-deliverables,success,2026-12-21T15:32:17Z,47,Semgrep ERROR,success,31
+sast.yml,50835009289,push,feature/final-deliverables,success,2026-12-21T15:32:17Z,47,ESLint backend et web,success,28
+sast.yml,50834739079,pull_request,feature/final-deliverables,success,2026-12-21T15:30:57Z,47,ESLint backend et web,success,24
+sast.yml,50834739079,pull_request,feature/final-deliverables,success,2026-12-21T15:30:57Z,47,Semgrep ERROR,success,38
+sast.yml,50834723830,push,feature/final-deliverables,success,2026-12-21T15:30:52Z,38,Semgrep ERROR,success,31
+sast.yml,50834723830,push,feature/final-deliverables,success,2026-12-21T15:30:52Z,38,ESLint backend et web,success,20
+sast.yml,50834488684,pull_request,feature/final-deliverables,success,2026-12-21T15:29:45Z,43,ESLint backend et web,success,29
+sast.yml,50834488684,pull_request,feature/final-deliverables,success,2026-12-21T15:29:45Z,43,Semgrep ERROR,success,35
+sast.yml,50834478819,push,feature/final-deliverables,success,2026-12-21T15:29:42Z,44,Semgrep ERROR,success,35
+sast.yml,50834478819,push,feature/final-deliverables,success,2026-12-21T15:29:42Z,44,ESLint backend et web,success,26
+sast.yml,50834187204,pull_request,feature/final-deliverables,success,2026-12-21T15:28:11Z,41,ESLint backend et web,success,18
+sast.yml,50834187204,pull_request,feature/final-deliverables,success,2026-12-21T15:28:11Z,41,Semgrep ERROR,success,31
+sast.yml,50834175167,push,feature/final-deliverables,success,2026-12-21T15:28:07Z,44,ESLint backend et web,success,20
+sast.yml,50834175167,push,feature/final-deliverables,success,2026-12-21T15:28:07Z,44,Semgrep ERROR,success,36
+sast.yml,50833820320,pull_request,feature/final-deliverables,failure,2026-12-21T15:26:17Z,46,Semgrep ERROR,failure,31
+sast.yml,50833820320,pull_request,feature/final-deliverables,failure,2026-12-21T15:26:17Z,46,ESLint backend et web,success,25
+sast.yml,50833804265,push,feature/final-deliverables,failure,2026-12-21T15:26:12Z,53,Semgrep ERROR,failure,31
+sast.yml,50833804265,push,feature/final-deliverables,failure,2026-12-21T15:26:12Z,53,ESLint backend et web,success,20
+sast.yml,50826221867,pull_request,feature/final-deliverables,success,2026-12-21T14:48:16Z,50,Semgrep ERROR,success,40
+sast.yml,50826221867,pull_request,feature/final-deliverables,success,2026-12-21T14:48:16Z,50,ESLint backend et web,success,26
+sast.yml,50826209762,push,feature/final-deliverables,success,2026-12-21T14:48:12Z,41,Semgrep ERROR,success,33
+sast.yml,50826209762,push,feature/final-deliverables,success,2026-12-21T14:48:12Z,41,ESLint backend et web,success,25
+sast.yml,50825033440,push,feature/hanane-web-phase1,success,2026-12-21T14:42:08Z,36,Semgrep ERROR,success,28
+sast.yml,50825033440,push,feature/hanane-web-phase1,success,2026-12-21T14:42:08Z,36,ESLint backend et web,success,21
+sast.yml,50824466628,pull_request,feature/final-deliverables,success,2026-12-21T14:39:09Z,38,ESLint backend et web,success,19
+sast.yml,50824466628,pull_request,feature/final-deliverables,success,2026-12-21T14:39:09Z,38,Semgrep ERROR,success,31
+iac-security.yml,50845980892,pull_request,feature/final-deliverables,success,2026-12-21T16:26:50Z,32,"Terraform fmt, validate, tflint (main)",success,23
+iac-security.yml,50845980892,pull_request,feature/final-deliverables,success,2026-12-21T16:26:50Z,32,Checkov (soft fail),success,23
+iac-security.yml,50845980892,pull_request,feature/final-deliverables,success,2026-12-21T16:26:50Z,32,Trivy config scan,success,22
+iac-security.yml,50845980892,pull_request,feature/final-deliverables,success,2026-12-21T16:26:50Z,32,"Terraform fmt, validate, tflint (bootstrap)",success,15
+iac-security.yml,50837004690,pull_request,feature/final-deliverables,success,2026-12-21T15:42:15Z,38,Trivy config scan,success,25
+iac-security.yml,50837004690,pull_request,feature/final-deliverables,success,2026-12-21T15:42:15Z,38,Checkov (soft fail),success,21
+iac-security.yml,50837004690,pull_request,feature/final-deliverables,success,2026-12-21T15:42:15Z,38,"Terraform fmt, validate, tflint (main)",success,17
+iac-security.yml,50837004690,pull_request,feature/final-deliverables,success,2026-12-21T15:42:15Z,38,"Terraform fmt, validate, tflint (bootstrap)",success,20
+iac-security.yml,50836613071,pull_request,feature/final-deliverables,success,2026-12-21T15:40:19Z,35,"Terraform fmt, validate, tflint (bootstrap)",success,21
+iac-security.yml,50836613071,pull_request,feature/final-deliverables,success,2026-12-21T15:40:19Z,35,Checkov (soft fail),success,17
+iac-security.yml,50836613071,pull_request,feature/final-deliverables,success,2026-12-21T15:40:19Z,35,"Terraform fmt, validate, tflint (main)",success,20
+iac-security.yml,50836613071,pull_request,feature/final-deliverables,success,2026-12-21T15:40:19Z,35,Trivy config scan,success,25
+iac-security.yml,50835029640,pull_request,feature/final-deliverables,success,2026-12-21T15:32:22Z,34,Checkov (soft fail),success,27
+iac-security.yml,50835029640,pull_request,feature/final-deliverables,success,2026-12-21T15:32:22Z,34,Trivy config scan,success,21
+iac-security.yml,50835029640,pull_request,feature/final-deliverables,success,2026-12-21T15:32:22Z,34,"Terraform fmt, validate, tflint (main)",success,22
+iac-security.yml,50835029640,pull_request,feature/final-deliverables,success,2026-12-21T15:32:22Z,34,"Terraform fmt, validate, tflint (bootstrap)",success,16
+iac-security.yml,50834738916,pull_request,feature/final-deliverables,success,2026-12-21T15:30:57Z,37,"Terraform fmt, validate, tflint (bootstrap)",success,21
+iac-security.yml,50834738916,pull_request,feature/final-deliverables,success,2026-12-21T15:30:57Z,37,"Terraform fmt, validate, tflint (main)",success,18
+iac-security.yml,50834738916,pull_request,feature/final-deliverables,success,2026-12-21T15:30:57Z,37,Checkov (soft fail),success,22
+iac-security.yml,50834738916,pull_request,feature/final-deliverables,success,2026-12-21T15:30:57Z,37,Trivy config scan,success,22
+iac-security.yml,50834488942,pull_request,feature/final-deliverables,success,2026-12-21T15:29:45Z,50,"Terraform fmt, validate, tflint (main)",success,20
+iac-security.yml,50834488942,pull_request,feature/final-deliverables,success,2026-12-21T15:29:45Z,50,Trivy config scan,success,26
+iac-security.yml,50834488942,pull_request,feature/final-deliverables,success,2026-12-21T15:29:45Z,50,"Terraform fmt, validate, tflint (bootstrap)",success,20
+iac-security.yml,50834488942,pull_request,feature/final-deliverables,success,2026-12-21T15:29:45Z,50,Checkov (soft fail),success,25
+iac-security.yml,50834187222,pull_request,feature/final-deliverables,success,2026-12-21T15:28:11Z,31,"Terraform fmt, validate, tflint (main)",success,21
+iac-security.yml,50834187222,pull_request,feature/final-deliverables,success,2026-12-21T15:28:11Z,31,"Terraform fmt, validate, tflint (bootstrap)",success,19
+iac-security.yml,50834187222,pull_request,feature/final-deliverables,success,2026-12-21T15:28:11Z,31,Checkov (soft fail),success,22
+iac-security.yml,50834187222,pull_request,feature/final-deliverables,success,2026-12-21T15:28:11Z,31,Trivy config scan,success,22
+iac-security.yml,50833820383,pull_request,feature/final-deliverables,success,2026-12-21T15:26:17Z,35,Trivy config scan,success,20
+iac-security.yml,50833820383,pull_request,feature/final-deliverables,success,2026-12-21T15:26:17Z,35,"Terraform fmt, validate, tflint (bootstrap)",success,23
+iac-security.yml,50833820383,pull_request,feature/final-deliverables,success,2026-12-21T15:26:17Z,35,Checkov (soft fail),success,18
+iac-security.yml,50833820383,pull_request,feature/final-deliverables,success,2026-12-21T15:26:17Z,35,"Terraform fmt, validate, tflint (main)",success,22
+iac-security.yml,50826221785,pull_request,feature/final-deliverables,success,2026-12-21T14:48:16Z,31,Checkov (soft fail),success,18
+iac-security.yml,50826221785,pull_request,feature/final-deliverables,success,2026-12-21T14:48:16Z,31,Trivy config scan,success,19
+iac-security.yml,50826221785,pull_request,feature/final-deliverables,success,2026-12-21T14:48:16Z,31,"Terraform fmt, validate, tflint (main)",success,21
+iac-security.yml,50826221785,pull_request,feature/final-deliverables,success,2026-12-21T14:48:16Z,31,"Terraform fmt, validate, tflint (bootstrap)",success,17
+iac-security.yml,50825033465,push,feature/hanane-web-phase1,success,2026-12-21T14:42:08Z,30,Trivy config scan,success,21
+iac-security.yml,50825033465,push,feature/hanane-web-phase1,success,2026-12-21T14:42:08Z,30,"Terraform fmt, validate, tflint (bootstrap)",success,19
+iac-security.yml,50825033465,push,feature/hanane-web-phase1,success,2026-12-21T14:42:08Z,30,"Terraform fmt, validate, tflint (main)",success,21
+iac-security.yml,50825033465,push,feature/hanane-web-phase1,success,2026-12-21T14:42:08Z,30,Checkov (soft fail),success,21
+iac-security.yml,50824467077,pull_request,feature/final-deliverables,success,2026-12-21T14:39:09Z,42,"Terraform fmt, validate, tflint (bootstrap)",success,21
+iac-security.yml,50824467077,pull_request,feature/final-deliverables,success,2026-12-21T14:39:09Z,42,"Terraform fmt, validate, tflint (main)",success,19
+iac-security.yml,50824467077,pull_request,feature/final-deliverables,success,2026-12-21T14:39:09Z,42,Checkov (soft fail),success,22
+iac-security.yml,50824467077,pull_request,feature/final-deliverables,success,2026-12-21T14:39:09Z,42,Trivy config scan,success,22
+iac-security.yml,50822988102,pull_request,feature/final-deliverables,success,2026-12-21T14:31:30Z,32,Trivy config scan,success,20
+iac-security.yml,50822988102,pull_request,feature/final-deliverables,success,2026-12-21T14:31:30Z,32,"Terraform fmt, validate, tflint (bootstrap)",success,23
+iac-security.yml,50822988102,pull_request,feature/final-deliverables,success,2026-12-21T14:31:30Z,32,Checkov (soft fail),success,20
+iac-security.yml,50822988102,pull_request,feature/final-deliverables,success,2026-12-21T14:31:30Z,32,"Terraform fmt, validate, tflint (main)",success,15
+iac-security.yml,50821654169,pull_request,feature/final-deliverables,success,2026-12-21T14:24:38Z,30,Checkov (soft fail),success,19
+iac-security.yml,50821654169,pull_request,feature/final-deliverables,success,2026-12-21T14:24:38Z,30,"Terraform fmt, validate, tflint (bootstrap)",success,21
+iac-security.yml,50821654169,pull_request,feature/final-deliverables,success,2026-12-21T14:24:38Z,30,Trivy config scan,success,21
+iac-security.yml,50821654169,pull_request,feature/final-deliverables,success,2026-12-21T14:24:38Z,30,"Terraform fmt, validate, tflint (main)",success,21
+iac-security.yml,50820627483,pull_request,feature/final-deliverables,success,2026-12-21T14:19:20Z,33,Trivy config scan,success,19
+iac-security.yml,50820627483,pull_request,feature/final-deliverables,success,2026-12-21T14:19:20Z,33,Checkov (soft fail),success,25
+iac-security.yml,50820627483,pull_request,feature/final-deliverables,success,2026-12-21T14:19:20Z,33,"Terraform fmt, validate, tflint (bootstrap)",success,18
+iac-security.yml,50820627483,pull_request,feature/final-deliverables,success,2026-12-21T14:19:20Z,33,"Terraform fmt, validate, tflint (main)",success,19
+iac-security.yml,50820011762,push,feature/final-deliverables,success,2026-12-21T14:16:10Z,38,"Terraform fmt, validate, tflint (bootstrap)",success,21
+iac-security.yml,50820011762,push,feature/final-deliverables,success,2026-12-21T14:16:10Z,38,"Terraform fmt, validate, tflint (main)",success,19
+iac-security.yml,50820011762,push,feature/final-deliverables,success,2026-12-21T14:16:10Z,38,Trivy config scan,success,22
+iac-security.yml,50820011762,push,feature/final-deliverables,success,2026-12-21T14:16:10Z,38,Checkov (soft fail),success,21
+iac-security.yml,50818382014,pull_request,develop,success,2026-12-21T14:07:53Z,48,Checkov (soft fail),success,24
+iac-security.yml,50818382014,pull_request,develop,success,2026-12-21T14:07:53Z,48,"Terraform fmt, validate, tflint (bootstrap)",success,15
+iac-security.yml,50818382014,pull_request,develop,success,2026-12-21T14:07:53Z,48,"Terraform fmt, validate, tflint (main)",success,18
+iac-security.yml,50818382014,pull_request,develop,success,2026-12-21T14:07:53Z,48,Trivy config scan,success,23
+iac-security.yml,50802229552,push,develop,success,2026-12-21T12:37:25Z,29,Checkov (soft fail),success,21
+iac-security.yml,50802229552,push,develop,success,2026-12-21T12:37:25Z,29,Trivy config scan,success,21
+iac-security.yml,50802229552,push,develop,success,2026-12-21T12:37:25Z,29,"Terraform fmt, validate, tflint (main)",success,18
+iac-security.yml,50802229552,push,develop,success,2026-12-21T12:37:25Z,29,"Terraform fmt, validate, tflint (bootstrap)",success,19
+iac-security.yml,50798902748,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,46,"Terraform fmt, validate, tflint (main)",success,22
+iac-security.yml,50798902748,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,46,"Terraform fmt, validate, tflint (bootstrap)",success,21
+iac-security.yml,50798902748,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,46,Trivy config scan,success,24
+iac-security.yml,50798902748,pull_request,feature/tier1-completion,success,2026-12-21T12:18:06Z,46,Checkov (soft fail),success,22
+iac-security.yml,50792752799,push,feature/hanane-web-phase1,success,2026-12-21T11:41:15Z,48,Checkov (soft fail),success,18
+iac-security.yml,50792752799,push,feature/hanane-web-phase1,success,2026-12-21T11:41:15Z,48,Trivy config scan,success,18
+iac-security.yml,50792752799,push,feature/hanane-web-phase1,success,2026-12-21T11:41:15Z,48,"Terraform fmt, validate, tflint (bootstrap)",success,22
+iac-security.yml,50792752799,push,feature/hanane-web-phase1,success,2026-12-21T11:41:15Z,48,"Terraform fmt, validate, tflint (main)",success,23
+iac-security.yml,50719680331,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,42,"Terraform fmt, validate, tflint (main)",success,22
+iac-security.yml,50719680331,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,42,Checkov (soft fail),success,19
+iac-security.yml,50719680331,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,42,"Terraform fmt, validate, tflint (bootstrap)",success,22
+iac-security.yml,50719680331,pull_request,feature/tier1-completion,success,2026-12-21T03:13:53Z,42,Trivy config scan,success,23
+deploy-aws.yml,50704621118,push,staging,success,2026-12-21T01:01:04Z,1199,"Build, scan, SBOM",success,153
+deploy-aws.yml,50704621118,push,staging,success,2026-12-21T01:01:04Z,1199,Require shared CI for the exact staging revision,success,328
+deploy-aws.yml,50704621118,push,staging,success,2026-12-21T01:01:04Z,1199,Push to ECR and deploy,success,187
+deploy-aws.yml,50704621118,push,staging,success,2026-12-21T01:01:04Z,1199,DAST (authenticated ZAP),success,479
+deploy-aws.yml,50702591693,push,staging,failure,2026-12-21T00:42:10Z,779,"Build, scan, SBOM",success,148
+deploy-aws.yml,50702591693,push,staging,failure,2026-12-21T00:42:10Z,779,Require shared CI for the exact staging revision,success,377
+deploy-aws.yml,50702591693,push,staging,failure,2026-12-21T00:42:10Z,779,Push to ECR and deploy,success,169
+deploy-aws.yml,50702591693,push,staging,failure,2026-12-21T00:42:10Z,779,DAST (authenticated ZAP),failure,54
+deploy-aws.yml,50699471153,push,staging,failure,2026-12-21T00:14:06Z,282,"Build, scan, SBOM",success,132
+deploy-aws.yml,50699471153,push,staging,failure,2026-12-21T00:14:06Z,282,Require shared CI for the exact staging revision,failure,133
+deploy-aws.yml,50699471153,push,staging,failure,2026-12-21T00:14:06Z,282,Push to ECR and deploy,skipped,0
+deploy-aws.yml,50699471153,push,staging,failure,2026-12-21T00:14:06Z,282,DAST (authenticated ZAP),skipped,0
+deploy-aws.yml,50669196730,push,staging,success,2026-12-20T19:23:44Z,1186,"Build, scan, SBOM",success,139
+deploy-aws.yml,50669196730,push,staging,success,2026-12-20T19:23:44Z,1186,Require shared CI for the exact staging revision,success,381
+deploy-aws.yml,50669196730,push,staging,success,2026-12-20T19:23:44Z,1186,Push to ECR and deploy,success,164
+deploy-aws.yml,50669196730,push,staging,success,2026-12-20T19:23:44Z,1186,DAST (authenticated ZAP),success,475
+deploy-aws.yml,50663252079,push,staging,success,2026-12-20T18:48:30Z,663,DAST (authenticated ZAP),success,652
+deploy-aws.yml,50663252079,push,staging,success,2026-12-20T18:48:30Z,663,"Build, scan, SBOM",success,160
+deploy-aws.yml,50663252079,push,staging,success,2026-12-20T18:48:30Z,663,Push to ECR and deploy,success,195
+deploy-aws.yml,50663252079,push,staging,success,2026-12-20T18:48:30Z,663,Require shared CI for the exact staging revision,success,326
+deploy-aws.yml,50661678573,push,staging,failure,2026-12-20T18:13:58Z,721,"Build, scan, SBOM",success,147
+deploy-aws.yml,50661678573,push,staging,failure,2026-12-20T18:13:58Z,721,Require shared CI for the exact staging revision,success,375
+deploy-aws.yml,50661678573,push,staging,failure,2026-12-20T18:13:58Z,721,Push to ECR and deploy,success,155
+deploy-aws.yml,50661678573,push,staging,failure,2026-12-20T18:13:58Z,721,DAST (authenticated ZAP),failure,12
+deploy-aws.yml,50660865522,push,staging,failure,2026-12-20T18:06:25Z,140,"Build, scan, SBOM",failure,132
+deploy-aws.yml,50660865522,push,staging,failure,2026-12-20T18:06:25Z,140,Require shared CI for the exact staging revision,skipped,0
+deploy-aws.yml,50660865522,push,staging,failure,2026-12-20T18:06:25Z,140,Push to ECR and deploy,skipped,-1
+deploy-aws.yml,50660865522,push,staging,failure,2026-12-20T18:06:25Z,140,DAST (authenticated ZAP),skipped,-1
+deploy-aws.yml,50658520849,push,staging,failure,2026-12-20T17:58:51Z,209,Push to ECR and deploy,success,178
+deploy-aws.yml,50658520849,push,staging,failure,2026-12-20T17:58:51Z,209,Require shared CI for the exact staging revision,success,381
+deploy-aws.yml,50658520849,push,staging,failure,2026-12-20T17:58:51Z,209,"Build, scan, SBOM",success,125
+deploy-aws.yml,50658520849,push,staging,failure,2026-12-20T17:58:51Z,209,DAST (authenticated ZAP),failure,15
+cd.yaml,50839041390,workflow_run,develop,skipped,2026-12-21T15:52:24Z,1,Build backend images,skipped,0
+cd.yaml,50839041390,workflow_run,develop,skipped,2026-12-21T15:52:24Z,1,Publish backend image,skipped,0
+cd.yaml,50839041390,workflow_run,develop,skipped,2026-12-21T15:52:24Z,1,Dynamic application security testing,skipped,0
+cd.yaml,50837105229,workflow_run,develop,skipped,2026-12-21T15:42:46Z,1,Dynamic application security testing,skipped,0
+cd.yaml,50837105229,workflow_run,develop,skipped,2026-12-21T15:42:46Z,1,Publish backend image,skipped,-3
+cd.yaml,50837105229,workflow_run,develop,skipped,2026-12-21T15:42:46Z,1,Build backend images,skipped,-6
+cd.yaml,50836637170,workflow_run,develop,skipped,2026-12-21T15:40:26Z,1,Dynamic application security testing,skipped,0
+cd.yaml,50836637170,workflow_run,develop,skipped,2026-12-21T15:40:26Z,1,Publish backend image,skipped,0
+cd.yaml,50836637170,workflow_run,develop,skipped,2026-12-21T15:40:26Z,1,Build backend images,skipped,-7
+cd.yaml,50835095621,workflow_run,develop,skipped,2026-12-21T15:32:42Z,9,Dynamic application security testing,skipped,0
+cd.yaml,50835095621,workflow_run,develop,skipped,2026-12-21T15:32:42Z,9,Build backend images,skipped,0
+cd.yaml,50835095621,workflow_run,develop,skipped,2026-12-21T15:32:42Z,9,Publish backend image,skipped,0
+cd.yaml,50834812582,workflow_run,develop,skipped,2026-12-21T15:31:18Z,7,Build backend images,skipped,-1
+cd.yaml,50834812582,workflow_run,develop,skipped,2026-12-21T15:31:18Z,7,Dynamic application security testing,skipped,-1
+cd.yaml,50834812582,workflow_run,develop,skipped,2026-12-21T15:31:18Z,7,Publish backend image,skipped,0
+cd.yaml,50834551561,workflow_run,develop,skipped,2026-12-21T15:30:04Z,2,Build backend images,skipped,0
+cd.yaml,50834551561,workflow_run,develop,skipped,2026-12-21T15:30:04Z,2,Dynamic application security testing,skipped,0
+cd.yaml,50834551561,workflow_run,develop,skipped,2026-12-21T15:30:04Z,2,Publish backend image,skipped,-6
+cd.yaml,50834282965,workflow_run,develop,skipped,2026-12-21T15:28:41Z,1,Build backend images,skipped,-1
+cd.yaml,50834282965,workflow_run,develop,skipped,2026-12-21T15:28:41Z,1,Dynamic application security testing,skipped,-1
+cd.yaml,50834282965,workflow_run,develop,skipped,2026-12-21T15:28:41Z,1,Publish backend image,skipped,-1
+cd.yaml,50828052283,workflow_run,develop,skipped,2026-12-21T14:57:47Z,2,Build backend images,skipped,0
+cd.yaml,50828052283,workflow_run,develop,skipped,2026-12-21T14:57:47Z,2,Dynamic application security testing,skipped,0
+cd.yaml,50828052283,workflow_run,develop,skipped,2026-12-21T14:57:47Z,2,Publish backend image,skipped,-1
+cd.yaml,50826285131,workflow_run,develop,skipped,2026-12-21T14:48:36Z,2,Build backend images,skipped,0
+cd.yaml,50826285131,workflow_run,develop,skipped,2026-12-21T14:48:36Z,2,Dynamic application security testing,skipped,0
+cd.yaml,50826285131,workflow_run,develop,skipped,2026-12-21T14:48:36Z,2,Publish backend image,skipped,0
+cd.yaml,50824514065,workflow_run,develop,skipped,2026-12-21T14:39:24Z,1,Build backend images,skipped,-1
+cd.yaml,50824514065,workflow_run,develop,skipped,2026-12-21T14:39:24Z,1,Dynamic application security testing,skipped,0
+cd.yaml,50824514065,workflow_run,develop,skipped,2026-12-21T14:39:24Z,1,Publish backend image,skipped,0
+cd.yaml,50823018665,workflow_run,develop,skipped,2026-12-21T14:31:40Z,2,Build backend images,skipped,0
+cd.yaml,50823018665,workflow_run,develop,skipped,2026-12-21T14:31:40Z,2,Publish backend image,skipped,0
+cd.yaml,50823018665,workflow_run,develop,skipped,2026-12-21T14:31:40Z,2,Dynamic application security testing,skipped,-8
+cd.yaml,50821714819,workflow_run,develop,skipped,2026-12-21T14:24:56Z,2,Build backend images,skipped,0
+cd.yaml,50821714819,workflow_run,develop,skipped,2026-12-21T14:24:56Z,2,Dynamic application security testing,skipped,0
+cd.yaml,50821714819,workflow_run,develop,skipped,2026-12-21T14:24:56Z,2,Publish backend image,skipped,-1
+cd.yaml,50820235650,workflow_run,develop,skipped,2026-12-21T14:17:19Z,1,Build backend images,skipped,-1
+cd.yaml,50820235650,workflow_run,develop,skipped,2026-12-21T14:17:19Z,1,Dynamic application security testing,skipped,-1
+cd.yaml,50820235650,workflow_run,develop,skipped,2026-12-21T14:17:19Z,1,Publish backend image,skipped,-1
+cd.yaml,50804389668,workflow_run,develop,skipped,2026-12-21T12:50:08Z,1,Build backend images,skipped,0
+cd.yaml,50804389668,workflow_run,develop,skipped,2026-12-21T12:50:08Z,1,Publish backend image,skipped,0
+cd.yaml,50804389668,workflow_run,develop,skipped,2026-12-21T12:50:08Z,1,Dynamic application security testing,skipped,-10
+cd.yaml,50802945936,workflow_run,develop,skipped,2026-12-21T12:41:37Z,2,Build backend images,skipped,0
+cd.yaml,50802945936,workflow_run,develop,skipped,2026-12-21T12:41:37Z,2,Publish backend image,skipped,0
+cd.yaml,50802945936,workflow_run,develop,skipped,2026-12-21T12:41:37Z,2,Dynamic application security testing,skipped,-8
+cd.yaml,50800405136,workflow_run,develop,skipped,2026-12-21T12:26:49Z,1,Build backend images,skipped,0
+cd.yaml,50800405136,workflow_run,develop,skipped,2026-12-21T12:26:49Z,1,Dynamic application security testing,skipped,0
+cd.yaml,50800405136,workflow_run,develop,skipped,2026-12-21T12:26:49Z,1,Publish backend image,skipped,0
+cd.yaml,50795117718,workflow_run,develop,skipped,2026-12-21T11:55:47Z,1,Build backend images,skipped,-1
+cd.yaml,50795117718,workflow_run,develop,skipped,2026-12-21T11:55:47Z,1,Dynamic application security testing,skipped,-1
+cd.yaml,50795117718,workflow_run,develop,skipped,2026-12-21T11:55:47Z,1,Publish backend image,skipped,-1
+cd.yaml,50720824488,workflow_run,develop,skipped,2026-12-21T03:23:27Z,1,Build backend images,skipped,-1
+cd.yaml,50720824488,workflow_run,develop,skipped,2026-12-21T03:23:27Z,1,Dynamic application security testing,skipped,0
+cd.yaml,50720824488,workflow_run,develop,skipped,2026-12-21T03:23:27Z,1,Publish backend image,skipped,0
+cd.yaml,50719567914,workflow_run,develop,skipped,2026-12-21T03:12:57Z,1,Build backend images,skipped,0
+cd.yaml,50719567914,workflow_run,develop,skipped,2026-12-21T03:12:57Z,1,Publish backend image,skipped,0
+cd.yaml,50719567914,workflow_run,develop,skipped,2026-12-21T03:12:57Z,1,Dynamic application security testing,skipped,-6
+cd.yaml,50719498128,workflow_run,develop,skipped,2026-12-21T03:12:20Z,1,Dynamic application security testing,skipped,-1
+cd.yaml,50719498128,workflow_run,develop,skipped,2026-12-21T03:12:20Z,1,Publish backend image,skipped,0
+cd.yaml,50719498128,workflow_run,develop,skipped,2026-12-21T03:12:20Z,1,Build backend images,skipped,-10
+scheduled-security.yml,50817837926,workflow_dispatch,develop,failure,2026-12-21T14:05:04Z,54,scan (zap),failure,44
+scheduled-security.yml,50817837926,workflow_dispatch,develop,failure,2026-12-21T14:05:04Z,54,scan (trivy),success,32
+scheduled-security.yml,50817837926,workflow_dispatch,develop,failure,2026-12-21T14:05:04Z,54,scan (npm),success,18
+scheduled-security.yml,50813837557,workflow_dispatch,develop,failure,2026-12-21T13:42:59Z,65,scan (npm),success,16
+scheduled-security.yml,50813837557,workflow_dispatch,develop,failure,2026-12-21T13:42:59Z,65,scan (trivy),success,17
+scheduled-security.yml,50813837557,workflow_dispatch,develop,failure,2026-12-21T13:42:59Z,65,scan (zap),failure,55
+ai-security-review.yml,50845980964,pull_request,feature/final-deliverables,success,2026-12-21T16:26:50Z,54,AI security review (advisory),success,34
+ai-security-review.yml,50837004433,pull_request,feature/final-deliverables,success,2026-12-21T15:42:15Z,34,AI security review (advisory),success,27
+ai-security-review.yml,50836612542,pull_request,feature/final-deliverables,success,2026-12-21T15:40:18Z,41,AI security review (advisory),success,31
+ai-security-review.yml,50835029670,pull_request,feature/final-deliverables,success,2026-12-21T15:32:22Z,34,AI security review (advisory),success,27
+ai-security-review.yml,50834738942,pull_request,feature/final-deliverables,success,2026-12-21T15:30:57Z,46,AI security review (advisory),success,37
+ai-security-review.yml,50834488687,pull_request,feature/final-deliverables,success,2026-12-21T15:29:45Z,48,AI security review (advisory),success,39
+ai-security-review.yml,50834187168,pull_request,feature/final-deliverables,success,2026-12-21T15:28:11Z,38,AI security review (advisory),success,30
+ai-security-review.yml,50833820337,pull_request,feature/final-deliverables,success,2026-12-21T15:26:17Z,39,AI security review (advisory),success,30
+ai-security-review.yml,50826222009,pull_request,feature/final-deliverables,success,2026-12-21T14:48:16Z,66,AI security review (advisory),success,46
+ai-security-review.yml,50824466834,pull_request,feature/final-deliverables,success,2026-12-21T14:39:09Z,36,AI security review (advisory),success,28
+ai-security-review.yml,50822988263,pull_request,feature/final-deliverables,success,2026-12-21T14:31:30Z,41,AI security review (advisory),success,33
+ai-security-review.yml,50821654080,pull_request,feature/final-deliverables,success,2026-12-21T14:24:38Z,38,AI security review (advisory),success,30
+ai-security-review.yml,50820627754,pull_request,feature/final-deliverables,success,2026-12-21T14:19:20Z,49,AI security review (advisory),success,38

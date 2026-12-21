@@ -1,0 +1,158 @@
+name: AI Security Review
+
+# Revue de sécurité consultative assistée par IA (Amazon Bedrock). Ne bloque jamais la PR,
+# n'approuve pas, ne demande pas de modifications, ne fusionne pas et ne modifie aucun code.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [develop, staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-security-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: eu-north-1
+  AI_MODEL_PRIMARY: eu.anthropic.claude-haiku-4-5-20251001-v1:0
+  AI_MODEL_FALLBACK: eu.amazon.nova-lite-v1:0
+  AI_DIR: ai-review
+
+jobs:
+  review:
+    name: AI security review (advisory)
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compute PR diff
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p "$AI_DIR"
+          excludes=(
+            ':(exclude)*package-lock.json' ':(exclude)*yarn.lock' ':(exclude)*pnpm-lock.yaml'
+            ':(exclude)*.min.js' ':(exclude)*.map' ':(exclude)*.snap' ':(exclude)*.svg'
+            ':(exclude)*.png' ':(exclude)*.jpg' ':(exclude)*.jpeg' ':(exclude)*.gif' ':(exclude)*.ico'
+            ':(exclude)*.pdf' ':(exclude)*.zip' ':(exclude)*.woff' ':(exclude)*.woff2' ':(exclude)*.ttf'
+            ':(exclude)*.tfstate*' ':(exclude)*.tfplan'
+            ':(exclude)**/dist/**' ':(exclude)**/build/**' ':(exclude)**/coverage/**' ':(exclude)**/generated/**'
+            ':(exclude)**/node_modules/**' ':(exclude)**/.terraform.lock.hcl'
+          )
+          git diff --no-color --no-ext-diff --unified=3 "origin/${BASE_REF}...${HEAD_SHA}" -- . "${excludes[@]}" > "$AI_DIR/diff-full.txt"
+          # Troncature de sécurité appliquée par le script de construction du prompt (60 000 caractères).
+          cp "$AI_DIR/diff-full.txt" "$AI_DIR/diff.txt"
+          git diff --name-only --diff-filter=d "origin/${BASE_REF}...${HEAD_SHA}" > "$AI_DIR/changed-files.txt"
+          wc -c "$AI_DIR/diff.txt"
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Semgrep on changed files
+        continue-on-error: true
+        run: |
+          pip install --only-binary :all: --quiet semgrep==1.190.0
+          grep -E '\.(js|jsx|ts|tsx|mjs|cjs|py|java|go|yml|yaml|json|tf|sh|dockerfile)$|(^|/)Dockerfile$' "$AI_DIR/changed-files.txt" > "$AI_DIR/semgrep-files.txt" || true
+          if [ -s "$AI_DIR/semgrep-files.txt" ]; then
+            xargs -d '\n' -a "$AI_DIR/semgrep-files.txt" semgrep scan --config .github/semgrep.yml --config p/owasp-top-ten \
+              --json --quiet --metrics=off --timeout 30 --output "$AI_DIR/semgrep.json" || true
+          fi
+          if [ -s "$AI_DIR/semgrep.json" ]; then
+            jq -r '.results[:50][] | "\(.path):\(.start.line) [\(.extra.severity)] \(.check_id): \(.extra.message)"' "$AI_DIR/semgrep.json" > "$AI_DIR/semgrep-summary.txt"
+          fi
+
+      - name: npm audit summary for changed lockfiles
+        continue-on-error: true
+        run: |
+          : > "$AI_DIR/audit-summary.txt"
+          grep -E '(^|/)package-lock\.json$' "$AI_DIR/changed-files.txt" | while IFS= read -r lock; do
+            dir=$(dirname "$lock")
+            echo "== $dir ==" >> "$AI_DIR/audit-summary.txt"
+            (cd "$dir" && npm audit --package-lock-only --json 2>/dev/null) \
+              | jq -r '"totaux: \(.metadata.vulnerabilities)", (.vulnerabilities // {} | to_entries[:30][] | "\(.key) [\(.value.severity)] direct=\(.value.isDirect) fix=\(.value.fixAvailable | type)")' \
+              >> "$AI_DIR/audit-summary.txt" || true
+          done
+
+      - name: Build prompt
+        run: node .github/ai/review.mjs build
+        env:
+          AI_MODEL_PRIMARY: ${{ env.AI_MODEL_PRIMARY }}
+          AI_MODEL_FALLBACK: ${{ env.AI_MODEL_FALLBACK }}
+
+      - name: Configure AWS credentials (OIDC)
+        id: aws
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_AI_REVIEW_ROLE_ARN }}
+          aws-region: eu-north-1
+          role-session-name: ai-security-review
+
+      - name: Call Bedrock Converse
+        id: bedrock
+        continue-on-error: true
+        run: |
+          echo '{"ok":false,"modelId":null,"durationMs":0}' > "$AI_DIR/call-meta.json"
+          [ "${{ steps.aws.outcome }}" = "success" ] || { echo "Identifiants AWS indisponibles"; exit 1; }
+          start=$(date +%s%3N)
+          for slot in primary fallback; do
+            if [ "$slot" = primary ]; then model="$AI_MODEL_PRIMARY"; else model="$AI_MODEL_FALLBACK"; fi
+            if timeout 90 aws bedrock-runtime converse --region eu-north-1 \
+                 --cli-input-json "file://$AI_DIR/request-$slot.json" \
+                 --cli-read-timeout 60 --cli-connect-timeout 10 --output json > "$AI_DIR/response.json" 2> "$AI_DIR/bedrock-error.txt"; then
+              end=$(date +%s%3N)
+              jq -n --arg m "$model" --argjson d "$((end - start))" '{ok:true,modelId:$m,durationMs:$d}' > "$AI_DIR/call-meta.json"
+              exit 0
+            fi
+            echo "Échec du modèle $model" >&2
+          done
+          exit 1
+
+      - name: Render comment and metrics
+        if: always()
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node .github/ai/review.mjs render
+
+      - name: Post or update sticky comment
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          [ -f "$AI_DIR/comment.md" ] || exit 0
+          id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" --jq '.[] | select(.body | contains("<!-- ai-security-review -->")) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$AI_DIR/comment.md" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@"$AI_DIR/comment.md" > /dev/null
+          fi
+
+      - name: Upload metrics artifact
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ai-security-review-metrics
+          path: |
+            ai-review/metrics.json
+            ai-review/comment.md
+          if-no-files-found: ignore
+          retention-days: 30

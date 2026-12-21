@@ -101,11 +101,15 @@ resource "aws_ssm_default_patch_baseline" "al2023" {
   operating_system = aws_ssm_patch_baseline.al2023.operating_system
 }
 
-# Daily scan: produces patch compliance data (evidence) without changing the instance.
+# Weekly scan (Sunday 02:00 UTC): produces patch compliance data (evidence) without
+# changing the instance. It was daily (rate(1 day), ~17:27 UTC); on 2026-12-21 the scan
+# saturated the instance and took staging down for about an hour, so it now runs
+# off-hours and only at the cron time (no immediate run when the association changes).
 resource "aws_ssm_association" "patch_scan" {
-  name                = "AWS-RunPatchBaseline"
-  association_name    = "${local.name}-patch-scan"
-  schedule_expression = "rate(1 day)"
+  name                        = "AWS-RunPatchBaseline"
+  association_name            = "${local.name}-patch-scan"
+  schedule_expression         = "cron(0 2 ? * SUN *)"
+  apply_only_at_cron_interval = true
 
   parameters = {
     Operation = "Scan"

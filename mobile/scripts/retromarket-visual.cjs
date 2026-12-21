@@ -105,7 +105,7 @@ async function capture(page, name, fullPage = false) {
   process.stderr.write(String(error) + '\n'); process.exitCode = 1;
 }).finally(async () => {
   if (browser) await browser.close();
-  const killer = spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+  const killer = spawn(require('node:path').join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
   killer.on('close', () => process.exit(process.exitCode ?? 0));
   setTimeout(() => process.exit(process.exitCode ?? 0), 4000);
 });

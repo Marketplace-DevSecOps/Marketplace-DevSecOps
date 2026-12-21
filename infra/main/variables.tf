@@ -58,7 +58,10 @@ variable "waf_rate_limit" {
 variable "instance_type" {
   description = "EC2 instance type (t3.micro and t4g.micro are offered in eu-north-1; the AMI is x86_64 so keep t3)."
   type        = string
-  default     = "t3.micro"
+  # t3.small (2 GiB): on t3.micro (1 GiB) the SSM patch scan (dnf) next to PostgreSQL,
+  # the backend, the web server and Caddy saturated CPU and memory and froze the
+  # instance (incident 2026-12-21 17:21-18:20 UTC, CloudWatch alarm ec2-cpu-high).
+  default = "t3.small"
 }
 
 variable "root_volume_gb" {

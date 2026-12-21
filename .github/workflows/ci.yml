@@ -238,6 +238,7 @@ jobs:
           --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=lcov --test-reporter-destination=coverage/ops/lcov.info
           --test .github/scripts/wait-for-ci.test.mjs .github/scripts/normalize-coverage.test.mjs
+          .github/ai/review-lib.test.mjs
       - name: Test the DAST gate and measure Python coverage
         run: |
           python -m pip install --only-binary=:all: coverage==7.11.0

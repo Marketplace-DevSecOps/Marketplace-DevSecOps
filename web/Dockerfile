@@ -1,4 +1,4 @@
-FROM node:24.23.0-alpine3.24 AS build
+FROM node:26.15.1-alpine3.24 AS build
 WORKDIR /app
 ENV npm_config_fetch_retries=5 \
     npm_config_fetch_retry_mintimeout=20000 \
@@ -15,7 +15,7 @@ ARG VITE_ALLOW_LOCAL_HTTP=false
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} VITE_DEMO_MODE=${VITE_DEMO_MODE} VITE_ALLOW_LOCAL_HTTP=${VITE_ALLOW_LOCAL_HTTP}
 RUN npm run build
 
-FROM node:24.23.0-alpine3.24 AS runtime
+FROM node:26.15.1-alpine3.24 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080 STATIC_ROOT=/srv
 RUN apk upgrade --no-cache && \

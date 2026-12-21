@@ -14,6 +14,7 @@ COPY prisma/seed-guard.ts ./prisma/seed-guard.ts
 COPY prisma/sql/app-role.sql ./prisma/sql/app-role.sql
 COPY prisma/migrations/migration_lock.toml ./prisma/migrations/migration_lock.toml
 COPY prisma/migrations/20261124171536_init/migration.sql ./prisma/migrations/20261124171536_init/migration.sql
+COPY prisma/migrations/20261201090000_product_images/migration.sql ./prisma/migrations/20261201090000_product_images/migration.sql
 
 # Install dependencies without executing lifecycle scripts
 RUN npm ci --ignore-scripts

@@ -290,9 +290,13 @@ jobs:
 
       - name: Check optional SonarQube configuration
         id: sonar
+        # Default-branch pushes, plus pull requests from this repository (not forks:
+        # forks receive no secrets) so the quality gate reviews code before merge.
         if: >-
-          github.event_name == 'push' &&
-          github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+          (github.event_name == 'push' &&
+           github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) ||
+          (github.event_name == 'pull_request' &&
+           github.event.pull_request.head.repo.full_name == github.repository)
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
@@ -324,7 +328,7 @@ jobs:
       - name: Record SonarQube branch policy
         if: steps.sonar.outcome == 'skipped'
         run: |
-          echo "SonarQube: NOT RUN (branch analysis is restricted to the repository default branch)." >> "$GITHUB_STEP_SUMMARY"
+          echo "SonarQube: NOT RUN (analysis runs on default-branch pushes and same-repository pull requests only)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Download backend coverage
         if: steps.sonar.outputs.enabled == 'true'

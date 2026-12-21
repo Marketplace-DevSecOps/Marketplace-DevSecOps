@@ -43,7 +43,7 @@ for (const wf of wfs) {
     out.jobs[`${wf} | ${n}`] = { workflow: wf, job: n, securite: SECURITY.test(n), ...stats(jr.filter(valid).map((r) => num(r.duree_job_s))), non_comptes: jr.filter((r) => !valid(r)).length };
   }
   const v = wr.filter(valid);
-  const sum = (f) => v.filter(f).reduce((p, r) => p + num(r.duree_job_s), 0);
+  const sum = (f) => v.filter((r) => f(r)).reduce((p, r) => p + num(r.duree_job_s), 0);
   const total = sum(() => true);
   out.shares[wf] = {
     total_s: total, securite_s: sum((r) => SECURITY.test(r.job)), zap_s: sum((r) => ZAP.test(r.job)), trivy_s: sum((r) => TRIVY.test(r.job)), ia_s: sum((r) => AI.test(r.job)),

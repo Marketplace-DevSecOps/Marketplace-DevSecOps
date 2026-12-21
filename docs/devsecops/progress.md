@@ -6,3 +6,5 @@ Branche feature/tier1-completion, develop distant vérifié à 5121a7a318fe2a7a0
 
 Audit précédent 3 [X], 7 [~], 1 [ ]. Docker et les deux bases sont opérationnels. GitHub WRITE, AWS en lecture disponible. Les trois audits npm ne signalent aucune HIGH ou CRITICAL. Requête Insights terminée, agrégats dans evidence/monitoring/denials.txt. À suivre, tester le filtre, mettre en place les contrôles, examiner les runs et lancer la régression finale. Actions externes dans human-actions.md. Pour reprendre, consulter git status -sb et git log --oneline tier1-start-5121a7a..HEAD.
 21/12 — infra/main/audit.tf, evidence/monitoring/test_filter.py et denials.txt. Terraform fmt, init sans backend et validate réussis. TestMetricFilter renvoie exactement 2 à 8 sur 9 cas. Application non exécutée.
+
+Après efc8145 — STRIDE et correctifs web, ESLint sans erreur, 94 tests réussis et build réussi. (docs/web/stride.md docs/devsecops/threat-models.md web/config.test.ts web/server.mjs web/server.test.mjs web/src/app/App.tsx web/src/services/api.ts)

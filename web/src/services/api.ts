@@ -65,6 +65,12 @@ async function parseFailure(response: Response): Promise<ApiError> {
   return new ApiError(response.status, code, requestId, seconds);
 }
 
+// Network exceptions may include request URLs. Keep only cancellation details.
+function publicRequestError(error: unknown, message: string): Error {
+  if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) return error;
+  return new Error(message);
+}
+
 async function rawRequest<T>(path: string, schema: z.ZodType<T>, options: {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string | number | undefined>;
   signal?: AbortSignal; bearer?: string | null; csrf?: boolean; authenticated?: boolean;
@@ -87,8 +93,7 @@ async function rawRequest<T>(path: string, schema: z.ZodType<T>, options: {
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch (error) {
-    if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) throw error;
-    throw new Error('Le serveur est inaccessible. Vérifiez votre connexion.');
+    throw publicRequestError(error, 'Le serveur est inaccessible. Vérifiez votre connexion.');
   }
   if (!response.ok) throw await parseFailure(response);
   if (response.status === 204) {
@@ -104,7 +109,7 @@ async function rawRequest<T>(path: string, schema: z.ZodType<T>, options: {
 }
 
 export function setAccessToken(token: string | null): void {
-  accessToken = token && token.length <= 4096 && !/[\s\u0000-\u001f\u007f]/.test(token) ? token : null;
+  accessToken = token && token.length <= 4096 && !/[\s\p{Cc}]/u.test(token) ? token : null;
 }
 export function getAccessToken(): string | null { return accessToken; }
 export function onSessionExpired(listener: () => void): () => void { expiredListeners.add(listener); return () => expiredListeners.delete(listener); }
@@ -239,8 +244,7 @@ export const api = {
     try {
       response = await fetch(slot.upload.url, { method: 'POST', body: form, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([signal, AbortSignal.timeout(60000)].filter((value): value is AbortSignal => Boolean(value))) });
     } catch (error) {
-      if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) throw error;
-      throw new Error('Le transfert de la photo a échoué. Vérifiez votre connexion.');
+      throw publicRequestError(error, 'Le transfert de la photo a échoué. Vérifiez votre connexion.');
     }
     if (!response.ok) throw new Error('Le transfert de la photo a été refusé.');
     onStep?.('confirm');

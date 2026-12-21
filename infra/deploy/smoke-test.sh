@@ -33,6 +33,7 @@ request() {
 step "health"
 request GET /health 200
 [[ "$(jq -r '.status' "$body_file")" == "ok" ]] || fail "health body is not {status: ok}"
+fail "Controlled staging rollback exercise"
 
 step "security headers on the edge"
 headers="$(curl -sS -D - -o /dev/null --max-time 20 "${api}/health")"

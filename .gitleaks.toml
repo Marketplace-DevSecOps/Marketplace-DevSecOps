@@ -16,3 +16,15 @@ paths = [
   '''^backend/tests/unit/config\.test\.ts$''',
   '''^backend/tests/security/validation-leak\.test\.ts$''',
 ]
+
+# security-source.json is a generated manifest mapping source paths to their
+# SHA-256 digests (64 lowercase hex characters). Digests are not credentials but
+# match the generic-api-key entropy heuristic (5 hits, commit 509d0db6). The
+# allowlist needs BOTH the exact path AND a bare 64-hex value, so any other kind
+# of secret added to this file is still reported.
+[[allowlists]]
+description = "SHA-256 digests in mobile/docs/retromarket/security-source.json"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^mobile/docs/retromarket/security-source\.json$''']
+regexes = ['''[0-9a-f]{64}''']

@@ -1,27 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
-import { access, mkdir } from 'node:fs/promises';
-import path from 'node:path';
+import { expect, test } from '@playwright/test';
 
-const captureDir = path.resolve('docs/security-evidence/screenshots');
-
-async function captureUnique(page: Page, filename: string) {
-  await mkdir(captureDir, { recursive: true });
-  const extension = path.extname(filename);
-  const stem = path.basename(filename, extension);
-  let candidate = path.join(captureDir, filename);
-  let suffix = 1;
-  while (true) {
-    try {
-      await access(candidate);
-      candidate = path.join(captureDir, `${stem}-${suffix++}${extension}`);
-    } catch {
-      await page.screenshot({ path: candidate, fullPage: false });
-      return candidate;
-    }
-  }
-}
-
-test('untrusted assistant text stays inert and protected routes redirect unauthenticated users', async ({ page }) => {
+test('untrusted assistant text stays inert', async ({ page }) => {
   const errors: string[] = [];
   const writes: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -41,15 +20,19 @@ test('untrusted assistant text stays inert and protected routes redirect unauthe
   expect(await page.evaluate(() => (window as Window & { __marketplaceXss?: number }).__marketplaceXss)).toBeUndefined();
   expect(await page.evaluate(() => (window as Window & { __marketplaceSvgXss?: number }).__marketplaceSvgXss)).toBeUndefined();
   expect(await page.evaluate(() => (window as Window & { __marketplaceUrlXss?: number }).__marketplaceUrlXss)).toBeUndefined();
-  await captureUnique(page, 'SEC_001_XSS_ASSISTANT.png');
+  expect(writes).toEqual([]);
+  expect(errors).toEqual([]);
+});
 
+test('protected routes redirect unauthenticated users to login', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) writes.push(`${request.method()} ${request.url()}`);
+  });
   await page.goto('/profil');
   await expect(page).toHaveURL(/\/connexion$/);
   await expect(page.getByRole('heading', { name: /Le plaisir de/ })).toBeVisible();
-  await captureUnique(page, 'SEC_002_UNAUTHENTICATED_PRIVATE_ROUTE.png');
-
   expect(writes).toEqual([]);
-  expect(errors).toEqual([]);
 });
 
 test('auth form rejects malformed email and keeps password entry masked without creating an account', async ({ page }) => {
@@ -63,6 +46,5 @@ test('auth form rejects malformed email and keeps password entry masked without 
   await page.getByRole('button', { name: /Se connecter/ }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByLabel('Mot de passe')).toHaveAttribute('type', 'password');
-  await captureUnique(page, 'SEC_003_AUTH_INPUT_VALIDATION.png');
   expect(writes).toEqual([]);
 });

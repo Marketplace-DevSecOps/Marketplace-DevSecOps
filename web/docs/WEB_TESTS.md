@@ -1,23 +1,16 @@
-# Vérification du frontend Web
+﻿# Tests Web et contrôles sécurité
 
-## Exécution de cette passe
+Vérification du 21 décembre 2026 depuis `web/`.
 
-Le 21 décembre 2026, avec Node `v24.22.3` et npm `11.19.1` :
-
-| Contrôle | Commande exécutée | Résultat |
+| Contrôle | Commande | Résultat |
 |---|---|---|
-| Tests unitaires et tests du serveur isolé | `npm.cmd test -- --reporter=json --outputFile=docs/security-evidence/reports/vitest-results.json` | 9 fichiers de test, 19 suites, 93 tests passés, 0 échec |
-| Build TypeScript + Vite | `npm.cmd run build` | Réussi; inclut `tsc -b` |
-| Playwright XSS / route privée / auth | `npx.cmd playwright test e2e/group-4-security.spec.ts e2e/group-4-additional-evidence.spec.ts --reporter=list --output=docs/security-evidence/reports/pw-demo-artifacts` | 3 tests passés, mode local/démo; aucune écriture Backend |
-| Playwright erreur catalogue API | `npx.cmd playwright test e2e/group-4-api-error-evidence.spec.ts --reporter=list --output=docs/security-evidence/reports/pw-api-error-artifacts` | 1 test passé; 500 injectée par fixture, pas réponse Backend |
-| Audit dépendances | `npm.cmd audit --audit-level=moderate --json` | exit 0; 0 vulnérabilité connue (tous niveaux à 0) |
+| Unitaires | `npm.cmd test -- --reporter=verbose` | 9 fichiers, 93 tests passés |
+| HTTP serveur statique local | `npm.cmd test -- server.test.mjs --reporter=verbose` | 1 fichier, 8 tests passés |
+| Playwright sécurité | PowerShell: `$env:PLAYWRIGHT_BASE_URL='http://127.0.0.1:5191'; npm.cmd exec playwright test -- --reporter=list e2e/group-4-security.spec.ts e2e/group-4-additional-evidence.spec.ts` | 4 tests passés sur Edge, Vite isolé en mode démo local; aucun compte/écriture |
+| Playwright API error | PowerShell: `$env:PLAYWRIGHT_BASE_URL='http://127.0.0.1:5192'; npm.cmd exec playwright test -- --reporter=list e2e/group-4-api-error-evidence.spec.ts` | 1 test passé sur Vite local en mode API; le 500 est une fixture injectée, aucun Backend appelé |
+| E2E larges | test initial via `localhost:5173` | Résultats exclus: port identifié ensuite comme un autre projet Vite (Arabic News Intelligence). Aucun processus/fichier de ce projet modifié. |
+| TypeScript + production | `npm.cmd run build` | `tsc -b` et Vite build passés |
+| Audit dépendances | `npm.cmd audit --audit-level=moderate` | exit 0, 0 vulnérabilité connue au moment de l’audit |
+| Diff whitespace | `git diff --check` | Exit 0, aucun whitespace erroné. Git signale seulement que les fichiers LF seront convertis en CRLF au prochain passage sous Windows. |
 
-Les rapports JSON Vitest et npm sont conservés sous [`security-evidence/reports/`](security-evidence/reports/). Les runs Playwright utilisent aussi des répertoires de sortie dédiés sous `reports/`. Aucune requête de mutation n’a été faite à l’API métier. Les preuves par capture sont détaillées dans [`WEB_SECURITY_EVIDENCE.md`](WEB_SECURITY_EVIDENCE.md).
-
-## Limites
-
-- Les tests UI avec mode démo, fixture ou mocks restent **SIMULÉS** pour les systèmes distants.
-- Le serveur testé par Vitest est une instance HTTP locale isolée créée pour le test, pas l’hébergement de staging/production.
-- Aucun utilisateur réel n’a été créé ni authentifié; aucune annonce, aucun message et aucune requête IA n’ont été envoyés.
-- L’audit npm est ponctuel et dépend des advisories disponibles au moment de l’exécution.
-- Les tests n’attestent pas de la sécurité Backend, du pipeline partagé ou de la conformité complète OWASP ASVS.
+Les logs sources sous `docs/security-evidence/reports/` sont réels. Le test complet après correction passe à 93/93. Les tests de service utilisent des mocks; ils ne sont pas des essais du Backend. Voir [`WEB_SECURITY_EVIDENCE.md`](WEB_SECURITY_EVIDENCE.md) pour la traçabilité et [`WEB_REMAINING_RISKS.md`](WEB_REMAINING_RISKS.md) pour les dépendances restantes.

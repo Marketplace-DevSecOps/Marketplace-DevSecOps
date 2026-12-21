@@ -64,3 +64,4 @@ La porte qualité SonarCloud échoue uniquement sur la couverture : les fichiers
 1. Ajouter `.github/ai/review-lib.test.mjs` à la commande `node --experimental-test-coverage --test ...` du job `test-operations` de `ci.yml` (le test existe et réussit hors ligne). `review.mjs` (appel Bedrock) restera peu couvert ; l'ajout de `.github/ai/review.mjs` à `sonar.coverage.exclusions` est alors justifié (code d'orchestration réseau).
 2. Ajouter `.github/ai/**` à `sonar.coverage.exclusions`.
 Détails : `docs/devsecops/evidence/sonarcloud-pr.md`.
+- Soumettre le formulaire d'usage Anthropic dans la console Amazon Bedrock (compte AWS du projet) pour activer le modèle principal eu.anthropic.claude-haiku-4-5-20251001-v1:0 de la revue IA. Sans cela, la revue utilise le modèle de repli Nova Lite (ResourceNotFoundException, reproduit le 2026-12-21).

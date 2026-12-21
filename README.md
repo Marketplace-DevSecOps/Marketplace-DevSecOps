@@ -1,4 +1,4 @@
-# Marketplace DevSecOps
+﻿# Marketplace DevSecOps
 
 ## Présentation de RetroMarket
 
@@ -156,7 +156,7 @@ Aucune valeur n'est versionnée ; les fichiers `.example` listent les noms. Ne j
 | Backend | `npm --prefix backend run lint`, `typecheck`, `test`, `test:realtime`, `test:db` (réinitialise la base de test) |
 | Web | `npm --prefix web run lint`, `npm --prefix web test`, `npm --prefix web run build`, `npm --prefix web run security:audit` |
 | Mobile | `npm --prefix mobile run typecheck`, `npm --prefix mobile test`, `security:source`, `security:audit`, `test:release` |
-| Scripts CI | `node --test .github/scripts/*.test.mjs` |
+| Scripts CI | `node --test .github/scripts/*.test.mjs .github/ai/*.test.mjs` |
 
 Le détail des limites de chaque campagne est dans [la validation commune](docs/validation-projet-commun.md).
 

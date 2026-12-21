@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 const WORKFLOWS = ['ci.yml', 'sast.yml', 'iac-security.yml', 'deploy-aws.yml', 'cd.yaml', 'scheduled-security.yml', 'ai-security-review.yml'];
 const LIMIT = 20;
-const gh = (args) => JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+// Chemin fixe du binaire gh (surchargeable via GH_BIN), pour ne pas dependre de la variable PATH.
+const GH_BIN = process.env.GH_BIN ?? (process.platform === 'win32' ? 'C:\\Program Files\\GitHub CLI\\gh.exe' : '/usr/bin/gh');
+const gh = (args) => JSON.parse(execFileSync(GH_BIN, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
 const sec = (a, b) => (a && b && !a.startsWith('0001') && !b.startsWith('0001') ? Math.round((new Date(b) - new Date(a)) / 1000) : '');
 
 const rows = [['workflow', 'run_id', 'event', 'branche', 'conclusion_run', 'debut_utc', 'duree_run_s', 'job', 'conclusion_job', 'duree_job_s']];

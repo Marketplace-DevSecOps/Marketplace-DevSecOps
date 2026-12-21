@@ -4,7 +4,7 @@ import { ApiError, type ServiceMode } from '../../services/errors';
 import type { RealtimeManager } from '../../services/realtime/realtimeManager';
 
 export type MessageRow = { key: string; body: string; status: 'pending' | 'confirmed' | 'failed';
-  seq: number | null; senderId: string; clientMessageId: string; error?: ApiError };
+  createdAt?: string; seq: number | null; senderId: string; clientMessageId: string; error?: ApiError };
 type Pending = { clientMessageId: string; body: string; status: 'pending' | 'failed'; error?: ApiError };
 type Dependencies = {
   conversationId: string; userId: string; source: ServiceMode; manager: RealtimeManager;
@@ -28,7 +28,7 @@ export function createConversationController(d: Dependencies) {
     if (disposed) return;
     let contiguousSeq = 0; while (canonical.has(contiguousSeq + 1)) contiguousSeq++;
     const rows: MessageRow[] = [...canonical.values()].sort((a, b) => a.seq - b.seq).map((m) => ({
-      key: m.senderId + ':' + m.clientMessageId, body: m.body, status: 'confirmed', seq: m.seq,
+      key: m.senderId + ':' + m.clientMessageId, body: m.body, status: 'confirmed', seq: m.seq, createdAt: m.createdAt,
       senderId: m.senderId, clientMessageId: m.clientMessageId }));
     outbox.forEach((m) => rows.push({ ...m, key: d.userId + ':' + m.clientMessageId, senderId: d.userId, seq: null }));
     state = { ...state, ...patch, messages: [...canonical.values()].sort((a, b) => a.seq - b.seq), rows, contiguousSeq, sending: [...outbox.values()].some((m) => m.status === 'pending') };

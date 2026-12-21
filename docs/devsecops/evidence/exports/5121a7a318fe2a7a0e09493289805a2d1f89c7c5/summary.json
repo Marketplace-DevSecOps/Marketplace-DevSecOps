@@ -1,0 +1,284 @@
+{
+  "commit": "5121a7a318fe2a7a0e09493289805a2d1f89c7c5",
+  "exportedAt": "2026-12-21T16:12:40Z",
+  "bucketObjects": [
+    {
+      "key": "deploy/deploy-output.txt",
+      "size": 10,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "deploy/gitleaks.json",
+      "size": 3,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "deploy/previous-deploy.txt",
+      "size": 10,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "deploy/sbom-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.cdx.json",
+      "size": 387935,
+      "lastModified": "2026-12-21T01:12:54+00:00"
+    },
+    {
+      "key": "deploy/sbom-migrate-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.cdx.json",
+      "size": 585775,
+      "lastModified": "2026-12-21T01:12:54+00:00"
+    },
+    {
+      "key": "deploy/sbom-web-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.cdx.json",
+      "size": 33574,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "deploy/smoke-output.txt",
+      "size": 809,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "deploy/trivy-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.json",
+      "size": 10829,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "deploy/trivy-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.txt",
+      "size": 172,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "deploy/trivy-migrate-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.json",
+      "size": 17287,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "deploy/trivy-migrate-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.txt",
+      "size": 188,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "deploy/trivy-web-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.json",
+      "size": 11213,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "deploy/trivy-web-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.txt",
+      "size": 180,
+      "lastModified": "2026-12-21T01:12:53+00:00"
+    },
+    {
+      "key": "zap/api-scan.html",
+      "size": 2090658,
+      "lastModified": "2026-12-21T01:21:01+00:00"
+    },
+    {
+      "key": "zap/api-scan.json",
+      "size": 737985,
+      "lastModified": "2026-12-21T01:21:01+00:00"
+    },
+    {
+      "key": "zap/full-scan.html",
+      "size": 38820,
+      "lastModified": "2026-12-21T01:21:00+00:00"
+    },
+    {
+      "key": "zap/full-scan.json",
+      "size": 10379,
+      "lastModified": "2026-12-21T01:21:00+00:00"
+    }
+  ],
+  "trivy": {
+    "backend": {
+      "os": "alpine 3.24.4",
+      "createdAt": "2026-12-21T01:03:37.890607544Z",
+      "targets": [
+        {
+          "target": "5121a7a318fe2a7a0e09493289805a2d1f89c7c5.tar (alpine 3.24.4)",
+          "class": "os-pkgs",
+          "vulnerabilities": 0
+        },
+        {
+          "target": "Node.js",
+          "class": "lang-pkgs",
+          "vulnerabilities": 0
+        }
+      ],
+      "bySeverity": {}
+    },
+    "migrate": {
+      "os": "alpine 3.24.4",
+      "createdAt": "2026-12-21T01:03:50.249113907Z",
+      "targets": [
+        {
+          "target": "migrate-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.tar (alpine 3.24.4)",
+          "class": "os-pkgs",
+          "vulnerabilities": 0
+        },
+        {
+          "target": "Node.js",
+          "class": "lang-pkgs",
+          "vulnerabilities": 0
+        }
+      ],
+      "bySeverity": {}
+    },
+    "web": {
+      "os": "alpine 3.24.4",
+      "createdAt": "2026-12-21T01:03:51.434640395Z",
+      "targets": [
+        {
+          "target": "web-5121a7a318fe2a7a0e09493289805a2d1f89c7c5.tar (alpine 3.24.4)",
+          "class": "os-pkgs",
+          "vulnerabilities": 0
+        },
+        {
+          "target": "Node.js",
+          "class": "lang-pkgs",
+          "vulnerabilities": 0
+        }
+      ],
+      "bySeverity": {}
+    }
+  },
+  "sbom": {
+    "backend": {
+      "sizeBytes": 387935,
+      "format": "CycloneDX 1.6",
+      "tool": "trivy 0.58.1",
+      "components": 332,
+      "componentTypes": {
+        "library": 331,
+        "operating-system": 1
+      },
+      "sha256": "659a8546e4c5d22765e09251f8a1f1245d1068f4fed5cdff0abbe0de761c5866"
+    },
+    "migrate": {
+      "sizeBytes": 585775,
+      "format": "CycloneDX 1.6",
+      "tool": "trivy 0.58.1",
+      "components": 503,
+      "componentTypes": {
+        "library": 502,
+        "operating-system": 1
+      },
+      "sha256": "90479bd678550802649a00db969045c87416a712fe48f6ca67a1f181e30e8940"
+    },
+    "web": {
+      "sizeBytes": 33574,
+      "format": "CycloneDX 1.6",
+      "tool": "trivy 0.58.1",
+      "components": 21,
+      "componentTypes": {
+        "operating-system": 1,
+        "library": 20
+      },
+      "sha256": "96f3df51234db8c2a16d349686e0aba848b63d1cea645c597ef543ba879d5d2f"
+    }
+  },
+  "gitleaks": {
+    "findings": 0
+  },
+  "zap": {
+    "api-scan": {
+      "zapVersion": "2.16.1",
+      "generated": "Mon, 21 Dec 2026 01:19:30",
+      "sites": [
+        {
+          "site": "https://dgycldtteiz6x.cloudfront.net",
+          "alerts": [
+            {
+              "risk": "Low (High)",
+              "name": "Unexpected Content-Type was returned",
+              "pluginId": "100001",
+              "count": 150
+            },
+            {
+              "risk": "Low (High)",
+              "name": "ZAP is Out of Date",
+              "pluginId": "10116",
+              "count": 1
+            },
+            {
+              "risk": "Informational (High)",
+              "name": "A Client Error response code was returned by the server",
+              "pluginId": "100000",
+              "count": 1753
+            },
+            {
+              "risk": "Informational (High)",
+              "name": "Authentication Request Identified",
+              "pluginId": "10111",
+              "count": 1
+            },
+            {
+              "risk": "Informational (Medium)",
+              "name": "Non-Storable Content",
+              "pluginId": "10049",
+              "count": 12
+            },
+            {
+              "risk": "Informational (Low)",
+              "name": "Re-examine Cache-control Directives",
+              "pluginId": "10015",
+              "count": 4
+            }
+          ]
+        }
+      ]
+    },
+    "full-scan": {
+      "zapVersion": "2.16.1",
+      "generated": "Mon, 21 Dec 2026 01:20:53",
+      "sites": [
+        {
+          "site": "https://dgycldtteiz6x.cloudfront.net",
+          "alerts": [
+            {
+              "risk": "Medium (Medium)",
+              "name": "Proxy Disclosure",
+              "pluginId": "40025",
+              "count": 4
+            },
+            {
+              "risk": "Low (High)",
+              "name": "ZAP is Out of Date",
+              "pluginId": "10116",
+              "count": 1
+            },
+            {
+              "risk": "Informational (Medium)",
+              "name": "Content-Type Header Missing",
+              "pluginId": "10019",
+              "count": 4
+            },
+            {
+              "risk": "Informational (Medium)",
+              "name": "Non-Storable Content",
+              "pluginId": "10049",
+              "count": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "smoke": {
+    "steps": [
+      "health",
+      "security headers on the edge",
+      "categories (reference data from deploy.sh)",
+      "register",
+      "login",
+      "wrong password is refused (401)",
+      "create product",
+      "list products",
+      "picture upload slot (presigned POST only, nothing is uploaded)",
+      "assistant chat",
+      "delete product",
+      "unauthenticated write is refused (401)"
+    ],
+    "result": "smoke OK",
+    "maskedValuesPresentInRawFile": 3
+  }
+}

@@ -74,6 +74,7 @@ it('removes A’s conversations and ignores A’s late page after a change to B'
 });
 it('clears all private cards on logout', async () => {
   await show(loader().mockResolvedValue(page([a])));
+  await fireEvent.press(screen.getByRole('button', { name: 'Options du compte' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Se déconnecter' }));
   expect(screen.queryByRole('link', { name: 'Conversation avec ' + a.seller.displayName })).toBeNull();
   expect(screen.getByRole('alert', { name: 'Connexion requise' })).toBeVisible();

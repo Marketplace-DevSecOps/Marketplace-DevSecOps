@@ -2,7 +2,7 @@ env:
   contexts:
     - name: staging
       urls:
-        - https://dgycldtteiz6x.cloudfront.net
+        - https://dgycldtteiz6x.cloudfront.net/index.html
       includePaths:
         - 'https://dgycldtteiz6x\.cloudfront\.net/.*'
       excludePaths:

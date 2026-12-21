@@ -1,8 +1,10 @@
 # Visuels de démonstration
 
-Ces photos sont des visuels locaux illustratifs pour l'interface de démonstration. Elles ne représentent pas les annonces, les vendeurs ou les biens réels de la marketplace. Les annonces utilisateur et l'API ne fournissent pas encore de champ photo.
+Ces photos sont des visuels locaux illustratifs pour l'interface de démonstration. Elles ne représentent pas les annonces, les vendeurs ou les biens réels de la marketplace. Les annonces réelles utilisent leurs propres photos.
 
-Les fichiers ont été téléchargés depuis le CDN officiel Pexels avec redimensionnement et compression (`w=1200`, `auto=compress`, `cs=tinysrgb`). La licence Pexels autorise l'utilisation gratuite, y compris sur un site ou une boutique en ligne. L'attribution est facultative; elle est conservée ici. Les images ne sont pas revendues séparément et ne suggèrent aucune approbation de Pexels ou des photographes.
+`retro-studio.jpg` est une illustration originale générée pour RetroMarket avec OpenAI ImageGen. Elle est utilisée sur la page d’accueil et les formulaires de compte. Elle ne représente pas des articles proposés à la vente.
+
+Les autres fichiers ont été téléchargés depuis le CDN officiel Pexels avec redimensionnement et compression (`w=1200`, `auto=compress`, `cs=tinysrgb`). La licence Pexels autorise l'utilisation gratuite, y compris sur un site ou une boutique en ligne. L'attribution est facultative; elle est conservée ici. Les images ne sont pas revendues séparément et ne suggèrent aucune approbation de Pexels ou des photographes.
 
 | Fichier | Usage | Photo Pexels / photographe |
 | --- | --- | --- |

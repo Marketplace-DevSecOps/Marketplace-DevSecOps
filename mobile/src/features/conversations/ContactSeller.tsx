@@ -60,6 +60,7 @@ function ContactForAccount({ product, create, source }: { product: ProductDto; c
     }
   }
   const missing = failure?.kind === 'not_found';
+  if (own) return <AppText accessibilityRole="status">C’est votre annonce</AppText>;
   return <>
     <ActionButton label="Contacter le vendeur" disabled={own || busy || completed || remaining > 0}
       accessibilityState={{ busy }} onPress={() => { void contact(); }}
@@ -80,8 +81,9 @@ export function ContactSeller({ product, create = configuredCreate, source }: {
 }) {
   const context = useOptionalSession(); const state = context?.state;
   if (!state?.user || !['authenticated', 'refreshing'].includes(state.status)) return <>
-    <ActionLink label="Contacter le vendeur" href={{ pathname: '/login', params: { returnTo: '/products/' + product.id.toLowerCase() } }} />
+    <ActionLink variant="primary" label="Contacter le vendeur" href={{ pathname: '/login', params: { returnTo: '/products/' + product.id.toLowerCase() } }} />
     <AppText>Connectez-vous pour ouvrir une conversation.</AppText>
+    <AppText variant="muted">Aucun message n’est envoyé automatiquement.</AppText>
   </>;
   return <ContactForAccount key={state.generation + ':' + state.user.id + ':' + product.id} product={product} create={create} source={source} />;
 }

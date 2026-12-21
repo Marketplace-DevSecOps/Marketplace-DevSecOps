@@ -1,5 +1,6 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { theme } from '../theme/theme';
+import { Icon } from './Icon';
 import { AppText } from './AppText';
 import { ActionButton } from './ActionButton';
 
@@ -21,7 +22,8 @@ export function ErrorState({
 }: { title?: string; message: string; onRetry?: () => void }) {
   return (
     <View style={styles.card}>
-      <AppText variant="label" accessibilityRole="alert" style={styles.error}>{title}</AppText>
+      <View style={{ flexDirection: 'row', gap: 8 }}><Icon name="alert" color={theme.colors.danger} />
+        <AppText variant="label" accessibilityRole="alert" style={styles.error}>{title}</AppText></View>
       <AppText>{message}</AppText>
       {onRetry ? <RetryButton onRetry={onRetry} /> : null}
     </View>
@@ -42,5 +44,5 @@ const styles = StyleSheet.create({
     padding: theme.space.lg, gap: theme.space.md, borderRadius: theme.radius,
     borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface,
   },
-  error: { color: theme.colors.danger },
+  error: { flex: 1, color: theme.colors.danger },
 });

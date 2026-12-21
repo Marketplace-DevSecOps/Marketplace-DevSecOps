@@ -51,8 +51,9 @@ it('blocks contact of the current seller’s own product locally', async () => {
   const { f, create } = await setup();
   await act(async () => { await f.service.login(LOGIN_B); });
   expect(f.service.getSnapshot().user?.id).toBe(USER_B.id);
-  const button = screen.getByRole('button', { name: 'Contacter le vendeur' });
-  expect(button).toBeDisabled(); await fireEvent.press(button); expect(create).not.toHaveBeenCalled();
+  expect(screen.getByText(/est votre annonce/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Contacter le vendeur' })).toBeNull();
+  expect(create).not.toHaveBeenCalled();
 });
 it('does not navigate for an old account’s creation response after B signs in', async () => {
   const { f, create } = await setup(); const pending = deferred<ConversationWire>(); create.mockReturnValueOnce(pending.promise);

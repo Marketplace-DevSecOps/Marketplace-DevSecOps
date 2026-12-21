@@ -54,7 +54,7 @@ const proof = { schemaVersion: 1, generatedAt: new Date().toISOString(), scope: 
   limits: ['Heuristic secret candidates, not Gitleaks', 'Targeted AST rules, not Semgrep or ESLint', 'No native storage, app binary, backup or certificate verification', 'No Git history scan'],
   sourceDigest: { algorithm: 'SHA-256', encoding: 'UTF-8 with CRLF normalized to LF', files: Object.fromEntries([...files, ...configurationFiles].sort((left, right) => left.localeCompare(right)).map(path => [relative(repository, path).replaceAll('\\', '/'), createHash('sha256').update(readFileSync(path, 'utf8').replace(/\r\n/g, '\n')).digest('hex')])) },
   redaction: 'Paths, line numbers, rules and hashes only; matched values and source lines are never written.' };
-const output = join(repository, 'docs/anas/preuves/revue-securite-mobile-source.json'); mkdirSync(dirname(output), { recursive: true });
+const output = join(mobile, 'docs/retromarket/security-source.json'); mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, JSON.stringify(proof, null, 2) + '\n');
 process.stdout.write(JSON.stringify({ status: proof.status, parsedFiles, candidates: findings.length, blocks: findings.filter(f => f.severity === 'block').length }) + '\n');
 process.exitCode = findings.some(f => f.severity === 'block') ? 1 : 0;

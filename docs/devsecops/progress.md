@@ -72,3 +72,16 @@ Après 51c75fd — Dossier de preuve et relève mis à jour. Consulter les contr
 Corrections des messages d’inscription et de connexion, du renouvellement, des routes protégées, des annonces retirées, des liens paginés, de la recherche et de la reprise réseau. Voir evidence/tests/web-parity.md et web-parity.json. 104 tests Web, lint et build réussis. Edge 8/8, services Web 6/6 et contrôles backend 27/27 sur PostgreSQL 16 jetable. S3 et Gemini réels non exécutés dans cette campagne. Le registre web/docs/WEB_REMAINING_RISKS.md distingue les validations locales des contrôles de staging.
 
 Les résultats de CI sur 8beea2a concernent la révision précédente. Consulter gh pr checks 44 sur le nouveau SHA. La revue d’Abdelilah puis la fusion autorisée par Mohamed restent requises. La procédure de phase B reste inchangée.
+
+## Nuit du 21 décembre 2026 — branche feature/final-deliverables
+
+Base develop ca61de0 (#44 et #45 fusionnées). Score Tier 1 inchangé, 6/11 : validées 03, 04, 06, 07, 08, 09 ; partielles 01, 02, 05, 10, 11. Détail dans [tier1-matrix.md](tier1-matrix.md).
+
+- A1. Filtre CIS 4.1 appliqué seul à 13:40 UTC (plan ciblé 0/1/0, [apply-a1](evidence/monitoring/apply-a1.md)). L’alarme reste horaire à cause d’autres refus Config ([a1-late-check](evidence/monitoring/a1-late-check.md)). Exécuté, non validé.
+- A2. Deux dispatchs de scheduled-security.yml sur develop ([50813837557](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50813837557), [50817837926](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50817837926)) : npm et trivy réussis, zap en échec (racine staging 404), ticket #46 réutilisé. Correctif d’URL de départ non encore exécuté sur develop. Cron de 04:17 UTC non observé.
+- A3. SonarCloud analyse les PR depuis #45. API publique : porte du projet OK (couverture du nouveau code 81,7 %), sept alertes en WONTFIX. Les PR #47 et #48 ont une porte en échec (couverture du nouveau code), voir [sonarcloud-pr](evidence/sonarcloud-pr.md). Aucun seuil modifié.
+- A4. PR de promotion #47 develop vers staging ouverte, non fusionnée. Aucun déploiement. Contrôles de #47 en réussite sauf SonarCloud et le job SAST associé.
+- A5. Retour arrière non exécuté, autorisation du propriétaire requise ([cd](evidence/cd/README.md)).
+- A6. develop et staging non protégées (lecture seule de l’API). Réglages consignés dans human-actions.md, rien modifié.
+- B1 à B8. Revue IA validée sur #48 avec le modèle de repli ([ai-pipeline](evidence/ai-pipeline/README.md)), politique de code généré par IA, tests adverses LLM 18/18 sur staging, Dependabot et SECURITY.md (configurés, non exécutés), exports AWS en lecture seule, mesures de performance, cartographie OWASP et architecture, README racine (commandes non exécutées). B9 : aucun livrable identifié dans l’historique.
+- Voir [tier2-matrix.md](tier2-matrix.md) et DEVSECOPS_AUDIT.txt (Tier 1 et Tier 2).

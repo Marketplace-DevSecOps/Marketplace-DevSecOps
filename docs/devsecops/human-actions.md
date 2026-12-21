@@ -44,3 +44,70 @@ Tester avec une PR sans approbation puis une modification après approbation. Co
 4. Consultez [le plan détaillé](evidence/monitoring/plan-phase-a.md). La politique S3 est hors périmètre et les nouveaux contenus IAM et S3 sont indéterminés. Ne pas appliquer le plan sauvegardé. Réconcilier les écarts, regénérer un plan et réexaminer le périmètre avant toute décision.
 5. Maintenir [#43](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/43) en brouillon, sans intégration cette nuit. Consulter la [procédure de récupération](evidence/cd/README.md). Après la soutenance uniquement, Mohamed pourra supprimer la branche de démonstration SAST par `git push origin --delete demo/sast-block` après conservation des preuves. Ne jamais la fusionner.
 6. Suivre les [huit tickets](evidence/collaboration/README.md), y compris la décision mobile d’Anas et le rapprochement du registre Web par Hanane. Les fermer uniquement sur preuve.
+
+- [2026-12-21] Staging : la racine / de CloudFront r�pond 404 (seul /index.html r�pond 200). V�rifier le default root object / la route Caddy. Contournement ZAP appliqu� dans .github/zap/baseline.yaml. Fusionner la branche puis relancer scheduled-security.yml pour valider.
+
+## Protection des branches — état constaté et réglages à activer (Abdelilah)
+
+Constat du 21/12/2026 par lecture seule (`gh api GET`) : `develop` et `staging` ne sont pas protégées (`protected: false`, la route `branches/<branche>/protection` répond 404, aucun ruleset de dépôt). Un push direct et une fusion sans approbation y sont donc possibles. Seul un administrateur du dépôt peut corriger cela ; rien n'a été modifié.
+
+Réglages à appliquer dans Settings → Rules → Rulesets → New branch ruleset (Enforcement : Active, aucun contournement) ciblant `develop` et `staging` :
+1. Require a pull request before merging, avec Required approvals = 1. L'approbation doit venir d'une personne autre que l'auteur : activer « Require approval of the most recent reviewable push ».
+2. Dismiss stale pull request approvals when new commits are pushed.
+3. Require status checks to pass, avec « Require branches to be up to date before merging » et les contrôles `CI`, `SAST` et `IaC Security` (sélectionner les contextes réellement remontés par une PR, voir la liste détaillée de la section « Revue de code »).
+4. Block force pushes et Restrict deletions.
+5. Pas de push direct : la règle de PR obligatoire l'interdit, ne pas ajouter de contournement pour les administrateurs.
+
+Vérification : ouvrir une PR de test sans approbation (fusion refusée), approuver puis pousser un commit (approbation révoquée), tenter un push direct (refusé). Conserver les captures, puis relire l'état avec `gh api repos/Marketplace-DevSecOps/Marketplace-DevSecOps/rulesets`.
+## SonarCloud sur la PR #48 : couverture du nouveau code à 0 % (Abdelilah)
+La porte qualité SonarCloud échoue uniquement sur la couverture : les fichiers `.github/ai/review-lib.mjs` et `.github/ai/review.mjs` ne figurent dans aucun rapport lcov. Deux options, au choix du propriétaire de `ci.yml` et de `sonar-project.properties` (non modifiés ici) :
+1. Ajouter `.github/ai/review-lib.test.mjs` à la commande `node --experimental-test-coverage --test ...` du job `test-operations` de `ci.yml` (le test existe et réussit hors ligne). `review.mjs` (appel Bedrock) restera peu couvert ; l'ajout de `.github/ai/review.mjs` à `sonar.coverage.exclusions` est alors justifié (code d'orchestration réseau).
+2. Ajouter `.github/ai/**` à `sonar.coverage.exclusions`.
+Détails : `docs/devsecops/evidence/sonarcloud-pr.md`.
+- Soumettre le formulaire d'usage Anthropic dans la console Amazon Bedrock (compte AWS du projet) pour activer le modèle principal eu.anthropic.claude-haiku-4-5-20251001-v1:0 de la revue IA. Sans cela, la revue utilise le modèle de repli Nova Lite (ResourceNotFoundException, reproduit le 2026-12-21).
+
+## Captures de la console AWS à réaliser (Mohamed)
+
+Les exports texte anonymisés sont dans [evidence/exports](evidence/exports/README.md). Les captures suivantes restent à faire à la main, compte et adresses masqués avant insertion dans le rapport. Nommer chaque fichier comme indiqué et le déposer dans `docs/devsecops/evidence/screenshots/`.
+
+| Fichier | Console, région | Vue à capturer | Export texte correspondant |
+|---|---|---|---|
+| config-rules.png | AWS Config, eu-north-1 | Rules : les huit règles marketplace-staging et leur conformité | [aws-config.md](evidence/exports/aws-config.md) |
+| config-rule-detail.png | AWS Config, eu-north-1 | Détail de marketplace-staging-s3-public-read-prohibited avec les quatre compartiments | idem |
+| cw-alarms-list.png | CloudWatch, eu-north-1 | All alarms filtré sur marketplace-staging (15 alarmes, état) | [cloudwatch-alarms.md](evidence/exports/cloudwatch-alarms.md) |
+| cw-alarm-cis41-history.png | CloudWatch, eu-north-1 | marketplace-staging-cis-unauthorized-api-calls, onglet History et graphe sur 24 h, repère à 13:40 UTC | [a1-late-check.md](evidence/monitoring/a1-late-check.md) |
+| cw-dashboard.png | CloudWatch, eu-north-1 | Tableau de bord marketplace-staging-overview | — |
+| cw-metric-filter.png | CloudWatch Logs, eu-north-1 | /marketplace/staging/cloudtrail, onglet Metric filters, motif unauthorized-api-calls | [apply-a1.md](evidence/monitoring/apply-a1.md) |
+| logs-insights-denials.png | CloudWatch Logs Insights, eu-north-1 | Requête de refus de [cloudtrail-denials.md](evidence/exports/cloudtrail-denials.md) sur 36 h, statut Complete | idem |
+| cloudtrail-trail.png | CloudTrail, eu-north-1 | Trails : piste marketplace-staging, journalisation active, envoi vers CloudWatch Logs | — |
+| waf-overview.png | WAF & Shield, Global (CloudFront) | Web ACL marketplace-staging-cloudfront, onglet Traffic overview (autorisées / bloquées) | [waf.md](evidence/exports/waf.md) |
+| waf-rules.png | WAF & Shield, Global (CloudFront) | Onglet Rules : rate-limit-per-ip et les trois groupes gérés | idem |
+| waf-sampled.png | WAF & Shield, Global (CloudFront) | Sampled requests avec au moins une requête BLOCK, colonne IP masquée | idem |
+| s3-evidence.png | S3, eu-north-1 | Compartiment marketplace-staging-evidence-…, dossiers par commit, puis 5121a7a…/deploy/ | [s3-evidence.md](evidence/exports/s3-evidence.md) |
+| s3-block-public.png | S3, eu-north-1 | Onglet Permissions du même compartiment : Block public access activé | — |
+| cloudfront-distribution.png | CloudFront, Global | Distribution de staging avec le web ACL associé | — |
+| sns-subscription.png | SNS, eu-north-1 | Sujet d’alerte et abonnement courriel confirmé, adresse masquée | — |
+| ec2-instance.png | EC2, eu-north-1 | Instance de staging : IMDSv2 requis, aucune paire de clés SSH | — |
+| iam-mfa.png | IAM, Global | Security recommendations : MFA root active, utilisateurs IAM (voir point Config ci-dessous) | — |
+| alert-email.png | Messagerie | Un courriel d’alarme CloudWatch reçu (expéditeur et destinataire masqués) | — |
+
+## Constats de l’export du 21/12/2026 appelant une décision
+
+1. **Alarme CIS 4.1 toujours horaire (Mohamed).** Après application du filtre, l’alarme marketplace-staging-cis-unauthorized-api-calls passe encore en ALARM chaque heure (13:49, 14:49, 15:49 UTC), à cause de refus SCP de la découverte Config sur d’autres services que ListResources. Voir [a1-late-check.md](evidence/monitoring/a1-late-check.md). Rien n’a été modifié. Options : (a) conserver tel quel et documenter le bruit résiduel ; (b) étendre l’exclusion à la session ConfigResourceCompositionSession pour tout AccessDenied en eu-north-1, au prix de ne plus détecter un abus de cette session ; (c) restreindre l’enregistrement Config aux types de ressources du projet. Chaque option change la détection : décision du propriétaire, puis plan Terraform revu avant application. Revoir aussi l’historique 24 h plus tard pour une fenêtre d’observation suffisante.
+2. **Valeurs masquées présentes dans smoke-output.txt (Abdelilah, propriétaire du workflow de déploiement).** `.github/workflows/deploy-aws.yml` exécute `infra/deploy/smoke-test.sh | tee smoke-output.txt`, puis copie ce fichier dans le compartiment de preuves et dans l’artefact GitHub. Les lignes `::add-mask::` du script y apparaissent en clair : adresse et mot de passe du compte de test généré, jeton d’accès (expiré après 10 min). Le compte de test n’est pas supprimé par le script. Correctif proposé : ne pas recopier les lignes `::add-mask::` dans le fichier (par exemple `| tee >(grep -v '^::add-mask::' > smoke-output.txt)`), puis purger les objets `*/deploy/smoke-output.txt` existants du compartiment et des artefacts, et supprimer les comptes `smoke-*` de staging. Les valeurs n’ont été recopiées dans aucun fichier du dépôt.
+3. **Règles Config en INSUFFICIENT_DATA (Mohamed).** marketplace-staging-iam-user-mfa-enabled et marketplace-staging-root-account-mfa-enabled n’ont évalué aucune ressource. Vérifier dans la console IAM que la MFA root est active et lister les utilisateurs IAM, puis consigner le constat dans le rapport. Ne pas présenter ces règles comme conformes.
+
+## Reste à faire après la nuit du 21/12/2026
+
+Statuts : exécuté et validé seulement avec preuve ; sinon configuré ou non exécuté.
+
+1. **Fusion de la PR #47 (promotion develop vers staging), Mohamed ou mainteneur autorisé.** Ouverte, non fusionnée, aucun déploiement. Le contrôle SonarCloud Code Analysis et le job SAST and SonarQube analysis y sont en échec (couverture du nouveau code). Lever cet échec avant fusion (voir point 2). Statut : configuré.
+2. **Couverture SonarCloud des PR #47 et #48 (Abdelilah).** La porte du projet est OK (couverture 81,7 %) et les sept alertes sont WONTFIX (vérifié par l’API publique), mais la porte des PR reste en échec. Appliquer l’une des deux options de la section « SonarCloud sur la PR #48 ». Sans modification de seuil.
+3. **Surveillance quotidienne (Mohamed).** Fusionner la correction d’URL ZAP (`/index.html`) puis relancer `gh workflow run scheduled-security.yml --ref develop`. Relever le cron de 04:17 UTC le 22/12 (`gh run list -w scheduled-security.yml -e schedule`). Aujourd’hui : deux dispatchs, zap en échec, ticket #46 dédoublonné. Statut : exécuté, non validé.
+4. **Racine staging en 404** : voir l’entrée du 21/12 plus haut (CloudFront ou Caddy).
+5. **Retour arrière (Mohamed, accord explicite).** Non exécuté. La procédure du matin est dans [evidence/cd](evidence/cd/README.md). PR #43 à ne jamais fusionner dans develop.
+6. **Protection des branches (Abdelilah, administrateur).** Constat : develop et staging non protégées. Appliquer la section « Protection des branches » puis conserver les preuves de refus. Tant que ce n’est pas fait, Code Review reste [~].
+7. **Modèle principal de la revue IA (Mohamed).** Formulaire Anthropic dans Bedrock non soumis. Repli Nova Lite validé.
+8. **Dependabot.** Fichier ajouté, première exécution et premières PR non observées. Statut : configuré.
+9. **Alarme CIS 4.1.** Décision (a), (b) ou (c) du constat 1 de l’export, historique 24 h à relire.
+10. **Captures de console AWS** : liste ci-dessus, non réalisées.

@@ -35,7 +35,7 @@ it('DEMO-01 simulation: login → catalogue → product → conversation → exc
   jest.spyOn(configuration, 'configuredServiceMode').mockReturnValue('mock');
   jest.spyOn(api.messages, 'list').mockImplementation(async (id, query) => ({ items: canonical.filter(m => m.conversationId === id && m.seq > (query?.afterSeq ?? 0)), nextCursor: null }));
   await renderRouter(navigationRoutes(session, manager), { initialUrl: '/login?returnTo=%2F' });
-  await fireEvent.changeText(screen.getByLabelText('Adresse courriel'), MOCK_USER.email);
+  await fireEvent.changeText(screen.getByLabelText('Adresse e-mail'), MOCK_USER.email);
   await fireEvent.changeText(screen.getByLabelText('Mot de passe'), MOCK_PASSWORD);
   await fireEvent.press(screen.getByRole('button', { name: 'Se connecter' }));
   expect(screen).toHavePathname('/'); expect(session.getSnapshot().user?.id).toBe(MOCK_USER.id); expect(stored).not.toBeNull();
@@ -72,6 +72,7 @@ it('DEMO-01 simulation: login → catalogue → product → conversation → exc
   expect(await screen.findByText(three.body)).toBeVisible();
   expect(getConversationController(session, manager, id).getSnapshot().messages).toEqual(canonical);
   expect(screen.getAllByText(one.body)).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Options du compte' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Se déconnecter' }));
   expect(session.getSnapshot().user).toBeNull(); expect(stored).toBeNull(); expect(second.close).toHaveBeenCalled();
   expect(second.listenerCount()).toBe(0); expect(screen.queryByText(three.body)).toBeNull();

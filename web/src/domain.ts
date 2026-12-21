@@ -36,7 +36,7 @@ export const updateUserSchema = z.object({ name: text(50).refine((value) => !/\p
 
 export const priceSchema = z.string().regex(/^(0|[1-9]\d{0,6})\.\d{2}$/, 'Indiquez un prix valide avec au maximum deux décimales.').refine((value) => {
   const [whole, fraction] = value.split('.'); return Number(whole) * 100 + Number(fraction) >= 1 && Number(whole) * 100 + Number(fraction) <= 100_000_000;
-}, 'Prix compris entre 0,01 et 1 000 000,00 DH, avec deux décimales.');
+}, 'Prix compris entre 0,01 et 1 000 000,00 MAD, avec deux décimales.');
 export const productSchema = z.object({
   title: z.string().trim().min(1, 'Indiquez un titre.').refine(v => [...v].length <= 120, 'Le titre ne doit pas dépasser 120 caractères.').refine((value) => !/\p{Cc}/u.test(value), 'Titre invalide.'),
   description: z.string().trim().min(1, 'Décrivez votre annonce.').refine(v => [...v].length <= 5000, 'La description ne doit pas dépasser 5 000 caractères.').refine((value) => !/[^\P{Cc}\t\n\r]/u.test(value), 'Description invalide.'),

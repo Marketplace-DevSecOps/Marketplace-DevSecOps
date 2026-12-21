@@ -54,3 +54,33 @@ gh pr create --base staging --head revert/rollback-demo --reviewer erraguibiabde
 6. Sur le run de récupération, vérifier le succès des étapes, la santé et la racine comme en 4. Exécuter `git fetch origin staging develop` puis `git diff --exit-code origin/develop origin/staging`. Examiner tout écart. Archiver les deux URL, les heures UTC, tags, versions et extraits expurgés de previous-deploy.txt, deploy-output.txt, smoke-output.txt et rollback-output.txt. Clôturer #38 uniquement après validation.
 
 Le 21/12, 26 contrôles de la [PR de préparation](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/43/checks) réussis sur 27e3b83, dont la [CI](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50718248097). Le statut est toujours brouillon, sans demande de revue. Aucune exécution du déploiement, de la restauration ni de la récupération de démonstration.
+
+## Procédure du matin (démonstration du retour arrière)
+
+Statut de la PR #43 vérifié le 21/12 : brouillon ouvert, `MERGEABLE`, état `CLEAN` face au `staging` courant (`5121a7a`). Le différentiel `origin/staging...origin/demo/rollback` ne contient qu'une ligne dans `infra/deploy/smoke-test.sh`. Aucune branche `demo/rollback-v2` n'est nécessaire. Cette procédure n'a pas été exécutée. Elle suppose l'accord de Mohamed et la présence d'un relecteur.
+
+1. Avant toute fusion, relancer le contrôle de validité :
+   ```bash
+   git fetch origin staging develop demo/rollback
+   git diff --stat origin/staging...origin/demo/rollback   # attendu : 1 fichier, 1 insertion
+   gh pr view 43 --json isDraft,mergeable,mergeStateStatus
+   ```
+   Si `mergeable` n'est plus `MERGEABLE`, créer `demo/rollback-v2` depuis `origin/staging`, y rejouer la ligne du commit `27e3b83`, ouvrir une nouvelle PR brouillon, puis fermer #43 avec un commentaire (sans push forcé).
+2. Fusionner la PR de promotion `develop` → `staging` (relecteur autre que l'auteur). Attendre le déploiement vert du workflow `deploy-aws.yml` sur `staging`, puis noter le tag A et l'URL du run :
+   ```bash
+   gh run list -w deploy-aws.yml -b staging -L 1
+   bash .github/scripts/ssm-deploy.sh status
+   curl -fsS https://dgycldtteiz6x.cloudfront.net/api/v1/health | jq -e '.status == "ok"'
+   curl -fsS https://dgycldtteiz6x.cloudfront.net/ -o /dev/null
+   ```
+3. Passer la PR #43 en « Ready for review », puis la faire fusionner par un mainteneur (`gh pr ready 43`, fusion par le mainteneur uniquement).
+4. Suivre le run déclenché par le SHA B (`gh run watch <RUN>`). Résultats attendus dans l'ordre : déploiement SSM réussi, échec volontaire du test de fumée (`smoke-test.sh`), exécution de l'étape de restauration automatique `ssm-deploy.sh rollback`, run global en échec. Ne pas relancer le run. Interrompre l'exercice après dix minutes d'indisponibilité et appliquer le runbook.
+5. Contrôler la santé après la restauration :
+   ```bash
+   bash .github/scripts/ssm-deploy.sh status          # tag A rétabli
+   curl -fsS https://dgycldtteiz6x.cloudfront.net/api/v1/health | jq -e '.status == "ok"'
+   curl -fsS https://dgycldtteiz6x.cloudfront.net/ -o /dev/null
+   ```
+6. Ouvrir la PR d'annulation `revert/rollback-demo` (étape 5 ci-dessus, `git revert` du seul commit de l'assertion), la faire relire puis fusionner par un mainteneur. Attendre le déploiement vert qui en résulte.
+7. Vérifier à nouveau la santé et la racine comme à l'étape 5, puis `git diff --exit-code origin/develop origin/staging`.
+8. Capturer les preuves : URL du run de promotion, du run B (échec avec restauration), du run de récupération, URL de #43 et de la PR d'annulation, heures UTC, tags A et B, et `gh run download <RUN> -n deploy-logs` (extraits expurgés de `previous-deploy.txt`, `deploy-output.txt`, `smoke-output.txt`, `rollback-output.txt`). Ne jamais publier de secret, d'identifiant de compte AWS, d'adresse e-mail ou d'adresse IP.

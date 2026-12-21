@@ -3,7 +3,7 @@ import { ActionButton } from './ActionButton';
 import { useOptionalSession } from '../features/auth/SessionProvider';
 import { isPrivatePath, loginHref, routeHref, safeLink, safeReturnPath } from '../navigation/destinations';
 
-export function ActionLink({ href, label, hint, replace = false }: { href: Href; label: string; hint?: string; replace?: boolean }) {
+export function ActionLink({ href, label, hint, variant = 'secondary', replace = false, onNavigate }: { href: Href; label: string; hint?: string; variant?: 'primary' | 'secondary'; replace?: boolean; onNavigate?: () => void }) {
   const session = useOptionalSession();
   const link = safeLink(href);
   if (!link) return <ActionButton label={label} variant="secondary" disabled accessibilityHint="Destination indisponible." />;
@@ -11,7 +11,7 @@ export function ActionLink({ href, label, hint, replace = false }: { href: Href;
   const target = isPrivatePath(link.path) && !authenticated ? loginHref(safeReturnPath(link.path)!) : routeHref(link);
   return (
     <Link href={target} replace={replace} withAnchor asChild>
-      <ActionButton label={label} variant="secondary" accessibilityRole="link" accessibilityHint={hint} />
+      <ActionButton label={label} variant={variant} accessibilityRole="link" accessibilityHint={hint} onPress={onNavigate} />
     </Link>
   );
 }

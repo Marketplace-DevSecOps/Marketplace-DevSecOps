@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { CatalogueList } from '../features/catalogue/CatalogueList';
 import type { LoadProducts } from '../features/catalogue/catalogueController';
 import type { LoadCategories } from '../features/catalogue/useCategories';
@@ -7,11 +7,18 @@ import type { LoadProduct } from '../features/products/useProduct';
 import { productSchema, type ProductDto } from '../schemas/api';
 import { safeImageUrls } from '../services/media';
 import { MOCK_CATEGORY, MOCK_PRODUCTS } from '../services/mock/fixtures';
+import { ProductImages } from '../components/ProductImages';
 const BASE = 'https://api.example.test/api/v1';
 const image = (n: number, url = 'https://api.example.test/media/products/p/' + n + '.webp') => ({
   id: '66666666-6666-4666-8666-66666666666' + n, url, width: 800, height: 600,
 });
 const withImages: ProductDto = { ...MOCK_PRODUCTS[0]!, images: [image(1), image(2)] };
+it('keeps a labelled image slot when a permitted image fails', async () => {
+  await render(<ProductImages images={[image(1)]} first title="Objet fictif" />);
+  await fireEvent(screen.getByTestId('product-image'), 'error', {});
+  expect(screen.queryByTestId('product-image')).toBeNull();
+  expect(screen.getByLabelText('Photo indisponible : Objet fictif')).toBeVisible();
+});
 // Expo inlines EXPO_PUBLIC_* at build time, so the configured API base is mocked here.
 jest.mock('../services/config', () => ({
   ...jest.requireActual('../services/config'),
@@ -52,5 +59,8 @@ it('shows every safe image on the product detail and none for foreign hosts', as
   const refs = jest.fn<ReturnType<LoadCategories>, Parameters<LoadCategories>>().mockResolvedValue({ items: [MOCK_CATEGORY] });
   await render(<ProductDetail id={withImages.id} load={load} loadCategories={refs} source="real" />);
   const shown = await screen.findAllByLabelText('Photo : ' + withImages.title);
-  expect(shown.map((node) => node.props.source.uri)).toEqual([image(1).url, image(2).url]);
+  expect(shown.map((node) => node.props.source.uri)).toEqual([image(1).url]);
+  await fireEvent.press(screen.getByRole('button', { name: 'Photo suivante' }));
+  expect(screen.getByLabelText('Photo : ' + withImages.title).props.source.uri).toBe(image(2).url);
+  expect(screen.getByRole('button', { name: 'Photo suivante' })).toBeDisabled();
 });

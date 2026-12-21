@@ -25,7 +25,7 @@ it('loads a public product, exact price, category and seller, rendering markup o
   await render(<ProductDetail id={a.id} load={load} loadCategories={refs()} source="mock" />);
   expect(screen.getByRole('header', { name: a.title })).toBeVisible();
   expect(screen.getByText(description)).toBeVisible();
-  expect(screen.getByLabelText('Prix : 0.10 MAD')).toBeVisible();
+  expect(screen.getByLabelText('Prix : 0,10 MAD')).toBeVisible();
   expect(screen.getByText('Catégorie : ' + MOCK_CATEGORY.label)).toBeVisible();
   expect(screen.getByText('Vendeur : ' + a.seller.displayName)).toBeVisible();
   expect(screen.queryByRole('link', { name: 'Texte brut' })).toBeNull();
@@ -120,8 +120,9 @@ it('exposes logout for a validated user and never contacts the seller of an own 
     _layout: () => <SessionProvider service={f.service}><Slot /></SessionProvider>,
     index: () => <ProductDetail id={a.id} load={load} loadCategories={refs()} source="mock" />,
   });
-  expect(screen.getByText('Vous êtes le vendeur de cette annonce.')).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Contacter le vendeur' })).toBeDisabled();
+  expect(screen.getByText('C’est votre annonce')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Contacter le vendeur' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Options du compte' }));
   expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
 });
 

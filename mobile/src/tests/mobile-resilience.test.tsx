@@ -74,6 +74,7 @@ it('preserves a nonsensitive profile draft across background/foreground without 
   const life = appState(); const f = fixture(); await f.service.login(LOGIN_A);
   const pending = deferred<CurrentUserDto>(); const users = { getMe: jest.fn(async () => USER_A), updateMe: jest.fn(() => pending.promise) };
   const view = await render(<SessionProvider service={f.service}><CurrentProfile users={users} source="mock" /></SessionProvider>);
+  await fireEvent.press(screen.getByRole('button', { name: 'Modifier le nom public' }));
   await fireEvent.changeText(screen.getByLabelText('Nom public'), 'Brouillon à conserver');
   await fireEvent.press(screen.getByRole('button', { name: 'Enregistrer le nom public' }));
   await life.emit('background'); await life.emit('active'); expect(users.getMe).toHaveBeenCalledTimes(2); expect(users.updateMe).toHaveBeenCalledTimes(1);
@@ -84,11 +85,11 @@ it('preserves a nonsensitive profile draft across background/foreground without 
 it.each(['login', 'register'] as const)('%s clears passwords on background and stays recoverable without automatic submission', async mode => {
   const life = appState(); const submit = jest.fn(async () => undefined);
   const view = await render(mode === 'login' ? <AccountForm mode="login" submit={submit} /> : <AccountForm mode="register" submit={submit} onSuccess={jest.fn()} />);
-  await fireEvent.changeText(screen.getByLabelText('Adresse courriel'), 'fictif@example.invalid');
+  await fireEvent.changeText(screen.getByLabelText('Adresse e-mail'), 'fictif@example.invalid');
   await fireEvent.changeText(screen.getByLabelText('Mot de passe'), 'Mot-fictif-123456');
   if (mode === 'register') await fireEvent.changeText(screen.getByLabelText('Confirmation du mot de passe'), 'Mot-fictif-123456');
   await life.emit('background'); await life.emit('active');
-  expect(screen.getByLabelText('Mot de passe').props.value).toBe(''); expect(screen.getByLabelText('Adresse courriel').props.value).toBe('fictif@example.invalid');
+  expect(screen.getByLabelText('Mot de passe').props.value).toBe(''); expect(screen.getByLabelText('Adresse e-mail').props.value).toBe('fictif@example.invalid');
   expect(submit).not.toHaveBeenCalled(); await view.unmount(); expect(life.handlers.size).toBe(0);
 });
 it('keeps font scaling and labelled controls, provides a keyboard dismissal action and cleans keyboard listeners', async () => {
@@ -100,7 +101,7 @@ it('keeps font scaling and labelled controls, provides a keyboard dismissal acti
   const view = await render(<Screen><AppText variant="title">Titre long accessible</AppText><FormField label="Champ accessible" /><ActionButton label="Action essentielle" /></Screen>);
   expect(screen.getByLabelText('Champ accessible')).toHaveProp('allowFontScaling', true);
   expect(screen.getByText('Titre long accessible')).toHaveProp('allowFontScaling', true);
-  expect(screen.getByRole('button', { name: 'Action essentielle' })).toHaveStyle({ minHeight: 48 });
+  expect(screen.getByRole('button', { name: 'Action essentielle' })).toHaveStyle({ minHeight: 52 });
   await act(async () => { handlers.get('keyboardDidShow')?.({} as KeyboardEvent); });
   await fireEvent.press(screen.getByRole('button', { name: 'Fermer le clavier' })); expect(dismiss).toHaveBeenCalledTimes(1);
   await act(async () => { handlers.get('keyboardDidHide')?.({} as KeyboardEvent); });
@@ -128,7 +129,7 @@ it.each(kinds)('%s cancels a slow read in background and ignores its late respon
   expect(screen.queryByText('Ancien résultat')).toBeNull(); expect(screen.queryByDisplayValue('Ancien résultat')).toBeNull();
   if (kind === 'catalogue') expect(screen.getByRole('link', { name: new RegExp(product.title) })).toBeVisible();
   if (kind === 'product') expect(screen.getByRole('header', { name: product.title })).toBeVisible();
-  if (kind === 'profile') expect(screen.getByDisplayValue(USER_A.displayName)).toBeVisible();
+  if (kind === 'profile') expect(screen.getByText(USER_A.displayName)).toBeVisible();
   if (kind === 'conversations') expect(screen.getByRole('link', { name: 'Conversation avec ' + MOCK_CONVERSATION.seller.displayName })).toBeVisible();
   await h.view.unmount(); expect(life.handlers.size).toBe(0);
 });
@@ -149,7 +150,7 @@ it.each((['login', 'register'] as const).flatMap(mode => (['network', 'timeout']
     await render(mode === 'login' ? <AccountForm mode="login" submit={submit} onSuccess={success} /> : <AccountForm mode="register" submit={submit} onSuccess={success} />);
     async function fill() {
       if (mode === 'register') await fireEvent.changeText(screen.getByLabelText('Nom public'), 'Compte fictif');
-      await fireEvent.changeText(screen.getByLabelText('Adresse courriel'), 'fictif@example.invalid');
+      await fireEvent.changeText(screen.getByLabelText('Adresse e-mail'), 'fictif@example.invalid');
       await fireEvent.changeText(screen.getByLabelText('Mot de passe'), 'Mot-fictif-123456');
       if (mode === 'register') await fireEvent.changeText(screen.getByLabelText('Confirmation du mot de passe'), 'Mot-fictif-123456');
     }
@@ -157,7 +158,7 @@ it.each((['login', 'register'] as const).flatMap(mode => (['network', 'timeout']
     await fill(); await fireEvent.press(screen.getByRole('button', { name: label }));
     expect(submit).toHaveBeenCalledTimes(1); expect(success).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: label })).toBeEnabled(); expect(screen.getByLabelText('Mot de passe').props.value).toBe('');
-    expect(screen.getByLabelText('Adresse courriel').props.value).toBe('fictif@example.invalid');
+    expect(screen.getByLabelText('Adresse e-mail').props.value).toBe('fictif@example.invalid');
     await fill(); await fireEvent.press(screen.getByRole('button', { name: label })); expect(submit).toHaveBeenCalledTimes(2); expect(success).toHaveBeenCalledTimes(1);
   },
 );
@@ -166,7 +167,7 @@ it.each(['login', 'register'] as const)('%s updates a quota after background wit
   const submit = jest.fn().mockRejectedValueOnce(new ApiError('rate_limited', { retryAt: CLOCK + 5000 }));
   await render(mode === 'login' ? <AccountForm mode="login" submit={submit} /> : <AccountForm mode="register" submit={submit} onSuccess={jest.fn()} />);
   if (mode === 'register') await fireEvent.changeText(screen.getByLabelText('Nom public'), 'Compte fictif');
-  await fireEvent.changeText(screen.getByLabelText('Adresse courriel'), 'fictif@example.invalid');
+  await fireEvent.changeText(screen.getByLabelText('Adresse e-mail'), 'fictif@example.invalid');
   await fireEvent.changeText(screen.getByLabelText('Mot de passe'), 'Mot-fictif-123456');
   if (mode === 'register') await fireEvent.changeText(screen.getByLabelText('Confirmation du mot de passe'), 'Mot-fictif-123456');
   const label = mode === 'login' ? 'Se connecter' : 'Créer mon compte'; await fireEvent.press(screen.getByRole('button', { name: label }));

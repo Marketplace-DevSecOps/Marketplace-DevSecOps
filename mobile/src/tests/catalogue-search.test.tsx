@@ -17,7 +17,8 @@ const loader = () => jest.fn<ReturnType<LoadProducts>, Parameters<LoadProducts>>
 const categories = () => jest.fn<ReturnType<LoadCategories>, Parameters<LoadCategories>>()
   .mockResolvedValue({ items: [MOCK_CATEGORY] });
 async function pause() { await act(async () => { await jest.advanceTimersByTimeAsync(SEARCH_DELAY_MS); }); }
-async function edit(label: RegExp | string, value: string) { await fireEvent.changeText(screen.getByLabelText(label), value); }
+async function openFilters() { if (!screen.queryByLabelText(/^Prix minimum/)) await fireEvent.press(screen.getByRole('button', { name: /^Filtres/ })); }
+async function edit(label: RegExp | string, value: string) { if (String(label).includes('Prix')) await openFilters(); await fireEvent.changeText(screen.getByLabelText(label), value); }
 const search = /^Rechercher des produits/;
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -49,15 +50,19 @@ it('combines service categories, exact price bounds and allowed sort, then reset
   expect(load).toHaveBeenCalledTimes(2);
   expect(load.mock.calls[1]![0]).toEqual({ q: 'Clavier', categoryId: MOCK_CATEGORY.id,
     minPrice: '200.10', maxPrice: '300.00', sort: 'price_asc', limit: 20 });
+  await fireEvent.press(screen.getByRole('button', { name: 'Voir les annonces' }));
   expect(screen.getByRole('link', { name: new RegExp(a.title) })).toBeVisible();
   expect(screen.queryByRole('link', { name: new RegExp(b.title) })).toBeNull();
   expect(refs).toHaveBeenCalledTimes(1);
-  await fireEvent.press(screen.getByRole('button', { name: 'Réinitialiser les filtres' }));
+  await openFilters(); await fireEvent.press(screen.getByRole('button', { name: 'Réinitialiser les filtres' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Fermer les filtres' }));
   expect(screen.getByLabelText(search).props.value).toBe('');
+  await openFilters();
   expect(screen.getByLabelText(/^Prix minimum/).props.value).toBe('');
   expect(screen.getByRole('radio', { name: 'Plus récents' })).toBeChecked();
   await pause();
   expect(load.mock.calls[2]![0]).toEqual({ sort: 'newest', limit: 20 });
+  if (screen.queryByRole('button', { name: 'Fermer les filtres' })) await fireEvent.press(screen.getByRole('button', { name: 'Fermer les filtres' }));
   expect(screen.getByRole('link', { name: new RegExp(b.title) })).toBeVisible();
 });
 
@@ -109,6 +114,7 @@ it('shows zero matches returned by the existing mock service for a combined sear
   await render(<CatalogueList load={api.products.list} source="mock" loadCategories={api.categories.list} />);
   await edit(search, 'Clavier'); await edit(/^Prix minimum/, '300,00');
   await pause();
+  if (screen.queryByRole('button', { name: 'Fermer les filtres' })) await fireEvent.press(screen.getByRole('button', { name: 'Fermer les filtres' }));
   expect(screen.getByText('Aucun produit disponible')).toBeVisible();
   expect(screen.queryByRole('link', { name: new RegExp(a.title) })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Afficher plus de produits' })).toBeNull();
@@ -124,6 +130,7 @@ it('ignores an obsolete initial response that arrives before the debounce expire
   expect(screen.getByText('Recherche en attente…')).toBeVisible();
   expect(load).toHaveBeenCalledTimes(1);
   await pause();
+  if (screen.queryByRole('button', { name: 'Fermer les filtres' })) await fireEvent.press(screen.getByRole('button', { name: 'Fermer les filtres' }));
   expect(screen.getByRole('link', { name: new RegExp(b.title) })).toBeVisible();
 });
 
@@ -146,7 +153,7 @@ it('discards the previous pagination cursor on sort and price changes', async ()
   await render(<CatalogueList load={load} source="mock" loadCategories={categories()} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Afficher plus de produits' }));
   expect(load.mock.calls[1]![0]?.cursor).toBe('initial_cursor');
-  await fireEvent.press(screen.getByRole('radio', { name: 'Prix décroissant' })); await pause();
+  await openFilters(); await fireEvent.press(screen.getByRole('radio', { name: 'Prix décroissant' })); await pause();
   expect(load.mock.calls[2]![0]).toEqual({ sort: 'price_desc', limit: 20 });
   await edit(/^Prix minimum/, '0,10'); await pause();
   expect(load.mock.calls[3]![0]).toEqual({ sort: 'price_desc', minPrice: '0.10', limit: 20 });

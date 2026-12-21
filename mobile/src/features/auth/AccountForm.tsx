@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AppState, Keyboard, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibilityInfo, AppState, Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import type { z } from 'zod';
 import { loginInput, registerInput, registrationFormInput } from '../../schemas/api';
 import { ApiError } from '../../services/errors';
@@ -11,6 +11,7 @@ import { AppText } from '../../components/AppText';
 import { ErrorState } from '../../components/AsyncState';
 import { FormField } from '../../components/FormField';
 import { Screen } from '../../components/Screen';
+import { Brand } from '../../components/Brand';
 
 type Props = ({
   mode: 'login'; submit: (body: z.output<typeof loginInput>) => Promise<unknown>; onSuccess?: () => void;
@@ -22,19 +23,19 @@ type Field = 'displayName' | 'email' | 'password' | 'confirmation';
 type Fields = Partial<Record<Field, string>>;
 const blank = { displayName: '', email: '', password: '', confirmation: '' };
 const labels: Record<Field, string> = {
-  displayName: 'Nom public', email: 'Adresse courriel', password: 'Mot de passe', confirmation: 'Confirmation du mot de passe',
+  displayName: 'Nom public', email: 'Adresse e-mail', password: 'Mot de passe', confirmation: 'Confirmation du mot de passe',
 };
 function fieldMessage(field: Field, register: boolean, server = false) {
   if (server) return labels[field] + ' : valeur refusée par le serveur.';
   if (field === 'displayName') return 'Indiquez un nom de 1 à 50 caractères, sans caractère de contrôle.';
   if (field === 'email') return register ? 'Indiquez une adresse courriel valide (254 caractères maximum).' : 'Indiquez votre courriel (254 caractères maximum).';
-  if (field === 'confirmation') return 'La confirmation doit correspondre exactement au mot de passe.';
+  if (field === 'confirmation') return 'Les mots de passe ne correspondent pas.';
   return register ? 'Le mot de passe doit contenir entre 12 et 128 caractères.' : 'Le mot de passe doit contenir entre 1 et 128 caractères.';
 }
 function failureMessage(error: unknown, register: boolean) {
   if (error instanceof SecureStorageError) return 'Le stockage sécurisé est indisponible. La connexion ne peut pas être établie.';
   if (!(error instanceof ApiError)) return 'Le service est indisponible. Réessayez explicitement plus tard.';
-  if (error.code === 'INVALID_CREDENTIALS' || error.kind === 'unauthorized') return 'Courriel ou mot de passe incorrect, ou connexion refusée.';
+  if (error.code === 'INVALID_CREDENTIALS' || error.kind === 'unauthorized') return 'Adresse e-mail ou mot de passe incorrect.';
   if (error.kind === 'conflict' && register) return 'Impossible de créer ce compte avec ces informations.';
   if (error.kind === 'rate_limited') return 'Trop de demandes. Respectez le délai du serveur avant de réessayer.';
   // ApiError.message is local. Raw server messages and native exceptions are never rendered.
@@ -54,6 +55,7 @@ export function AccountForm(props: Props) {
   const deadline = useRef<number | undefined>(undefined);
   const request = useRef<AbortController | null>(null);
   const inputs = useRef<Partial<Record<Field, ComponentRef<typeof TextInput> | null>>>({});
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const order: Field[] = register ? ['displayName', 'email', 'password', 'confirmation'] : ['email', 'password'];
   const remaining = retryAt === undefined ? 0 : Math.max(0, Math.ceil((retryAt - clock) / 1000));
   useEffect(() => {
@@ -83,7 +85,12 @@ export function AccountForm(props: Props) {
   function showFields(errors: Fields) {
     setFields(errors);
     const first = order.find((field) => errors[field]);
-    if (first) inputs.current[first]?.focus();
+    if (first) {
+      const field = inputs.current[first];
+      field?.focus();
+      if (field) scroll.current?.scrollResponderScrollNativeHandleToKeyboard?.(field, 80, true);
+      AccessibilityInfo.announceForAccessibility(errors[first]!);
+    }
   }
   async function submit() {
     // Also guards keyboard submission before React has rendered disabled=true.
@@ -95,7 +102,8 @@ export function AccountForm(props: Props) {
       const errors: Fields = {};
       for (const issue of parsed.error.issues) {
         const field = issue.path[0] as Field;
-        if (order.includes(field)) errors[field] = fieldMessage(field, register);
+        if (order.includes(field)) errors[field] = field === 'password' && register && [...values.password].length < 12
+          ? 'Le mot de passe doit contenir au moins 12 caractères.' : fieldMessage(field, register);
       }
       showFields(errors);
       setFailure('Corrigez les champs indiqués avant de continuer.');
@@ -134,9 +142,9 @@ export function AccountForm(props: Props) {
     }
   }
   return (
-    <Screen>
-        <AppText variant="title">{register ? 'Inscription' : 'Connexion'}</AppText>
-        <AppText>{register ? 'Créez votre compte, puis connectez-vous.' : 'Connectez-vous pour accéder à votre compte.'}</AppText>
+    <Screen scrollRef={scroll}>
+        <Brand compact />
+        <AppText variant="title">{register ? 'Créer mon compte' : 'Se connecter'}</AppText>
         {props.invalidDestination ? <ErrorState title="Destination de retour ignorée"
           message="La destination demandée n'est pas autorisée. La connexion ouvrira le profil." /> : null}
         {failure ? <ErrorState title={register ? 'Inscription impossible' : 'Connexion impossible'} message={failure} /> : null}
@@ -147,7 +155,9 @@ export function AccountForm(props: Props) {
             const last = index === order.length - 1;
             return <FormField key={field} ref={(input) => { inputs.current[field] = input; }}
               label={labels[field]} value={values[field]} error={fields[field]} editable={!busy}
-              hint={field === 'password' && register ? '12 à 128 caractères. Le mot de passe est utilisé exactement tel que saisi.' : undefined}
+              hint={field === 'password' && register ? (values.password && [...values.password].length < 12
+                ? 'Mot de passe trop court. Vous avez saisi ' + [...values.password].length + ' caractère' + ([...values.password].length === 1 ? '' : 's') + ' sur les 12 requis.'
+                : '12 à 128 caractères. Le mot de passe est utilisé exactement tel que saisi.') : undefined}
               onChangeText={(value) => edit(field, value)}
               autoCapitalize={field === 'displayName' ? 'words' : 'none'} autoCorrect={false}
               keyboardType={field === 'email' ? 'email-address' : 'default'} secureTextEntry={password}

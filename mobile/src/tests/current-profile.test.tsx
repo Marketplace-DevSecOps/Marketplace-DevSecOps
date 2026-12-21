@@ -19,6 +19,7 @@ const save = () => screen.getByRole('button', { name: 'Enregistrer le nom public
 async function show(api: ProfileServices = users(), f = fixture()) {
   await f.service.login(LOGIN_A);
   const view = await render(<SessionProvider service={f.service}><CurrentProfile users={api} source="mock" /></SessionProvider>);
+  if (screen.queryByRole('button', { name: 'Modifier le nom public' })) await fireEvent.press(screen.getByRole('button', { name: 'Modifier le nom public' }));
   return { f, view };
 }
 
@@ -85,6 +86,7 @@ it.each(['unauthorized', 'forbidden'] as const)('shows %s on profile read, keeps
   expect(screen.queryByLabelText(/^Nom public/)).toBeNull();
   expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
   await fireEvent.press(screen.getByRole('button', { name: 'Réessayer le profil' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Modifier le nom public' }));
   expect(field()).toHaveProp('value', USER_A.displayName);
 });
 
@@ -131,6 +133,7 @@ it.each(['read', 'save'] as const)('cannot show account A or its draft after B l
   expect(screen.queryByDisplayValue('Brouillon privé A')).toBeNull();
   await act(async () => { accountB.resolve(dto(USER_B)); await signingIn; });
   expect(screen.getByText(USER_B.email)).toBeVisible();
+  await fireEvent.press(screen.getByRole('button', { name: 'Modifier le nom public' }));
   expect(field()).toHaveProp('value', USER_B.displayName);
   await act(async () => { old.resolve({ ...USER_A, displayName: 'Brouillon privé A' }); });
   expect(screen.queryByText(USER_A.email)).toBeNull();

@@ -37,7 +37,7 @@ it('loads the next page, displays exact decimal prices and removes repeated card
   const load = loader().mockResolvedValueOnce(page([a, a], 'opaque_A')).mockReturnValueOnce(pending.promise);
   await render(<CatalogueList load={load} source="mock" />);
   expect(screen.getAllByRole('link', { name: new RegExp(a.title) })).toHaveLength(1);
-  expect(card(a.title).props.accessibilityLabel).toContain('0.10 MAD');
+  expect(card(a.title).props.accessibilityLabel).toContain('0,10 MAD');
   expect(card(a.title).props.accessibilityLabel).toContain(a.seller.displayName);
   await userEvent.setup().press(more());
   expect(screen.getByText('Chargement de la suite…')).toBeVisible();

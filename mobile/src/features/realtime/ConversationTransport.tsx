@@ -15,7 +15,7 @@ export function ConversationTransport({ id, manageFocus = true }: { id: string; 
   const remaining = useRetryRemaining(state.error?.retryAt);
   useFocusEffect(useCallback(() => manageFocus && state.active ? manager?.watchConversation(id) : undefined, [id, manager, state.active, manageFocus]));
   const labels = { connected: 'Temps réel connecté', connecting: 'Connexion temps réel en cours',
-    offline: 'Temps réel hors ligne', error: 'Connexion temps réel indisponible' };
+    offline: 'Connexion interrompue.', error: 'Connexion temps réel indisponible' };
   return <>
     <AppText accessibilityLiveRegion="polite">{labels[state.status]}</AppText>
     {state.reason === 'mock' ? <AppText>Le transport temps réel n’est pas simulé dans ce mode.</AppText> : null}

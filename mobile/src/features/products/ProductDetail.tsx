@@ -3,7 +3,8 @@ import { ActionLink } from '../../components/ActionLink';
 import { AppText } from '../../components/AppText';
 import { ProductImages } from '../../components/ProductImages';
 import { ErrorState, LoadingState } from '../../components/AsyncState';
-import { LogoutButton } from '../../components/LogoutButton';
+import { formatMAD } from '../../theme/format';
+import { AccountMenu } from '../../components/AccountMenu';
 import { Screen } from '../../components/Screen';
 import { useRetryRemaining } from '../../hooks/useRetryRemaining';
 import { useOptionalSession } from '../auth/SessionProvider';
@@ -39,8 +40,9 @@ export function ProductDetail({ id, load = loadConfiguredProduct, loadCategories
   const missing = result.error?.kind === 'not_found';
   const refused = result.error?.kind === 'forbidden' || result.error?.kind === 'unauthorized';
   const owner = authenticated && product?.seller.id.toLowerCase() === state?.user?.id.toLowerCase();
-  return <Screen>
-    <AppText variant="title">Détail du produit</AppText>
+  return <Screen footer={product ? (owner ? <AppText accessibilityRole="status">C’est votre annonce</AppText>
+    : <ContactSeller product={product} create={createConversation} source={source} />) : undefined}>
+    <AccountMenu />
     {result.loading ? <LoadingState label="Chargement du produit…" /> : null}
     {result.error ? <>
       <ErrorState title={missing ? 'Produit indisponible' : refused ? 'Accès au produit refusé' : 'Chargement du produit impossible'}
@@ -49,23 +51,17 @@ export function ProductDetail({ id, load = loadConfiguredProduct, loadCategories
       <ActionButton label="Réessayer le produit" disabled={remaining > 0} onPress={result.retry} />
     </> : null}
     {product ? <>
-      <AppText variant="title">{product.title}</AppText>
       <ProductImages images={product.images} title={product.title} />
-      <AppText variant="label" accessibilityLabel={'Prix : ' + product.price + ' ' + product.currency}>
-        {product.price + ' ' + product.currency}
+      <AppText variant="title">{product.title}</AppText>
+      <AppText variant="price" accessibilityLabel={'Prix : ' + formatMAD(product.price)}>
+        {formatMAD(product.price)}
       </AppText>
       <ProductCategory id={product.categoryId} load={loadCategories} source={source} />
       <AppText>Vendeur : {product.seller.displayName}</AppText>
       <AppText variant="label">Description</AppText>
       <AppText selectable>{product.description}</AppText>
-      {owner ? <AppText>Vous êtes le vendeur de cette annonce.</AppText> : null}
-      <ContactSeller product={product} create={createConversation} source={source} />
-      <AppText>Aucun message n’est envoyé automatiquement.</AppText>
       <ActionButton label="Actualiser le produit" variant="secondary" onPress={result.retry} />
     </> : null}
-    {!authenticated ? <ActionLink href={{ pathname: '/login', params: { returnTo: '/products/' + id.toLowerCase() } }}
-      label="Se connecter et revenir au produit" /> : null}
     <ActionLink href="/" label="Revenir au catalogue" replace />
-    {authenticated ? <LogoutButton /> : null}
   </Screen>;
 }

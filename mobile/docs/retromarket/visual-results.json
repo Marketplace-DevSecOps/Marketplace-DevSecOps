@@ -1,0 +1,125 @@
+{
+  "platform": "Expo Web / Chromium on Windows",
+  "mode": "mock development",
+  "secureStore": "unavailable; no bypass",
+  "nativeExecution": false,
+  "privateScreens": "not captured: no validated native session",
+  "viewports": [
+    {
+      "width": 320,
+      "height": 568,
+      "firstCard": {
+        "x": 16,
+        "y": 462,
+        "width": 288,
+        "height": 446
+      },
+      "keyboardCard": {
+        "x": 16,
+        "y": 924,
+        "width": 288,
+        "height": 446
+      },
+      "horizontalOverflow": false
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "firstCard": {
+        "x": 16,
+        "y": 438,
+        "width": 158,
+        "height": 283.5
+      },
+      "keyboardCard": {
+        "x": 186,
+        "y": 438,
+        "width": 158,
+        "height": 283.5
+      },
+      "horizontalOverflow": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "firstCard": {
+        "x": 16,
+        "y": 418,
+        "width": 173,
+        "height": 302.25
+      },
+      "keyboardCard": {
+        "x": 201,
+        "y": 418,
+        "width": 173,
+        "height": 302.25
+      },
+      "horizontalOverflow": false
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "firstCard": {
+        "x": 16,
+        "y": 418,
+        "width": 193,
+        "height": 327.25
+      },
+      "keyboardCard": {
+        "x": 221,
+        "y": 418,
+        "width": 193,
+        "height": 327.25
+      },
+      "horizontalOverflow": false
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "firstCard": {
+        "x": 24,
+        "y": 370,
+        "width": 232,
+        "height": 376
+      },
+      "keyboardCard": {
+        "x": 268,
+        "y": 370,
+        "width": 232,
+        "height": 376
+      },
+      "horizontalOverflow": false
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "firstCard": {
+        "x": 24,
+        "y": 370,
+        "width": 257.328125,
+        "height": 407.65625
+      },
+      "keyboardCard": {
+        "x": 293.328125,
+        "y": 370,
+        "width": 257.328125,
+        "height": 407.65625
+      },
+      "horizontalOverflow": false
+    }
+  ],
+  "checks": [
+    {
+      "name": "guest contact",
+      "destination": "/login"
+    },
+    {
+      "name": "registration browser",
+      "result": "blocked by existing session recovery"
+    },
+    {
+      "name": "invalid product link",
+      "result": "rejected"
+    }
+  ]
+}

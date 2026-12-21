@@ -17,7 +17,7 @@ function routes(f = fixture()) {
   return navigationRoutes(f.service);
 }
 async function login(body = LOGIN_A) {
-  await fireEvent.changeText(screen.getByLabelText('Adresse courriel'), body.email);
+  await fireEvent.changeText(screen.getByLabelText('Adresse e-mail'), body.email);
   await fireEvent.changeText(screen.getByLabelText('Mot de passe'), body.password);
   await userEvent.setup().press(screen.getByRole('button', { name: 'Se connecter' }));
 }
@@ -61,8 +61,8 @@ it('returns to a public product after login and displays the validated simulated
   const api = services.createServices({ mode: 'mock', baseURL: 'https://mock.example.invalid/api/v1', timeoutMs: 1000 });
   jest.spyOn(services, 'getApiServices').mockReturnValue(api);
   await renderRouter(routes(), { initialUrl: product });
-  expect(screen.getByRole('header', { name: 'Détail du produit' })).toBeVisible();
-  await userEvent.setup().press(screen.getByRole('link', { name: 'Se connecter et revenir au produit' }));
+  expect(screen.getByRole('header', { name: MOCK_PRODUCTS[0]!.title })).toBeVisible();
+  await userEvent.setup().press(screen.getByRole('link', { name: 'Contacter le vendeur' }));
   await login();
   expect(screen).toHavePathname(product);
   expect(screen.getByText(MOCK_PRODUCTS[0]!.description)).toBeVisible();
@@ -146,6 +146,7 @@ it('clears a private conversation and its intent on offline logout, then opens B
   const cleanup = jest.fn();
   f.service.registerPrivateCleanup(cleanup);
   await renderRouter(routes(f), { initialUrl: conversation });
+  await userEvent.setup().press(screen.getByRole('button', { name: 'Options du compte' }));
   await userEvent.setup().press(screen.getByRole('button', { name: 'Se déconnecter' }));
   expect(screen).toHavePathnameWithParams('/login');
   expect(cleanup).toHaveBeenCalled();

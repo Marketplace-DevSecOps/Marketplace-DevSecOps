@@ -59,3 +59,8 @@ Réglages à appliquer dans Settings → Rules → Rulesets → New branch rules
 5. Pas de push direct : la règle de PR obligatoire l'interdit, ne pas ajouter de contournement pour les administrateurs.
 
 Vérification : ouvrir une PR de test sans approbation (fusion refusée), approuver puis pousser un commit (approbation révoquée), tenter un push direct (refusé). Conserver les captures, puis relire l'état avec `gh api repos/Marketplace-DevSecOps/Marketplace-DevSecOps/rulesets`.
+## SonarCloud sur la PR #48 : couverture du nouveau code à 0 % (Abdelilah)
+La porte qualité SonarCloud échoue uniquement sur la couverture : les fichiers `.github/ai/review-lib.mjs` et `.github/ai/review.mjs` ne figurent dans aucun rapport lcov. Deux options, au choix du propriétaire de `ci.yml` et de `sonar-project.properties` (non modifiés ici) :
+1. Ajouter `.github/ai/review-lib.test.mjs` à la commande `node --experimental-test-coverage --test ...` du job `test-operations` de `ci.yml` (le test existe et réussit hors ligne). `review.mjs` (appel Bedrock) restera peu couvert ; l'ajout de `.github/ai/review.mjs` à `sonar.coverage.exclusions` est alors justifié (code d'orchestration réseau).
+2. Ajouter `.github/ai/**` à `sonar.coverage.exclusions`.
+Détails : `docs/devsecops/evidence/sonarcloud-pr.md`.

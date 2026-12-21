@@ -730,7 +730,7 @@ paths:
         Owner only (an unknown product, someone else's and a removed one are the same
         404 NOT_FOUND). Creates a PENDING picture and returns a presigned S3 POST for
         one key, the exact contentType and a size range, valid 5 minutes at most.
-        Upload the file straight to upload.url (fields first, ile last), then call
+        Upload the file straight to upload.url (fields first, file last), then call
         confirm. A product holds at most 5 pictures (READY plus pending slots younger
         than 15 minutes); beyond that 409 CONFLICT. sizeBytes above the server limit
         is a 400 VALIDATION_ERROR. When picture storage is not configured the answer is

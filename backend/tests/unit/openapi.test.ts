@@ -33,6 +33,22 @@ function operations(spec: Spec) {
 }
 
 describe('OpenAPI contract (src/contracts/openapi.yaml)', () => {
+  // The `yaml` package tolerates control characters that strict YAML 1.1 readers
+  // (SnakeYAML, used by ZAP's OpenAPI importer) refuse: a stray form feed broke the
+  // authenticated DAST scan on staging run 50702591693.
+  it('contains no control characters other than tab, LF and CR', () => {
+    const text = readFileSync(SPEC_URL, 'utf8');
+    const allowed = new Set([0x09, 0x0a, 0x0d]);
+    const offending: string[] = [];
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if ((code < 0x20 && !allowed.has(code)) || code === 0x7f || code === 0xfeff) {
+        offending.push(`U+${code.toString(16).padStart(4, '0')} at offset ${i}`);
+      }
+    }
+    expect(offending).toEqual([]);
+  });
+
   it('is a valid OpenAPI 3.1 document with resolvable $refs', async () => {
     const validator = new Validator();
     const result = await validator.validate(loadSpec() as unknown as Record<string, unknown>);

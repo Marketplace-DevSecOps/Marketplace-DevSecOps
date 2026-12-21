@@ -11,7 +11,7 @@ Date: 21 décembre 2026. Périmètre limité à `web/`, y compris tests du serve
 - Une exécution pointée sur `localhost:5173` n’est pas une preuve Marketplace: le port appartient à un autre projet local. Aucun changement n’a été fait à ce processus.
 - TypeScript et build de production: `npm.cmd run build` réussi (`tsc -b && vite build`).
 - `npm.cmd audit --audit-level=moderate`: 0 vulnérabilité connue au moment de l’audit. Ce résultat ne couvre pas provenance/SBOM.
-- Le contrôle `git diff --check` sans option remonte des fins de ligne CRLF sur `App.tsx`; avec `core.whitespace=cr-at-eol` le contrôle est propre. Le fichier entier utilise déjà CRLF, ce n’est pas un espace ajouté au contenu.
+- `git diff --check` est propre sur le commit audité. Git peut afficher un avertissement de conversion LF/CRLF propre à `core.autocrlf`; aucun whitespace erroné n’est signalé.
 
 ## Classement OWASP et limites
 
@@ -26,10 +26,10 @@ Date: 21 décembre 2026. Périmètre limité à `web/`, y compris tests du serve
 | A07 Authentication Failures | Garde UI, stockage token mémoire, CSRF client, refresh, redirection | Session/cookie/rotation/auth serveur non validés |
 | A08 Software or Data Integrity Failures | DTO, ACK temps réel, continuité de l’historique | Mocks, pas d’interop Backend |
 | A09 Security Logging and Alerting Failures | Aucun audit de logs de prod accessible | NON VÉRIFIÉ |
-| A10 Mishandling of Exceptional Conditions | Message UI erreur API testé unitairement; E2E API-error échoué en démo | Pas de preuve de neutralisation API E2E réussie |
+| A10 Mishandling of Exceptional Conditions | Message d’erreur UI testé en unitaire; Playwright API-mode vérifie le message générique avec un 500 injecté (SEC_027) | E2E réussi uniquement avec fixture locale; l’erreur du Backend réel n’a pas été testée |
 
 ## Preuves
 
-L’inventaire ligne par ligne est dans [`WEB_SECURITY_EVIDENCE.md`](WEB_SECURITY_EVIDENCE.md); les risques R-01–R-12 et responsables dans [`WEB_REMAINING_RISKS.md`](WEB_REMAINING_RISKS.md). Les captures SEC_001–033 montrent les sorties brutes du test runner/commande npm, pas des écrans applicatifs simulés. L’image SEC_005 conserve le résultat négatif sans le maquiller.
+L’inventaire ligne par ligne est dans [`WEB_SECURITY_EVIDENCE.md`](WEB_SECURITY_EVIDENCE.md); les risques R-01–R-12 et responsables dans [`WEB_REMAINING_RISKS.md`](WEB_REMAINING_RISKS.md). Les captures SEC_001–033 montrent les sorties brutes du test runner/commande npm, pas des écrans applicatifs simulés. L’image SEC_005 conserve le résultat négatif sans le maquiller. Audit de branche : `feature/hanane-web-phase1` au commit `a2e6acc`; au contrôle du 21 décembre 2026, `origin/develop` était 14 commits devant et contenait des changements Web non intégrés ici. Les résultats de cette matrice ne valident donc pas ces changements plus récents.
 
 Les dépendances encore ouvertes portent sur cookies/CSRF/autorisation/CORS et images avec Mohamed, messagerie temps réel avec Anas, IA et quotas avec Abdelilah, puis hébergement/TLS/HSTS avec les responsables DevSecOps.

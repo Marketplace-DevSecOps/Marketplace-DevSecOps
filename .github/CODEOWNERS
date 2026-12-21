@@ -1,0 +1,16 @@
+/backend/ @edothecreator
+/infra/ @edothecreator
+/docs/backend/ @edothecreator
+/docs/aws/ @edothecreator
+/docs/devsecops/ @edothecreator
+/web/ @Hanane-ELFADIL
+/docs/web/ @Hanane-ELFADIL
+/mobile/ @anasIRISI
+/docs/anas/ @anasIRISI
+/.github/ @erraguibiabdelilah
+/.githooks/ @erraguibiabdelilah
+Dockerfile @erraguibiabdelilah
+dockerfile @erraguibiabdelilah
+*.Dockerfile @erraguibiabdelilah
+/docker-compose.yml @erraguibiabdelilah
+/sonar-project.properties @erraguibiabdelilah

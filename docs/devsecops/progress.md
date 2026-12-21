@@ -12,3 +12,5 @@ Après efc8145 — STRIDE et correctifs web, ESLint sans erreur, 94 tests réuss
 Après b12a63b — 11 contrôles hors ligne réussis, nouvelle analyse requise après promotion. (.github/workflows/deploy-aws.yml .github/zap/hooks.py .github/zap/prepare_contract.py .github/zap/test_scope.py docs/devsecops/evidence/dast docs/devsecops/evidence/cd)
 
 Après c36568d — Actionlint réussi, Gitleaks bloque le témoin. Démonstration distante à réaliser. (.github/workflows/sast.yml .github/semgrep.yml backend/eslint.web.mjs .githooks docs/devsecops/evidence/shift-left)
+
+Après 288fa3d — Contrôles quotidiens configurés, non exécutés. Valider après fusion sur develop. (.github/workflows/scheduled-security.yml .github/zap/baseline.yaml .github/CODEOWNERS .github/pull_request_template.md .githooks/pre-commit)

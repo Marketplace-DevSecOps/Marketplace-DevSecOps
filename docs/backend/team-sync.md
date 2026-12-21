@@ -520,3 +520,18 @@ expiresIn, nextCursor, mode: mock|provider) match. No blocking mismatch. Points 
 - expiresIn is validated as 1..600 on the client; the server always returns 600.
 - The web client does not handle 429 specifically, nor 503 SERVICE_UNAVAILABLE; both are documented per operation now (Retry-After on 429).
 - The mobile variants (/auth/mobile/*, refresh token in the body) are not used by the web client, as intended.
+
+## Suivi du 21 décembre 2026 — nouvelle entrée
+
+Relevé technique individuel, sans réunion ni accord présumé. Les preuves sont dans [la matrice](../devsecops/tier1-matrix.md).
+
+- Hanane, relire les contraintes CSP et les essais Web de b12a63b.
+- Abdelilah, revoir le passage non privilégié de la cible ci (186f4c0), les résultats SonarCloud et les actions épinglées.
+- Mohamed, contrôler le périmètre ZAP de c36568d à la prochaine promotion autorisée et examiner les quatre écarts du plan avant toute décision.
+- Anas, coordonner les protections de branches avec Abdelilah et recueillir des revues indépendantes.
+
+Aucun ticket publié ni avis attribué. Les tâches de validation figurent dans [les interventions humaines](../devsecops/human-actions.md).
+
+### Actualisation de phase A du 21/12
+
+Le suivi public neutralisé est désormais ouvert. Les [huit tickets](../devsecops/evidence/collaboration/README.md) sont assignés et référencés par la PR #44. Abdelilah a reçu la demande de revue. Aucun avis ni accord présumé. Le brouillon #43 est indépendant et suspendu.

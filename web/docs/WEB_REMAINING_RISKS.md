@@ -1,18 +1,18 @@
-# Risques Web encore ouverts
+# Suivi des risques Web
 
-| ID | Risque | Impact | Responsable | Action recommandée | État |
+Actualisation du 21 décembre 2026 pour [#41](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/issues/41). Les résultats locaux portent sur le client compilé, Express et PostgreSQL jetable. Voir [les preuves détaillées](../../docs/devsecops/evidence/tests/web-parity.md).
+
+| ID | Risque | Impact | Responsable | Action | État |
 |---|---|---|---|---|---|
-| R-01 | Flags de cookie, rotation refresh, révocation/logout et CSRF serveur non vérifiés | Session volée, forgée ou non révoquée si configuration serveur déficiente | Mohamed | Spécifier et vérifier les cookies/CSRF en environnement d’intégration HTTPS avec compte de test | Bloqué / non vérifié |
-| R-02 | Les routes UI protégées ne prouvent pas l’autorisation serveur | Accès/modification d’objets d’autrui si Backend manque un contrôle objet | Mohamed | Vérifier BOLA/contrôles propriétaires sur routes utilisateurs, produits, messages | À valider côté Backend |
-| R-03 | Origine CORS et headers production inconnus | Exposition cross-origin/clickjacking/config faible | Mohamed + Abdelilah | Capturer réponses du vrai hôte HTTPS; CORS allowlist, CSP, HSTS, nosniff, frame, referrer, permissions | Nécessite staging |
-| R-04 | DTO produit sans image structurée | Pas d’image API fiable; URLs arbitraires à venir peuvent introduire abus | Mohamed | Approuver contrat image et règles stockage/type/host/alt/ordre | Bloqué contrat |
-| R-05 | Session test authentifiée manquante | Profil, listings et historique réel non validés en E2E | Mohamed | Fournir compte sandbox non sensible et durée de validité via canal sécurisé | Bloqué accès |
-| R-06 | Réconciliation et temps réel multi-client non exécutés dans cette phase | Messages perdus/doublons, reprise ou révocation incorrecte | Anas + Backend | Définir sandbox isolé, exécuter suite d’intégration avec données jetables autorisées | Non vérifié; suite existante écrit |
-| R-07 | Assistant API non appelé | Quota, erreurs provider/mock, sécurité prompts et réponses non vérifiés | Abdelilah | Contrat/test quota isolé, comptes/données synthétiques et limites documentées | Non vérifié |
-| R-08 | HSTS et `Cache-Control` API privés non vérifiés | Downgrade TLS ou cache de données sensibles sur proxy/client | Mohamed + Abdelilah | Contrôler TLS/HSTS et `no-store` des réponses privées sur staging/production | Dépend environnement |
-| R-09 | SCA/SAST sont des instantanés locaux | Nouvelle advisory ou issue de code peut apparaître après cette date | Abdelilah + Web | Rejouer npm audit et contrôles automatisés lors du build d’intégration | 0 vulnérabilité déclarée au contrôle du 20-12-2026 |
-| R-10 | Retry de message explicitement autorisé après refresh dépend de l’idempotence Backend | Doublon si la clé client n’est pas appliquée atomiquement | Mohamed + Anas | Confirmer persistance/idempotence pour `clientMessageId` et couvrir par sandbox | Contrat à confirmer |
-| R-11 | Les sorties UI et validations restent bypassables par client modifié | Entrées ou actions non valides traitées si serveur fait confiance au navigateur | Mohamed | Validation, limites, auth et authz côté API sur chaque mutation | Contrôle serveur requis |
-| R-12 | Captures démo et fixtures locales peuvent être confondues avec des données réelles | Présentation erronée des preuves | Hanane / relecteur | Garder le bandeau démo, nommer le mode et exclure ces captures des preuves d’intégration réelle | Documenté |
-
-Pas de vulnérabilité critique confirmée dans les contrôles Web exécutés; cela ne signifie pas absence de vulnérabilité dans l’application complète. L’intégration sur `develop` doit attendre les validations d’équipe et l’examen du diff.
+| R-01 | Session, cookies et CSRF | Déconnexion ou perte de la destination | Mohamed | Contrôler aussi les cookies derrière le proxy HTTPS de staging. | Edge local, scénarios 02, 06 et 07 réussis. Attributs Secure, HttpOnly, Strict et chemin vérifiés. Tests CSRF côté serveur. |
+| R-02 | Autorisations métier | Accès aux objets d’un tiers | Mohamed | Conserver les contrôles BOLA indépendamment des boutons visibles. | Tests products-bola et messages-bola. Scénario 06, changement de compte sans accès à l’ancienne discussion. |
+| R-03 | CORS et en-têtes publics | Mauvaise isolation des origines | Mohamed et Abdelilah | Vérifier la liste des origines autorisées et les en-têtes du prochain déploiement. | Serveur statique testé localement. Vérification distante de cette révision en attente. |
+| R-04 | Photos des annonces | Échec du transfert ou média inaccessible | Hanane et Mohamed | Vérifier sur staging le cycle de réservation, transfert, confirmation, affichage et suppression. | Contrat présent. Tests media.test.ts avec transfert simulé. S3 réel non exécuté. |
+| R-05 | Compte authentifié dans le navigateur | Parcours de gestion incomplet | Hanane | Maintenir les scénarios Edge 07 et 08 sur données jetables. | Inscription, connexion, rechargement, création, modification, suppression et lecture des annonces retirées vérifiés localement. |
+| R-06 | Synchronisation multi-client | Messages perdus ou doublés | Hanane et Anas | Maintenir les scénarios 03 et 04 avec coupure réseau. | Validé entre navigateur et services mobiles réels sur base jetable. Interface native hors périmètre. |
+| R-07 | Assistant | Différence de comportement entre simulation et fournisseur | Abdelilah | Valider le fournisseur réel seulement dans un cadre autorisé avec quota défini. | Scénario 05 réussi avec fournisseur simulé. Gemini réel non exécuté. |
+| R-08 | Confidentialité des réponses | Cache de contenus privés | Mohamed | Contrôler HSTS et Cache-Control via CloudFront après la prochaine promotion. | Contrôles applicatifs existants. Vérification distante à renouveler. |
+| R-09 | Dépendances et analyse statique | Nouvel avis ou régression | Abdelilah et Hanane | Conserver les contrôles CI de chaque révision. | Consulter les résultats de la PR #44. Un résultat antérieur ne valide pas une nouvelle révision. |
+| R-10 | Reprise des envois | Doublons après perte de confirmation | Mohamed et Anas | Conserver la même clé pour la reprise du même brouillon. | TEAM-REAL-03 et tests LiveMessages réussis. |
+| R-11 | Validation côté serveur | Requête invalide malgré une validation locale | Mohamed | Maintenir les schémas stricts et les tests négatifs du backend. | Validations client alignées sur les contraintes de saisie. La décision d’autorisation reste côté API. |
+| R-12 | Données fictives | Confusion avec une preuve réelle | Hanane | Maintenir le bandeau et identifier les pièces de démonstration. | Mode démo distinct. Tests navigateur réalisés avec VITE_DEMO_MODE=false. |

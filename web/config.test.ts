@@ -4,9 +4,13 @@ import type { ConfigEnv } from 'vite';
 import viteConfig from './vite.config';
 
 afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+type BuildFixture = {
+  plugins: { name: string; generateBundle(): void }[];
+  build: { rollupOptions: { onwarn(warning: { code: string; id: string }, warn: () => void): void } };
+};
 const buildConfig = () => {
   if (typeof viteConfig !== 'function') throw new Error('Expected a Vite configuration factory');
-  return viteConfig({ mode: 'test', command: 'build' } as ConfigEnv) as any;
+  return viteConfig({ mode: 'test', command: 'build' } as ConfigEnv) as BuildFixture;
 };
 
 describe('public API build configuration', () => {
@@ -14,7 +18,7 @@ describe('public API build configuration', () => {
     'http://127.0.0.1:3000/api/v1', 'http://[::1]:3000/api/v1'])('emits the CSP origin for %s', url => {
     vi.stubEnv('VITE_API_BASE_URL', url);
     const config = buildConfig();
-    const plugin = config.plugins.find((item: any) => item.name === 'marketplace-public-api-origin');
+    const plugin = config.plugins.find((item) => item.name === 'marketplace-public-api-origin')!;
     const emitFile = vi.fn();
     plugin.generateBundle.call({ emitFile });
     expect(emitFile).toHaveBeenCalledWith({ type: 'asset', fileName: 'api-config.json',
@@ -24,7 +28,7 @@ describe('public API build configuration', () => {
     vi.stubEnv('VITE_API_BASE_URL', '');
     const config = buildConfig();
     const emitFile = vi.fn();
-    config.plugins.find((item: any) => item.name === 'marketplace-public-api-origin').generateBundle.call({ emitFile });
+    config.plugins.find((item) => item.name === 'marketplace-public-api-origin')!.generateBundle.call({ emitFile });
     expect(JSON.parse(emitFile.mock.calls[0][0].source).apiOrigin).toBe('http://localhost:3000');
   });
   it.each(['invalid', 'http://api.example.com/api/v1', 'https://user:pass@example.com/api/v1',

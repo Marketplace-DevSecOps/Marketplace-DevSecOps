@@ -70,6 +70,17 @@ describe('Marketplace web journeys', () => {
     expect(onLogin).toHaveBeenCalledOnce();
   });
 
+  it('explains the minimum length instead of simulating a successful login for a short password', async () => {
+    const onLogin = vi.fn();
+    render(<MemoryRouter><Auth register={false} demo onLogin={onLogin} /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: 'test@example.test' } });
+    fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'abcd1234' } });
+    fireEvent.click(screen.getByRole('button', { name: /Se connecter/ }));
+    expect(screen.getByRole('alert')).toHaveTextContent('12 caractères minimum');
+    expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('aria-invalid', 'true');
+    expect(onLogin).not.toHaveBeenCalled();
+  });
+
   it('shows auth validation without calling login for invalid input', async () => {
     const onLogin = vi.fn();
     render(<MemoryRouter><Auth register={false} demo onLogin={onLogin} /></MemoryRouter>);

@@ -44,7 +44,7 @@ export async function runBrowserIntegration({ repository, temporary, apiURL, por
       result.code = code === 0 ? null : launchFailed ? 'browser_launch_unavailable' : 'browser_scenario_failed';
       rmSync(report);
     } else result.code = 'browser_runner_unavailable';
-    result.status = code === 0 && result.passed === 6 && result.failed === 0 && result.skipped === 0 ? 'passed' : result.code === 'browser_launch_unavailable' ? 'blocked' : 'failed';
+    result.status = code === 0 && result.passed === 8 && result.failed === 0 && result.skipped === 0 ? 'passed' : result.code === 'browser_launch_unavailable' ? 'blocked' : 'failed';
     return result;
   } finally {
     server.closeAllConnections(); await new Promise(resolve => server.close(resolve));

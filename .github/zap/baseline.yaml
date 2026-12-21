@@ -1,0 +1,29 @@
+env:
+  contexts:
+    - name: staging
+      urls:
+        - https://dgycldtteiz6x.cloudfront.net
+      includePaths:
+        - 'https://dgycldtteiz6x\.cloudfront\.net/.*'
+      excludePaths:
+        - '(?i)https://dgycldtteiz6x\.cloudfront\.net/api/v1/assistant.*'
+  parameters:
+    failOnError: true
+    failOnWarning: true
+jobs:
+  - type: spider
+    parameters:
+      context: staging
+      maxDuration: 1
+      postForm: false
+      processForm: false
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: exitStatus
+    parameters:
+      errorLevel: High
+      warnLevel: Medium
+      okExitValue: 0
+      warnExitValue: 2
+      errorExitValue: 1

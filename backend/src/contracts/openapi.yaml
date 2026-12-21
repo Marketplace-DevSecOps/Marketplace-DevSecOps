@@ -1363,8 +1363,8 @@ paths:
                 list:
                   value:
                     items:
-                      - { id: 0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b, label: Sport et loisirs }
-                      - { id: 8e9f0a1b-2c3d-4e4f-9a5b-6c7d8e9f0a1b, label: Électroménager }
+                      - { id: "0b6e2f8a-1c3d-4e5f-8a9b-0c1d2e3f4a5b", label: "Sport et loisirs" }
+                      - { id: "8e9f0a1b-2c3d-4e4f-9a5b-6c7d8e9f0a1b", label: "Électroménager" }
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/CorsForbidden' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }

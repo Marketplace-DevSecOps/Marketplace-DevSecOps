@@ -23,6 +23,14 @@ misconfigurations:
       Terraform state bucket uses SSE-S3 with versioning, public access block and a TLS-only
       policy. A CMK would add a key to the bootstrap stack that must outlive the main stack
       and complicates teardown. Upgrade path for production: SSE-KMS.
+  - id: AVD-AWS-0132
+    paths:
+      - "main/media.tf"
+    statement: >-
+      Media bucket holds public product pictures (re-encoded WebP, metadata stripped) served
+      to everyone through CloudFront OAC. SSE-S3 avoids a KMS key policy grant to the
+      CloudFront service and KMS request costs on every image read. Bucket is private,
+      TLS-only, public-access blocked; only the distribution may read media/*.
   # CloudTrail log encryption with KMS
   - id: AVD-AWS-0015
     paths:

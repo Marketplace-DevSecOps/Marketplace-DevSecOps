@@ -1,6 +1,6 @@
 # SAST — nouvelle validation du 21 décembre 2026
 
-Le workflow sast.yml couvre PR, develop, staging, feature/** et la branche de démonstration. Droits contents read, actions et image épinglées. Semgrep applique six jeux du registre (versions évolutives) et une règle locale contre eval. Le rapport JSON doit contenir des chemins analysés et aucune alerte ERROR. L’artefact semgrep contient semgrep.json, semgrep.sarif et semgrep.txt. Ne pas republier les extraits de source des rapports bruts.
+Le workflow sast.yml couvre PR, develop, staging, feature/**. La branche de démonstration a été retirée des déclencheurs après la preuve. Web utilise désormais son propre lockfile et npm run lint. Droits contents read, actions et image épinglées. Semgrep applique six jeux du registre (versions évolutives) et une règle locale contre eval. Le rapport JSON doit contenir des chemins analysés et aucune alerte ERROR. L’artefact semgrep contient semgrep.json, semgrep.sarif et semgrep.txt. Ne pas republier les extraits de source des rapports bruts.
 
 | Révision | Observation | Suite |
 |---|---|---|

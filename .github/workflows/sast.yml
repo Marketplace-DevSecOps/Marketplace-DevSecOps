@@ -2,7 +2,7 @@ name: SAST
 on:
   pull_request:
   push:
-    branches: [develop, staging, 'feature/**', demo/sast-block]
+    branches: [develop, staging, 'feature/**']
 permissions:
   contents: read
 jobs:
@@ -54,5 +54,7 @@ jobs:
         working-directory: backend
       - run: npm run lint
         working-directory: backend
-      - run: node ../backend/node_modules/eslint/bin/eslint.js -c ../backend/eslint.web.mjs .
+      - run: npm ci --ignore-scripts
+        working-directory: web
+      - run: npm run lint
         working-directory: web

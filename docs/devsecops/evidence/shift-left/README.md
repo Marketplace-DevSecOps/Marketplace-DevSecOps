@@ -1,6 +1,6 @@
 # Contrôle avant commit — nouveau, 21/12/2026
 
-Pour Mohamed, Hanane, Anas et Abdelilah, installer Node 24, Git et Gitleaks 8, puis à la racine exécuter `npm ci --ignore-scripts --prefix backend` et `git config --local core.hooksPath .githooks`. Conserver la valeur précédente si un autre hook est installé. La restaurer ou utiliser `git config --local --unset core.hooksPath` pour désactiver. Aucun script d’installation ne l’impose.
+Pour Mohamed, Hanane, Anas et Abdelilah, installer Node 24, Git et Gitleaks 8, puis à la racine exécuter `npm ci --ignore-scripts --prefix backend`, `npm ci --ignore-scripts --prefix web` et `git config --local core.hooksPath .githooks`. Conserver la valeur précédente si un autre hook est installé. La restaurer ou utiliser `git config --local --unset core.hooksPath` pour désactiver. Aucun script d’installation ne l’impose.
 
 Le hook vérifie le diff indexé avec .gitleaks.toml puis le contenu indexé JS/TS de backend et web, y compris en cas d’indexation partielle. Le job secret-scanning de ci.yml réexécute Gitleaks v8.30.1 indépendamment du poste.
 

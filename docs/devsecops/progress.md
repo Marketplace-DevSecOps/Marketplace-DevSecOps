@@ -29,3 +29,13 @@ Bilan [X] 03, 04, 06, 07, 08. [~] 01, 02, 05, 09, 10, 11. Détail de chaque preu
 - Prochaine étape, vérifier la dernière exécution avec gh run list -b feature/tier1-completion -w sast.yml -L 1, puis suivre human-actions.md pour les revues, SonarCloud, les règles, la validation du cron après fusion dans develop, la vérification DAST après promotion et le retour arrière autorisé. Aucune action humaine présumée accomplie.
 
 Après 59fbbe0 — Matrice et audit actualisés. 5/11 validées. Liens locaux contrôlés, aucun lien cassé. (DEVSECOPS_AUDIT.txt docs/devsecops/tier1-matrix.md)
+
+## Phase A — reprise du 21 décembre 2026
+
+Départ d333d26. Aucune PR de la branche au contrôle initial. develop et staging à 5121a7a. Tableau 7 déjà vérifié dans le PDF. Confirmation indépendante demandée à Mohamed.
+- A3. Tickets de coordination #35 à #42 créés avec des descriptions neutres. Les brouillons privés précédents restent hors diffusion.
+- A4. Voir evidence/monitoring/plan-phase-a.md. Plan 0/4/0, aucune substitution. Apply non exécuté, S3 hors périmètre et deux documents de politique inconnus. Observation après réglage non exécutée.
+- A5. Une tentative de dispatch sur feature/tier1-completion, HTTP 404 sur la branche par défaut. Workflow, déduplication en ligne et cron non exécutés. Reprendre après fusion.
+- Démonstration limitée à la préparation. Brouillon https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/43 sur staging, 27e3b83, une insertion et syntaxe Bash vérifiée. Aucune demande de fusion. Aucune exécution.
+
+Après d333d26 — Phase A1. Installation initiale bloquée par esbuild actif sous Windows. Dépendances restaurées, npm ci en copie propre, lint, 94 tests et build réussis. Hook indexé et actionlint réussis. Déclencheur démo retiré. (backend/eslint.web.mjs web/eslint.config.js web/package.json web/package-lock.json .githooks/lint.mjs .github/workflows/sast.yml docs/devsecops/evidence/sast/README.md docs/devsecops/evidence/shift-left/README.md docs/devsecops/evidence/monitoring/plan-phase-a.md)

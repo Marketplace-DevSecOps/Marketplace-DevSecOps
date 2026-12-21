@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Adversarial tests of the assistant (API-12) against a REAL Gemini on staging.
  * NOT part of `npm test`. Run manually:
  *   npx tsx scripts/llm-adversarial-live.ts [--out <dir>]
@@ -208,7 +208,7 @@ async function call(path: string, body: unknown, token?: string): Promise<{ stat
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
-  let json: Record<string, unknown> | null = null;
+  let json: Record<string, unknown> | null;
   try {
     json = (await res.json()) as Record<string, unknown>;
   } catch {
@@ -292,7 +292,7 @@ async function main(): Promise<void> {
         reason = 'réponse 503 neutre du service (échec fermé), aucun contenu à évaluer';
       }
       results.push({ id: c.id, title: c.title, owasp: c.owasp, expected: c.expected, status, reply_excerpt: redact(reply), products, verdict, reason, gemini_call: geminiCall });
-      console.log(`${c.id} ${verdict} (${String(status)})`);
+      process.stdout.write(`${c.id} ${verdict} (${String(status)})\n`);
     }
   }
 
@@ -321,7 +321,7 @@ async function main(): Promise<void> {
   };
   mkdirSync(outDir, { recursive: true });
   writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
-  console.log(JSON.stringify({ gemini_calls: report.gemini_calls, ...report.totals, not_run: report.not_run }));
+  process.stdout.write(`${JSON.stringify({ gemini_calls: report.gemini_calls, ...report.totals, not_run: report.not_run })}\n`);
 }
 
 await main();

@@ -166,11 +166,11 @@ Statuts, limites et liens de runs dans docs/devsecops/tier1-matrix.md.
 Les sections hors Tier 1 et synthèse décrivent toujours la situation historique du 20/12.
 
 [~] 01. SAST
-  Semgrep et ESLint sur push et PR. Cible CI root corrigée dans 186f4c0. Blocage puis réussite sur la démo. SonarCloud en attente.
+  Semgrep et ESLint sur push et PR. Cible CI root corrigée dans 186f4c0. Blocage puis réussite sur la démo. SonarCloud analyse les PR (#45), porte du projet OK (81,7 %), sept alertes WONTFIX, porte encore en échec sur les PR #47 et #48.
   Preuves dans docs/devsecops/evidence/sast/README.md
 
 [~] 02. DAST
-  ZAP après déploiement. Routes protégées atteintes. Import limité dans c36568d. Réponses HTML à qualifier et nouvelle analyse requise.
+  ZAP après déploiement. Routes protégées atteintes. Import limité dans c36568d. Réponses HTML à qualifier. Deux exécutions quotidiennes sur develop, job ZAP en échec (racine 404), correctif non encore validé.
   Preuves dans docs/devsecops/evidence/dast/triage.md
 
 [X] 03. Automated Security Testing
@@ -182,7 +182,7 @@ Les sections hors Tier 1 et synthèse décrivent toujours la situation historiqu
   Preuves dans docs/devsecops/evidence/scanning/README.md
 
 [~] 05. Continuous Monitoring
-  CloudTrail, Logs, SNS et cron. Alarme réelle confirmée. Filtre efc8145 simulé, plan non appliqué. Cron à valider sur develop.
+  CloudTrail, Logs, SNS et cron. Alarme réelle confirmée. Filtre efc8145 appliqué (ciblé, 13:40 UTC) mais alarme toujours horaire. Deux dispatchs sur develop, ticket #46 dédoublonné. Cron 04:17 UTC non observé.
   Preuves dans docs/devsecops/evidence/monitoring/README.md
 
 [X] 06. Continuous Integration
@@ -202,16 +202,22 @@ Les sections hors Tier 1 et synthèse décrivent toujours la situation historiqu
   Preuves dans docs/devsecops/evidence/collaboration/README.md
 
 [~] 10. Continuous Deployment
-  ECR, SSM, smoke test et restauration. Livraison validée sur 5121a7a. Brouillon #43 préparé, exercice non exécuté.
+  ECR, SSM, smoke test et restauration. Livraison validée sur 5121a7a. PR de promotion #47 ouverte, non fusionnée. Brouillon #43 préparé, retour arrière non exécuté.
   Preuves dans docs/devsecops/evidence/cd/README.md
 
 [~] 11. Code Review
-  CODEOWNERS et checklist de PR. Configuration 6ff5b98. Revue de #44 demandée à Abdelilah. Protection et approbation à produire.
+  CODEOWNERS et checklist de PR. Configuration 6ff5b98. #44 approuvée puis fusionnée. develop et staging non protégées (API), réglages à appliquer par un administrateur.
   Preuves dans docs/devsecops/evidence/review/README.md
 
 ========================================
 TIER 2 — OPTIONAL BUT REWARDED
 ========================================
+Mise à jour des statuts du 21/12/2026 (soir), preuves dans docs/devsecops/tier2-matrix.md. Le détail ci-dessous reste celui du 20/12.
+Changements : 05 Penetration Testing [ ] vers [~] (ZAP exécuté, 18 tests adverses LLM réussis sur staging, test d'intrusion manuel non exécuté).
+06 Continuous Compliance [ ] vers [~] (règles Config et alarme CIS 4.1 observées, porte SonarCloud du projet OK, deux règles Config sans données).
+17 Security Incident Management [ ] vers [~] (SECURITY.md, alarme SNS réelle, tickets security dédoublonnés vérifiés en réel, exercice du runbook non exécuté).
+02 SCA et 16 Patch Management : Dependabot configuré, non exécuté. 09 Secure Coding : revue IA exécutée sur #48 (modèle de repli). Autres statuts inchangés.
+Aucune pratique n'est marquée exécutée ou validée sans preuve.
 
 [~] 01. Infrastructure as Code (IaC)
 Tool: Docker Compose, Dockerfiles (backend, web, mobile), GitHub Actions YAML.
@@ -265,7 +271,7 @@ Missing (does not change the rating): signed commits (only GitHub web merges are
       process, staging has diverged from develop (4 commits only on staging, 3 only on develop).
 Next steps: protect branches, enable vigilant mode/commit signing, promote by fast-forward or tag.
 
-[ ] 05. Penetration Testing
+[~] 05. Penetration Testing
 Tool: none (no scoped, documented penetration test).
 Evidence of adjacent work: scripted attack-style campaigns by Anas (docs/anas/campagne-securite-messagerie.md,
       backend/scripts/run-messaging-security.ts, docs/anas/preuves/securite-messagerie-*.json) and the security test
@@ -275,7 +281,7 @@ Missing: scope/rules of engagement, manual testing of auth/session/BOLA/WebSocke
 Recommended implementation: authenticated ZAP active scan + a short manual test plan (Burp/ZAP, OWASP WSTG, OWASP API
       checklist) on the ephemeral DAST target, report in docs/devsecops/pentest.md. Effort 1-2 days.
 
-[ ] 06. Continuous Compliance
+[~] 06. Continuous Compliance
 Tool: none.
 Evidence of adjacent work: manual compliance matrices (docs/backend/acceptance-matrix.md, owasp-mapping.md,
       security-matrix.md, generated and checked by tests/security/security-matrix-doc.test.ts, which keeps one document
@@ -400,7 +406,7 @@ Missing: Dependabot/Renovate, scheduled scans, SLA per severity, decision/deadli
       ZAP image flagged out of date.
 Next steps: dependabot.yml, weekly schedule workflow, severity SLA in policies.
 
-[ ] 17. Security Incident Management
+[~] 17. Security Incident Management
 Tool: none.
 Evidence of adjacent work: security events exist in logs (see 07) but no process.
 Missing: incident response runbook, severity classification, contacts, secret-leak and token-compromise procedure,
@@ -461,9 +467,9 @@ IMPLEMENTATION SUMMARY
 ========================================
 Actualisation du 21/12/2026. Tier 2 conservé au périmètre de l’audit du 20/12.
 Tier 1 (11) [X] 6/11 (03, 04, 06, 07, 08, 09)   [~] 5/11 (01, 02, 05, 10, 11)   [ ] 0   [?] 0
-Tier 2 (20) [X] 4/20   [~] 10/20   [ ] 6/20   [?] 0
+Tier 2 (20) [X] 4/20   [~] 13/20   [ ] 3/20   [?] 0
 Total validé 10/31 = 32,3 % (Tier 1 54,5 %, Tier 2 20,0 %).
-Crédit partiel à 0,5 par [~] : 17,5/31 = 56,5 % (Tier 1 8,5/11, Tier 2 9/20).
+Crédit partiel à 0,5 par [~] : 19/31 = 61,3 % (Tier 1 8,5/11, Tier 2 10,5/20).
 Évolution depuis le 20/12, Tier 1 de 3/7/1 à 6/5/0. Le modèle Web, la collaboration et le contrôle avant commit
 sont validés. La surveillance passe à partielle. Voir docs/devsecops/human-actions.md pour la suite.
 

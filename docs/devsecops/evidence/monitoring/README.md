@@ -36,3 +36,5 @@ Ce test ne valide ni les autorisations du jeton Actions ni les réponses réelle
 ## Application du filtre du 21/12/2026
 
 Le filtre de efc8145 a été appliqué seul par plan ciblé (0 création, 1 modification, 0 destruction, attribut `pattern` uniquement), terminé à 13:40:17 UTC. Motif en ligne identique à l’état Terraform et TestMetricFilter conforme. Détails dans [apply-a1.md](apply-a1.md).
+
+Vérification différée (2,5 h après application) : l’alarme passe toujours en ALARM une fois par heure, car la découverte Config produit d’autres refus SCP que ListResources. Fenêtre trop courte pour mesurer un taux, cycle horaire persistant constaté. Détails dans [a1-late-check.md](a1-late-check.md).

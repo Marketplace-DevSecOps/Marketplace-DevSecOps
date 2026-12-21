@@ -1,0 +1,181 @@
+{
+  "commit": "cc2e80421947298933762d2c8f57e4d2a9ecb05f",
+  "exportedAt": "2026-12-21T16:12:40Z",
+  "bucketObjects": [
+    {
+      "key": "deploy/deploy-output.txt",
+      "size": 10,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/gitleaks.json",
+      "size": 3,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/previous-deploy.txt",
+      "size": 10,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/sbom-cc2e80421947298933762d2c8f57e4d2a9ecb05f.cdx.json",
+      "size": 387935,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/sbom-migrate-cc2e80421947298933762d2c8f57e4d2a9ecb05f.cdx.json",
+      "size": 585775,
+      "lastModified": "2026-12-21T00:54:05+00:00"
+    },
+    {
+      "key": "deploy/sbom-web-cc2e80421947298933762d2c8f57e4d2a9ecb05f.cdx.json",
+      "size": 33574,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/smoke-output.txt",
+      "size": 808,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/trivy-cc2e80421947298933762d2c8f57e4d2a9ecb05f.json",
+      "size": 10829,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/trivy-cc2e80421947298933762d2c8f57e4d2a9ecb05f.txt",
+      "size": 172,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/trivy-migrate-cc2e80421947298933762d2c8f57e4d2a9ecb05f.json",
+      "size": 17287,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/trivy-migrate-cc2e80421947298933762d2c8f57e4d2a9ecb05f.txt",
+      "size": 188,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/trivy-web-cc2e80421947298933762d2c8f57e4d2a9ecb05f.json",
+      "size": 11211,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    },
+    {
+      "key": "deploy/trivy-web-cc2e80421947298933762d2c8f57e4d2a9ecb05f.txt",
+      "size": 180,
+      "lastModified": "2026-12-21T00:54:04+00:00"
+    }
+  ],
+  "trivy": {
+    "backend": {
+      "os": "alpine 3.24.4",
+      "createdAt": "2026-12-21T00:44:19.087828917Z",
+      "targets": [
+        {
+          "target": "cc2e80421947298933762d2c8f57e4d2a9ecb05f.tar (alpine 3.24.4)",
+          "class": "os-pkgs",
+          "vulnerabilities": 0
+        },
+        {
+          "target": "Node.js",
+          "class": "lang-pkgs",
+          "vulnerabilities": 0
+        }
+      ],
+      "bySeverity": {}
+    },
+    "migrate": {
+      "os": "alpine 3.24.4",
+      "createdAt": "2026-12-21T00:44:32.453187326Z",
+      "targets": [
+        {
+          "target": "migrate-cc2e80421947298933762d2c8f57e4d2a9ecb05f.tar (alpine 3.24.4)",
+          "class": "os-pkgs",
+          "vulnerabilities": 0
+        },
+        {
+          "target": "Node.js",
+          "class": "lang-pkgs",
+          "vulnerabilities": 0
+        }
+      ],
+      "bySeverity": {}
+    },
+    "web": {
+      "os": "alpine 3.24.4",
+      "createdAt": "2026-12-21T00:44:33.606996053Z",
+      "targets": [
+        {
+          "target": "web-cc2e80421947298933762d2c8f57e4d2a9ecb05f.tar (alpine 3.24.4)",
+          "class": "os-pkgs",
+          "vulnerabilities": 0
+        },
+        {
+          "target": "Node.js",
+          "class": "lang-pkgs",
+          "vulnerabilities": 0
+        }
+      ],
+      "bySeverity": {}
+    }
+  },
+  "sbom": {
+    "backend": {
+      "sizeBytes": 387935,
+      "format": "CycloneDX 1.6",
+      "tool": "trivy 0.58.1",
+      "components": 332,
+      "componentTypes": {
+        "library": 331,
+        "operating-system": 1
+      },
+      "sha256": "6683da59c4d2b8cf087fe390c6f08dde41dc3d88c92db75c44928f880fe9f759"
+    },
+    "migrate": {
+      "sizeBytes": 585775,
+      "format": "CycloneDX 1.6",
+      "tool": "trivy 0.58.1",
+      "components": 503,
+      "componentTypes": {
+        "library": 502,
+        "operating-system": 1
+      },
+      "sha256": "95de4d3219682fe96a7b9c5002a5b5546c236691655e98add01565ff0a57efd5"
+    },
+    "web": {
+      "sizeBytes": 33574,
+      "format": "CycloneDX 1.6",
+      "tool": "trivy 0.58.1",
+      "components": 21,
+      "componentTypes": {
+        "operating-system": 1,
+        "library": 20
+      },
+      "sha256": "0b3fd1a101f5354acdeea98677ced36507b8cd4fd03c22e3c0a1e350b0b10aab"
+    }
+  },
+  "gitleaks": {
+    "findings": 0
+  },
+  "zap": {},
+  "smoke": {
+    "steps": [
+      "health",
+      "security headers on the edge",
+      "categories (reference data from deploy.sh)",
+      "register",
+      "login",
+      "wrong password is refused (401)",
+      "create product",
+      "list products",
+      "picture upload slot (presigned POST only, nothing is uploaded)",
+      "assistant chat",
+      "delete product",
+      "unauthenticated write is refused (401)"
+    ],
+    "result": "smoke OK",
+    "maskedValuesPresentInRawFile": 3
+  }
+}

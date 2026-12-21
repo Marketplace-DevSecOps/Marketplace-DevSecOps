@@ -59,6 +59,7 @@
   "overrides": {
     "engine.io-client": {
       "ws": "8.23.0"
-    }
+    },
+    "plist": "^5.2.2"
   }
 }

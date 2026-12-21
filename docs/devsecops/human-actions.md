@@ -46,3 +46,16 @@ Tester avec une PR sans approbation puis une modification après approbation. Co
 6. Suivre les [huit tickets](evidence/collaboration/README.md), y compris la décision mobile d’Anas et le rapprochement du registre Web par Hanane. Les fermer uniquement sur preuve.
 
 - [2026-12-21] Staging : la racine / de CloudFront r�pond 404 (seul /index.html r�pond 200). V�rifier le default root object / la route Caddy. Contournement ZAP appliqu� dans .github/zap/baseline.yaml. Fusionner la branche puis relancer scheduled-security.yml pour valider.
+
+## Protection des branches — état constaté et réglages à activer (Abdelilah)
+
+Constat du 21/12/2026 par lecture seule (`gh api GET`) : `develop` et `staging` ne sont pas protégées (`protected: false`, la route `branches/<branche>/protection` répond 404, aucun ruleset de dépôt). Un push direct et une fusion sans approbation y sont donc possibles. Seul un administrateur du dépôt peut corriger cela ; rien n'a été modifié.
+
+Réglages à appliquer dans Settings → Rules → Rulesets → New branch ruleset (Enforcement : Active, aucun contournement) ciblant `develop` et `staging` :
+1. Require a pull request before merging, avec Required approvals = 1. L'approbation doit venir d'une personne autre que l'auteur : activer « Require approval of the most recent reviewable push ».
+2. Dismiss stale pull request approvals when new commits are pushed.
+3. Require status checks to pass, avec « Require branches to be up to date before merging » et les contrôles `CI`, `SAST` et `IaC Security` (sélectionner les contextes réellement remontés par une PR, voir la liste détaillée de la section « Revue de code »).
+4. Block force pushes et Restrict deletions.
+5. Pas de push direct : la règle de PR obligatoire l'interdit, ne pas ajouter de contournement pour les administrateurs.
+
+Vérification : ouvrir une PR de test sans approbation (fusion refusée), approuver puis pousser un commit (approbation révoquée), tenter un push direct (refusé). Conserver les captures, puis relire l'état avec `gh api repos/Marketplace-DevSecOps/Marketplace-DevSecOps/rulesets`.

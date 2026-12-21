@@ -32,3 +32,7 @@ Validation complémentaire hors ligne avec Bash, jq 1.8.2 et le bloc run de l’
     zap: create,update
 
 Ce test ne valide ni les autorisations du jeton Actions ni les réponses réelles de GitHub. Reprendre #42 après fusion.
+
+## Application du filtre du 21/12/2026
+
+Le filtre de efc8145 a été appliqué seul par plan ciblé (0 création, 1 modification, 0 destruction, attribut `pattern` uniquement), terminé à 13:40:17 UTC. Motif en ligne identique à l’état Terraform et TestMetricFilter conforme. Détails dans [apply-a1.md](apply-a1.md).

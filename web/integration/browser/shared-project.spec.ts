@@ -34,7 +34,8 @@ test('PROJECT-BROWSER-01 renders the real public catalogue and packaged visual a
   await page.goto('/');
   await expect(page.locator('.demo-banner')).toHaveCount(0);
   await expect(page.locator('.product-card').filter({ hasText: product.title })).toBeVisible();
-  const visual = await page.request.get('/images/hero-still-life.jpg');
+  await expect(page.locator('.hero-photo img')).toHaveAttribute('src', '/images/retro-studio.jpg');
+  const visual = await page.request.get('/images/retro-studio.jpg');
   expect(visual.status()).toBe(200); expect(visual.headers()['content-type']).toContain('image/jpeg');
 });
 test('PROJECT-BROWSER-02 opens Web B with native secure cookies and restores it on reload', async () => {
@@ -104,11 +105,11 @@ test('PROJECT-BROWSER-07 validates registration, credential errors and profile r
   await page.getByLabel('Nom public').fill('Compte de test');
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(short);
-  await page.getByLabel('Confirmer le mot de passe').fill(short);
+  await page.getByLabel('Confirmer le mot de passe', { exact: true }).fill(short);
   await page.getByRole('button', { name: /Créer mon compte/ }).click();
   await expect(page.getByRole('alert')).toContainText('au moins 12 caractères');
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);
-  await page.getByLabel('Confirmer le mot de passe').fill(password);
+  await page.getByLabel('Confirmer le mot de passe', { exact: true }).fill(password);
   await page.getByRole('button', { name: /Créer mon compte/ }).click();
   await page.getByRole('link', { name: 'Mon profil', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
@@ -121,7 +122,7 @@ test('PROJECT-BROWSER-08 creates, edits, removes and checks a read-only archived
   await page.getByLabel('Titre').fill('Objet de test');
   await page.getByLabel('Description').fill('Article fictif pour les tests');
   await page.getByLabel('Catégorie').selectOption({ index: 1 });
-  await page.getByLabel('Prix (DH)').fill('12,50');
+  await page.getByLabel('Prix (MAD)').fill('12,50');
   await page.getByRole('button', { name: /Publier/ }).click();
   await page.getByRole('link', { name: 'Modifier', exact: true }).click();
   await page.getByLabel('Titre').fill('Objet mis à jour');

@@ -2,7 +2,7 @@
 import { access, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const captureDir = path.resolve('captures/group-3');
+const captureDir = path.resolve(process.env.RETRO_CAPTURE_DIR || 'captures/group-3');
 const viewports = [
   { width: 360, height: 800 },
   { width: 390, height: 844 },
@@ -41,7 +41,7 @@ test('public marketplace demo UI stays responsive and interactive at the target 
     await page.goto('/');
     await expect(page.locator('.demo-banner')).toBeVisible();
     await expect(page.locator('main h1')).toBeVisible();
-    await expect(page.locator('.category-grid .category-card')).toHaveCount(4);
+    await expect(page.locator('.discovery .category-card')).toHaveCount(5);
     expect(await page.evaluate(() => [window.innerWidth, window.innerHeight])).toEqual([viewport.width, viewport.height]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     await captureUnique(page, `g3-home-demo-${viewport.width}x${viewport.height}.png`);

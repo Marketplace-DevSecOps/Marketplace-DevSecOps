@@ -1,0 +1,8 @@
+# Journal de reprise — nouveau, 21 décembre 2026
+
+Branche feature/tier1-completion, develop distant vérifié à 5121a7a318fe2a7a0e09493289805a2d1f89c7c5, étiquette locale tier1-start-5121a7a. Audit initial non suivi dans Git, à conserver. Aucun déploiement autorisé.
+
+## Point de départ
+
+Audit précédent 3 [X], 7 [~], 1 [ ]. Docker et les deux bases sont opérationnels. GitHub WRITE, AWS en lecture disponible. Les trois audits npm ne signalent aucune HIGH ou CRITICAL. Requête Insights terminée, agrégats dans evidence/monitoring/denials.txt. À suivre, tester le filtre, mettre en place les contrôles, examiner les runs et lancer la régression finale. Actions externes dans human-actions.md. Pour reprendre, consulter git status -sb et git log --oneline tier1-start-5121a7a..HEAD.
+21/12 — infra/main/audit.tf, evidence/monitoring/test_filter.py et denials.txt. Terraform fmt, init sans backend et validate réussis. TestMetricFilter renvoie exactement 2 à 8 sur 9 cas. Application non exécutée.

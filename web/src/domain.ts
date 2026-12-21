@@ -9,28 +9,38 @@ export const categoryList = ['Électronique', 'Maison', 'Sport', 'Livres', 'Mode
 export type Category = (typeof categoryList)[number];
 export type ApiCategory = z.infer<typeof categorySchema>;
 
-export const userSchema = z.strictObject({ id: z.uuid(), email: z.email().max(254), displayName: z.string().trim().min(1).max(50), role: z.string().min(1).max(32), createdAt: utcDateSchema });
+const text = (limit: number) => z.string().max(limit * 2).trim().min(1).refine((value) => [...value].length <= limit);
+export const userSchema = z.strictObject({ id: z.uuid(), email: z.email().max(254), displayName: text(50), role: z.string().min(1).max(32), createdAt: utcDateSchema });
 export type User = z.infer<typeof userSchema> & { name: string };
 export const loginResponseSchema = z.strictObject({ accessToken: z.string().min(1).max(4096), expiresIn: z.number().int().min(1).max(600), user: userSchema });
 export const accessResponseSchema = z.strictObject({ accessToken: z.string().min(1).max(4096), expiresIn: z.number().int().min(1).max(600) });
 
-const text = (limit: number) => z.string().max(limit * 2).trim().min(1).refine((value) => [...value].length <= limit);
+export const publicName = z.string().trim()
+  .min(1, 'Indiquez votre nom public.')
+  .refine(value => [...value].length <= 50, 'Le nom public ne doit pas dépasser 50 caractères.')
+  .refine(value => !/\p{Cc}/u.test(value), 'Le nom public contient un caractère non autorisé.');
+export const accountEmail = z.string().trim().toLowerCase()
+  .pipe(z.email('Saisissez une adresse e-mail valide.').max(254, 'L’adresse e-mail ne doit pas dépasser 254 caractères.'));
+export const loginPassword = z.string().min(1, 'Saisissez votre mot de passe.')
+  .refine(value => [...value].length <= 128, 'Le mot de passe ne doit pas dépasser 128 caractères.');
+export const newPassword = loginPassword.refine(value => [...value].length >= 12,
+  'Le mot de passe doit contenir au moins 12 caractères.');
 export const registrationSchema = z.object({
-  name: text(50).refine((value) => !/\p{Cc}/u.test(value), 'Nom invalide.'),
-  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
-  password: z.string().max(128).refine((value) => [...value].length >= 12, '12 caractères minimum.'),
-  confirmation: z.string(),
+  name: publicName,
+  email: accountEmail,
+  password: newPassword,
+  confirmation: z.string().min(1, 'Confirmez votre mot de passe.'),
 }).refine((value) => value.password === value.confirmation, { path: ['confirmation'], message: 'Les mots de passe ne correspondent pas.' });
-export const loginSchema = z.object({ email: z.string().trim().toLowerCase().pipe(z.email().max(254)), password: z.string().min(1).max(128) });
+export const loginSchema = z.object({ email: accountEmail, password: loginPassword });
 export const updateUserSchema = z.object({ name: text(50).refine((value) => !/\p{Cc}/u.test(value), 'Nom invalide.') });
 
-export const priceSchema = z.string().regex(/^(0|[1-9]\d{0,6})\.\d{2}$/).refine((value) => {
+export const priceSchema = z.string().regex(/^(0|[1-9]\d{0,6})\.\d{2}$/, 'Indiquez un prix valide avec au maximum deux décimales.').refine((value) => {
   const [whole, fraction] = value.split('.'); return Number(whole) * 100 + Number(fraction) >= 1 && Number(whole) * 100 + Number(fraction) <= 100_000_000;
 }, 'Prix compris entre 0,01 et 1 000 000,00 DH, avec deux décimales.');
 export const productSchema = z.object({
-  title: text(120).refine((value) => !/\p{Cc}/u.test(value), 'Titre invalide.'),
-  description: text(5000).refine((value) => !/[^\P{Cc}\t\n\r]/u.test(value), 'Description invalide.'),
-  category: z.string().trim().min(1).max(60),
+  title: z.string().trim().min(1, 'Indiquez un titre.').refine(v => [...v].length <= 120, 'Le titre ne doit pas dépasser 120 caractères.').refine((value) => !/\p{Cc}/u.test(value), 'Titre invalide.'),
+  description: z.string().trim().min(1, 'Décrivez votre annonce.').refine(v => [...v].length <= 5000, 'La description ne doit pas dépasser 5 000 caractères.').refine((value) => !/[^\P{Cc}\t\n\r]/u.test(value), 'Description invalide.'),
+  category: z.string().trim().min(1, 'Sélectionnez une catégorie.').max(60, 'Catégorie invalide.'),
   categoryId: categoryIdSchema.optional(),
   price: priceSchema,
 });

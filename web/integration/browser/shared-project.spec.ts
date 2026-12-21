@@ -39,13 +39,16 @@ test('PROJECT-BROWSER-01 renders the real public catalogue and packaged visual a
 });
 test('PROJECT-BROWSER-02 opens Web B with native secure cookies and restores it on reload', async () => {
   await loginAs(setting('TEAM_TEST_B_EMAIL'));
-  const cookie = (await context.cookies(apiURL)).find(item => item.name === 'mp_refresh');
+  // The API root is outside the cookie's /api/v1/auth path. Check the
+  // isolated context by host, then assert the actual path and flags.
+  const cookie = (await context.cookies()).find(item => item.name === 'mp_refresh' && item.domain === new URL(apiURL).hostname);
   // Assert only non-sensitive flags so even a failing assertion cannot log a token.
   expect(Boolean(cookie)).toBe(true); expect(cookie?.httpOnly).toBe(true); expect(cookie?.secure).toBe(true);
   expect(cookie?.sameSite).toBe('Strict'); expect(cookie?.path).toBe('/api/v1/auth');
   await page.reload();
   await expect(page.getByRole('link', { name: 'Mon profil', exact: true })).toBeVisible();
   await page.goto('/produit/' + productId);
+  await expect(page.getByRole('link', { name: 'Modifier mon annonce' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Contacter le vendeur/ })).toHaveCount(0);
   await page.goto('/messages?conversation=' + conversation);
   await expect(page.locator('.simulation-tag')).toHaveText('En ligne');
@@ -87,4 +90,48 @@ test('PROJECT-BROWSER-06 clears B before C and prevents old private conversation
   await expect(page.getByText(mobileText, { exact: true })).toHaveCount(0);
   await expect(page.getByText(webText, { exact: true })).toHaveCount(0);
   await page.goto('/profil'); await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page.getByRole('link', { name: 'Connexion', exact: true })).toBeVisible();
+});
+test('PROJECT-BROWSER-07 validates registration, credential errors and profile restoration', async () => {
+  const email = randomUUID() + '@example.test';
+  const short = 'abcd1234';
+  await page.goto('/connexion');
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(short);
+  await page.getByRole('button', { name: /Se connecter/ }).click();
+  await expect(page.getByRole('alert')).toContainText('Adresse e-mail ou mot de passe incorrect');
+  await page.goto('/inscription');
+  await page.getByLabel('Nom public').fill('Compte de test');
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(short);
+  await page.getByLabel('Confirmer le mot de passe').fill(short);
+  await page.getByRole('button', { name: /Créer mon compte/ }).click();
+  await expect(page.getByRole('alert')).toContainText('au moins 12 caractères');
+  await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+  await page.getByLabel('Confirmer le mot de passe').fill(password);
+  await page.getByRole('button', { name: /Créer mon compte/ }).click();
+  await page.getByRole('link', { name: 'Mon profil', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
+  await expect(page).toHaveURL(/\/profil$/);
+});
+test('PROJECT-BROWSER-08 creates, edits, removes and checks a read-only archived listing', async () => {
+  await page.goto('/annonces/nouvelle');
+  await page.getByLabel('Titre').fill('Objet de test');
+  await page.getByLabel('Description').fill('Article fictif pour les tests');
+  await page.getByLabel('Catégorie').selectOption({ index: 1 });
+  await page.getByLabel('Prix (DH)').fill('12,50');
+  await page.getByRole('button', { name: /Publier/ }).click();
+  await page.getByRole('link', { name: 'Modifier', exact: true }).click();
+  await page.getByLabel('Titre').fill('Objet mis à jour');
+  await page.getByRole('button', { name: /Enregistrer les modifications/ }).click();
+  await expect(page.getByText('Objet mis à jour')).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await expect(page.getByText('Annonce supprimée.')).toBeVisible();
+  await page.getByRole('link', { name: 'Retirées' }).click();
+  await expect(page.getByText('Annonce retirée', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Modifier', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
 });

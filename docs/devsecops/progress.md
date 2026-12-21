@@ -66,3 +66,9 @@ Score 6/11. Validées 03, 04, 06, 07, 08, 09. Partielles 01, 02, 05, 10, 11. Sur
 5. Vérifier les conditions de clôture de chaque fiche, joindre les preuves puis mettre à jour la matrice et uniquement les deux sections prévues de l’audit. Après la soutenance, Mohamed pourra retirer demo/sast-block.
 
 Après 51c75fd — Dossier de preuve et relève mis à jour. Consulter les contrôles du dernier commit avant toute fusion. (DEVSECOPS_AUDIT.txt docs/backend/team-sync.md docs/devsecops/evidence/cd/README.md docs/devsecops/evidence/ci/README.md docs/devsecops/evidence/collaboration/README.md docs/devsecops/evidence/monitoring/README.md docs/devsecops/evidence/review/README.md docs/devsecops/human-actions.md docs/devsecops/tier1-matrix.md)
+
+## Suivi Web, ticket #41 — 21 décembre 2026
+
+Corrections des messages d’inscription et de connexion, du renouvellement, des routes protégées, des annonces retirées, des liens paginés, de la recherche et de la reprise réseau. Voir evidence/tests/web-parity.md et web-parity.json. 104 tests Web, lint et build réussis. Edge 8/8, services Web 6/6 et contrôles backend 27/27 sur PostgreSQL 16 jetable. S3 et Gemini réels non exécutés dans cette campagne. Le registre web/docs/WEB_REMAINING_RISKS.md distingue les validations locales des contrôles de staging.
+
+Les résultats de CI sur 8beea2a concernent la révision précédente. Consulter gh pr checks 44 sur le nouveau SHA. La revue d’Abdelilah puis la fusion autorisée par Mohamed restent requises. La procédure de phase B reste inchangée.

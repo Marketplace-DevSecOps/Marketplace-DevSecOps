@@ -63,7 +63,7 @@ test('remaining public pages, protected routes and favicon are read-only and usa
   await page.goto('/connexion');
   await expect(page.locator('.auth-card h1')).toBeVisible();
   await expect(page.getByLabel('Adresse e-mail')).toBeVisible();
-  await expect(page.getByLabel('Mot de passe')).toBeVisible();
+  await expect(page.getByLabel('Mot de passe', { exact: true })).toBeVisible();
   await captureUnique(page, 'auth-login-1280x800');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/inscription');

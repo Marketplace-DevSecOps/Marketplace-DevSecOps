@@ -91,6 +91,39 @@ describe('Marketplace web journeys', () => {
     expect(onLogin).not.toHaveBeenCalled();
   });
 
+  it('keeps search context when returning from a listing', async () => {
+    const user = userEvent.setup();
+    mount('/');
+    await user.type(screen.getByLabelText('Rechercher sur RetroMarket'), 'vélo{Enter}');
+    expect(screen.getByLabelText('Rechercher une annonce')).toHaveValue('vélo');
+    await user.click(screen.getByText('Vélo de ville'));
+    await user.click(screen.getByRole('link', { name: /Retour au catalogue/ }));
+    expect(screen.getByLabelText('Rechercher une annonce')).toHaveValue('vélo');
+    expect(screen.queryByText('Chaise en bois vintage')).not.toBeInTheDocument();
+  });
+
+  it('keeps both password fields independent and starts with masked values', async () => {
+    const user = userEvent.setup();
+    mount('/inscription');
+    const password = screen.getByLabelText('Mot de passe');
+    const confirmation = screen.getByLabelText('Confirmer le mot de passe');
+    await user.type(password, 'abcd1234');
+    expect(password).toHaveAttribute('type', 'password');
+    await user.click(screen.getByRole('button', { name: 'Afficher le mot de passe' }));
+    expect(password).toHaveValue('abcd1234');
+    expect(password).toHaveAttribute('type', 'text');
+    expect(confirmation).toHaveAttribute('type', 'password');
+    expect(screen.getByText(/8 caractères sur les 12 requis/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Masquer le mot de passe' }));
+    expect(password).toHaveAttribute('type', 'password');
+  });
+
+  it('keeps the dedicated assistant free of a second floating launcher', () => {
+    mount('/assistant');
+    expect(screen.queryByRole('button', { name: 'Ouvrir l’assistant' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Envoyer' })).toHaveLength(1);
+  });
+
   it('opens the assistant as a floating widget', async () => {
     const user = userEvent.setup(); mount('/catalogue');
     const toggle = screen.getByRole('button', { name: 'Ouvrir l’assistant' });
@@ -111,7 +144,7 @@ describe('Marketplace web journeys', () => {
     await user.click(screen.getByText('Vélo de ville'));
     expect(screen.getByRole('heading', { name: 'Vélo de ville' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Contacter le vendeur/ }));
-    expect(screen.getByRole('heading', { name: /HEUREUX DE VOUS REVOIR|Le plaisir de/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Se connecter/ })).toBeInTheDocument();
   });
 
   it('renders submitted user content as text, never as active markup', async () => {
@@ -151,7 +184,7 @@ describe('Marketplace web journeys', () => {
     await user.type(screen.getByLabelText('Titre'), 'Lampe de bureau');
     await user.type(screen.getByLabelText('Description'), 'Une lampe en excellent état.');
     await user.selectOptions(screen.getByLabelText('Catégorie'), 'Maison');
-    await user.type(screen.getByLabelText('Prix (DH)'), '250');
+    await user.type(screen.getByLabelText('Prix (MAD)'), '250');
     await user.click(screen.getByRole('button', { name: /Publier l’annonce/ }));
     await waitFor(() => expect(screen.getByText('Lampe de bureau')).toBeInTheDocument());
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -293,7 +326,7 @@ describe('Marketplace web journeys', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Explorer' }));
-    expect(await screen.findByRole('heading', { name: /À la recherche de/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Le catalogue/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ouvrir la navigation principale' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('link', { name: 'Explorer' })).toHaveAttribute('aria-current', 'page');
   });
@@ -343,7 +376,7 @@ describe('Marketplace web journeys', () => {
 
   it('renders the editorial homepage and working category entry points', () => {
     mount('/');
-    expect(screen.getByRole('heading', { name: /Les belles trouvailles.*seconde vie/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Les objets changent.*de mains/i })).toBeInTheDocument();
     expect(document.querySelector('a.category-card')).toHaveAttribute('href', '/catalogue?categorie=%C3%89lectronique');
     expect(screen.getByRole('link', { name: /Explorer les annonces/ })).toHaveAttribute('href', '/catalogue');
   });
@@ -435,11 +468,11 @@ describe('Marketplace web journeys', () => {
     logout.mockRestore();
   });
 
-  it('uses the decorative fallback when a product image fails to load', () => {
-    render(<ProductArtwork image={{ src: '/images/missing-product.jpg', alt: 'Photo du produit' }} glyph="◇" />);
+  it('describes the unavailable photo when a product image fails to load', () => {
+    render(<ProductArtwork image={{ src: '/images/missing-product.jpg', alt: 'Photo du produit' }} />);
     fireEvent.error(screen.getByRole('img', { name: 'Photo du produit' }));
     expect(screen.queryByRole('img', { name: 'Photo du produit' })).not.toBeInTheDocument();
-    expect(screen.getByText('◇')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('img', { name: 'Photo indisponible' })).toBeVisible();
   });
 
   it('rejects invalid listing data before calling the save callback', async () => {
@@ -448,7 +481,7 @@ describe('Marketplace web journeys', () => {
     await userEvent.type(screen.getByLabelText('Titre'), 'Lampe');
     await userEvent.type(screen.getByLabelText('Description'), 'Lampe ancienne.');
     await userEvent.selectOptions(screen.getByLabelText('Catégorie'), 'Maison');
-    await userEvent.type(screen.getByLabelText('Prix (DH)'), '12.345');
+    await userEvent.type(screen.getByLabelText('Prix (MAD)'), '12.345');
     await userEvent.click(screen.getByRole('button', { name: /Publier l’annonce/ }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
@@ -461,7 +494,7 @@ describe('Marketplace web journeys', () => {
     await userEvent.type(screen.getByLabelText('Titre'), 'Lampe');
     await userEvent.type(screen.getByLabelText('Description'), 'Lampe ancienne.');
     await userEvent.selectOptions(screen.getByLabelText('Catégorie'), 'Maison');
-    await userEvent.type(screen.getByLabelText('Prix (DH)'), '12.34');
+    await userEvent.type(screen.getByLabelText('Prix (MAD)'), '12.34');
     await userEvent.click(screen.getByRole('button', { name: /Publier l’annonce/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Conflit de version.');
     expect(screen.getByRole('heading', { name: 'Déposer une annonce' })).toBeInTheDocument();

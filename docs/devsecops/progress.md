@@ -10,3 +10,5 @@ Audit précédent 3 [X], 7 [~], 1 [ ]. Docker et les deux bases sont opérationn
 Après efc8145 — STRIDE et correctifs web, ESLint sans erreur, 94 tests réussis et build réussi. (docs/web/stride.md docs/devsecops/threat-models.md web/config.test.ts web/server.mjs web/server.test.mjs web/src/app/App.tsx web/src/services/api.ts)
 
 Après b12a63b — 11 contrôles hors ligne réussis, nouvelle analyse requise après promotion. (.github/workflows/deploy-aws.yml .github/zap/hooks.py .github/zap/prepare_contract.py .github/zap/test_scope.py docs/devsecops/evidence/dast docs/devsecops/evidence/cd)
+
+Après c36568d — Actionlint réussi, Gitleaks bloque le témoin. Démonstration distante à réaliser. (.github/workflows/sast.yml .github/semgrep.yml backend/eslint.web.mjs .githooks docs/devsecops/evidence/shift-left)

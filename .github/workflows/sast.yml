@@ -36,7 +36,7 @@ jobs:
           jq -e '
             (.paths.scanned | length > 0) and
             (.results | type == "array" and all(.[]; .extra.severity != "ERROR")) and
-            all(.errors[]; .level == "warn" and .code == 3 and .type[0] == "PartialParsing" and
+            all(.errors[]; .level == "warn" and .code == 3 and .type == "PartialParsing" and
               (.path | IN(".github/workflows/ci.yml", ".github/workflows/iac-security.yml",
                 "mobile/Dockerfile", "web/Dockerfile", "web/src/app/App.tsx", "web/src/app/LiveMessages.test.tsx")))
           ' "$RUNNER_TEMP/results/semgrep.json"

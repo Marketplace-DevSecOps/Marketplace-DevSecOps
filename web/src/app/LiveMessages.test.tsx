@@ -51,6 +51,27 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); clearSession(); });
 const mount = () => render(<MemoryRouter initialEntries={['/messages?conversation=' + conversation.id]}><LiveMessages user={user} /></MemoryRouter>);
 const online = () => waitFor(() => expect(document.querySelector('.simulation-tag')).toHaveTextContent('En ligne'));
 
+it('never opens the first conversation while resolving a different requested ID', async () => {
+  const other = { ...conversation, id: crypto.randomUUID() };
+  vi.mocked(api.conversations)
+    .mockResolvedValueOnce({ items: [other], nextCursor: 'older' })
+    .mockResolvedValueOnce({ items: [conversation], nextCursor: null });
+  mount();
+  await online();
+  expect(api.conversations).toHaveBeenCalledWith('older', expect.any(AbortSignal));
+  expect(vi.mocked(api.messages).mock.calls.every(([id]) => id === conversation.id)).toBe(true);
+  act(() => socket.dispatch('message:created', message(1)));
+  expect(document.querySelector('.conversation-choice')).toHaveTextContent('Dernier message : Fictitious message 1');
+});
+
+it('does not show a composer for an inaccessible requested thread', async () => {
+  vi.mocked(api.conversations).mockResolvedValue({ items: [{ ...conversation, id: crypto.randomUUID() }], nextCursor: null });
+  mount();
+  await screen.findByText(/conversation est introuvable/);
+  expect(api.messages).not.toHaveBeenCalled();
+  expect(screen.queryByLabelText('Votre message')).toBeNull();
+});
+
 it('merges a simultaneous event with paginated contiguous recovery before reporting synchronization', async () => {
   socket.lastSeq = 3;
   let complete!: (page: MessagePage) => void;

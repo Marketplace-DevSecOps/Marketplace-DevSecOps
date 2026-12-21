@@ -1,0 +1,60 @@
+name: SAST
+on:
+  pull_request:
+  push:
+    branches: [develop, staging, 'feature/**']
+permissions:
+  contents: read
+jobs:
+  semgrep:
+    name: Semgrep ERROR
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Analyse multiformat
+        run: |
+          mkdir "$RUNNER_TEMP/results"
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src:ro" -v "$RUNNER_TEMP/results:/results" \
+            semgrep/semgrep@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1 \
+            semgrep scan --metrics off --disable-version-check --quiet \
+            --config p/typescript --config p/javascript --config p/nodejs --config p/react --config p/secrets --config p/owasp-top-ten \
+            --config .github/semgrep.yml --json-output /results/semgrep.json \
+            --sarif-output /results/semgrep.sarif --text-output /results/semgrep.txt . >/dev/null
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: semgrep
+          path: ${{ runner.temp }}/results
+          if-no-files-found: error
+          retention-days: 7
+      - name: Refuser les ERROR et les rapports vides
+        run: |
+          jq -e '
+            (.paths.scanned | length > 0) and
+            (.results | type == "array" and all(.[]; .extra.severity != "ERROR")) and
+            all(.errors[]; .level == "warn" and .code == 3 and .type[0] == "PartialParsing" and
+              (.path | IN(".github/workflows/ci.yml", ".github/workflows/iac-security.yml",
+                "mobile/Dockerfile", "web/Dockerfile", "web/src/app/App.tsx", "web/src/app/LiveMessages.test.tsx")))
+          ' "$RUNNER_TEMP/results/semgrep.json"
+  lint:
+    name: ESLint backend et web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+        working-directory: backend
+      - run: npm run lint
+        working-directory: backend
+      - run: npm ci --ignore-scripts
+        working-directory: web
+      - run: npm run lint
+        working-directory: web

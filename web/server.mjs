@@ -20,11 +20,17 @@ const contentTypes = new Map([
   ['.txt', 'text/plain; charset=utf-8'],
 ]);
 
+// URL accepts wildcards and separators with special meaning inside a CSP.
+function isConcreteOrigin(url) {
+  return !/[*;,]/.test(url.hostname) && !url.username && !url.password
+    && url.pathname === '/' && !url.search && !url.hash;
+}
+
 function mediaUploadOrigin() {
   const raw = process.env.MEDIA_UPLOAD_ORIGIN;
   if (!raw) return '';
   const url = new URL(raw);
-  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+  if (url.protocol !== 'https:' || !isConcreteOrigin(url)) {
     throw new Error('MEDIA_UPLOAD_ORIGIN must be an HTTPS origin.');
   }
   return url.origin;
@@ -32,7 +38,7 @@ function mediaUploadOrigin() {
 function securityHeaders(apiOrigin) {
   const api = new URL(apiOrigin);
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(api.hostname);
-  if (api.username || api.password || api.pathname !== '/' || api.search || api.hash
+  if (!isConcreteOrigin(api)
     || (api.protocol !== 'https:' && !(local && api.protocol === 'http:'))) {
     throw new Error('API_ORIGIN must be an HTTPS origin, or a local HTTP origin.');
   }
@@ -78,13 +84,15 @@ function configuredApiOrigin(root) {
     return config.apiOrigin;
   } catch (error) {
     if (error?.code === 'ENOENT') return 'http://localhost:3000';
-    throw new Error('Invalid public API configuration');
+    // Keep parsing details and filesystem paths out of startup logs.
   }
+  throw new Error('Invalid public API configuration');
 }
 
 export function createStaticServer(root = process.env.STATIC_ROOT || defaultRoot, apiOrigin = configuredApiOrigin(root)) {
   const staticRoot = resolve(root);
   const headers = securityHeaders(apiOrigin);
+  const errorHeaders = { ...headers, 'Content-Type': 'text/plain; charset=utf-8' };
 
   return createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -97,7 +105,7 @@ export function createStaticServer(root = process.env.STATIC_ROOT || defaultRoot
       const pathname = new URL(req.url || '/', 'http://localhost').pathname;
       const requested = resolveStaticPath(staticRoot, pathname);
       if (!requested) {
-        res.writeHead(400, headers);
+        res.writeHead(400, errorHeaders);
         res.end('Bad request');
         return;
       }
@@ -108,10 +116,10 @@ export function createStaticServer(root = process.env.STATIC_ROOT || defaultRoot
       if (req.method === 'GET' && acceptsHtml && isRoute
         && await sendFile(res, headers, join(staticRoot, 'index.html'))) return;
 
-      res.writeHead(404, headers);
+      res.writeHead(404, errorHeaders);
       res.end('Not found');
     } catch {
-      res.writeHead(400, headers);
+      res.writeHead(400, errorHeaders);
       res.end('Bad request');
     }
   });

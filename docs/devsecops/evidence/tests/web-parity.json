@@ -1,0 +1,279 @@
+{
+  "startedAt": "2026-12-21T12:14:30.786Z",
+  "finishedAt": "2026-12-21T12:15:41.955Z",
+  "status": "passed",
+  "realWebUiValidated": true,
+  "nativeMobileValidated": false,
+  "browserCampaign": {
+    "status": "passed",
+    "platform": "win32",
+    "browser": "Microsoft Edge / Chromium",
+    "headless": true,
+    "browserSandbox": true,
+    "nativeMobileValidated": false,
+    "provider": "mock",
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "id": "PROJECT-BROWSER-01",
+        "status": "passed"
+      },
+      {
+        "id": "PROJECT-BROWSER-02",
+        "status": "passed"
+      },
+      {
+        "id": "PROJECT-BROWSER-03",
+        "status": "passed"
+      },
+      {
+        "id": "PROJECT-BROWSER-04",
+        "status": "passed"
+      },
+      {
+        "id": "PROJECT-BROWSER-05",
+        "status": "passed"
+      },
+      {
+        "id": "PROJECT-BROWSER-06",
+        "status": "passed"
+      },
+      {
+        "id": "PROJECT-BROWSER-07",
+        "status": "passed"
+      },
+      {
+        "id": "PROJECT-BROWSER-08",
+        "status": "passed"
+      }
+    ],
+    "code": null
+  },
+  "webServiceCampaign": {
+    "passed": 6,
+    "failed": 0,
+    "transport": "Actual Web services under Node with an in-memory cookie adapter; no browser UI or native cookie validation",
+    "assistantProvider": "mock only; no external paid provider called",
+    "cases": [
+      {
+        "id": "TEAM-REAL-01",
+        "status": "passed"
+      },
+      {
+        "id": "TEAM-REAL-02",
+        "status": "passed"
+      },
+      {
+        "id": "TEAM-REAL-03",
+        "status": "passed"
+      },
+      {
+        "id": "TEAM-REAL-04",
+        "status": "passed"
+      },
+      {
+        "id": "TEAM-REAL-05",
+        "status": "passed"
+      },
+      {
+        "id": "TEAM-REAL-06",
+        "status": "passed"
+      }
+    ]
+  },
+  "backendCampaigns": {
+    "passed": 27,
+    "failed": 0,
+    "cases": [
+      {
+        "id": "INT-MSG-01",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-02",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-03",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-04",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-05",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-06",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-07",
+        "status": "passed"
+      },
+      {
+        "id": "INT-MSG-08",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-01",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-02",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-03",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-04",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-05",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-06",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-06",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-07",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-08",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-09",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-10",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-11",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-12",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-13",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-14",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-15",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-16",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-16",
+        "status": "passed"
+      },
+      {
+        "id": "SEC-MSG-16",
+        "status": "passed"
+      }
+    ]
+  },
+  "sourceChangedDuringRun": false,
+  "sourceSha256": [
+    {
+      "file": "backend/scripts/validate-mobile-local.mjs",
+      "sha256": "b5ef175b2d173fe6cf58b1d54e1ebaf1e98dc76489bff47f2c105d9c137739bd"
+    },
+    {
+      "file": "backend/scripts/init-local-categories.ts",
+      "sha256": "eaabfb6cdcc8637e1d39d50d762921ea197fa3fde9ee20b7b83e7aa904ec0c2b"
+    },
+    {
+      "file": "mobile/src/services/serviceFactory.ts",
+      "sha256": "c43cf66e941ff2110f813da618c0841245c339842735807228c11d8a412c0f58"
+    },
+    {
+      "file": "mobile/src/services/http.ts",
+      "sha256": "c5a8a908a47691d0248212f1a12873d09706adbac7227904e2fdd2da97160234"
+    },
+    {
+      "file": "mobile/src/services/sessionController.ts",
+      "sha256": "157908437b5e07a8d686d7946fb7121a2eefaa6f27b64359b5c24b5687eaafc4"
+    },
+    {
+      "file": "mobile/src/services/sessionTransport.ts",
+      "sha256": "5e237dc3f5664a4ca3c9c735b89baa5801c022ca686edaed84ad4fe309dc42e9"
+    },
+    {
+      "file": "mobile/src/services/realtime/realtimeManager.ts",
+      "sha256": "3c856a22cc4b3deb7c2b948c049d426459e1474ae0f42f5190e997bcfddfae13"
+    },
+    {
+      "file": "mobile/src/features/messages/conversationController.ts",
+      "sha256": "7a34da71b7c2b7b7e0b1aba6cd4b547e80286fd8dfacfddc479aa4f03b0f495f"
+    },
+    {
+      "file": "web/src/services/api.ts",
+      "sha256": "0fea423db121e2df04d346e2c5790c6dc53e8f8d66b46d5fa94261b744afa9db"
+    },
+    {
+      "file": "web/src/services/realtime.ts",
+      "sha256": "45b34962cac987c5e79c3cdfb04f45aff8a715607e018de780e192feaaf38ae6"
+    },
+    {
+      "file": "web/src/services/messageHistory.ts",
+      "sha256": "bc6ad180026ad6420ab4bdcdb8e90f6518935ebf1f5ef3eefbfcf113a9570a11"
+    },
+    {
+      "file": "web/integration/shared-backend.test.ts",
+      "sha256": "968e2301c7ad25773f2b2c89b3492446f66b56ed4e58035e982b9efc54de76e5"
+    },
+    {
+      "file": "backend/scripts/browser-integration.mjs",
+      "sha256": "6c4c6c4f8ff602db45e4c03a76b5d84b88d0766a91889e713dabaa0372406e19"
+    },
+    {
+      "file": "backend/tests/helpers/realtime.ts",
+      "sha256": "5728c2bca8f90432fb938ff4708ca10e0c826012c684bcba259054d280f332f0"
+    },
+    {
+      "file": "web/src/app/App.tsx",
+      "sha256": "7b878c1fb07181dc6dacdac7bb1db83fc339492cee121b4cf6aff08a58a4aac3"
+    },
+    {
+      "file": "web/server.mjs",
+      "sha256": "267bef77235da40403bef1453a035be69c63c406e2c8911535ab8599b5b11367"
+    },
+    {
+      "file": "web/vite.config.ts",
+      "sha256": "2f927a852cf485216ded1b6506e2d3b81f191fc9d7f2e755955f7b55e6fe9def"
+    },
+    {
+      "file": "web/playwright.integration.config.ts",
+      "sha256": "7a9cea409cb606ecaea33ec0cefec8150f38f8723918f076c45904b4f72dcbe7"
+    },
+    {
+      "file": "web/integration/browser/shared-project.spec.ts",
+      "sha256": "60ebc28d97389bb414a174dc006c4a4993df21196e48266d25e173a728beb0af"
+    }
+  ]
+}

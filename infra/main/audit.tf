@@ -264,7 +264,12 @@ locals {
     }
     unauthorized-api-calls = {
       description = "Unauthorized or denied API calls (CIS 4.1)"
-      pattern     = "{ ($.errorCode = \"*UnauthorizedOperation\") || ($.errorCode = \"AccessDenied*\") }"
+      # 79 verified discovery denials in 36 h. Missing fields (notably OIDC
+      # without an ARN) must still match. See evidence/monitoring.
+      pattern = trimspace(<<-FILTER
+        { (($.errorCode = "*UnauthorizedOperation") || ($.errorCode = "AccessDenied*")) && (($.userIdentity.arn NOT EXISTS) || ($.userIdentity.arn != "arn:${local.partition}:sts::${local.account_id}:assumed-role/${aws_iam_role.config.name}/ConfigResourceCompositionSession") || ($.eventSource NOT EXISTS) || ($.eventSource != "cloudcontrolapi.amazonaws.com") || ($.eventName NOT EXISTS) || ($.eventName != "ListResources") || ($.awsRegion NOT EXISTS) || ($.awsRegion != "eu-north-1") || ($.errorCode != "AccessDenied")) }
+      FILTER
+      )
     }
     iam-policy-changes = {
       description = "IAM policy changes (CIS 4.4)"

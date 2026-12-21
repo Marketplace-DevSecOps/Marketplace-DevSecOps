@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+gitleaks git --pre-commit --staged --redact --config .gitleaks.toml --no-banner
+git diff --cached --name-only --diff-filter=ACMR -z -- backend web | node .githooks/lint.mjs

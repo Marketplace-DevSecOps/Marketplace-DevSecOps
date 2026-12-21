@@ -12,7 +12,9 @@ export interface S3MediaStorageOptions {
 
 function isNotFound(error: unknown): boolean {
   const e = error as { name?: string; $metadata?: { httpStatusCode?: number } };
-  return e.name === 'NotFound' || e.name === 'NoSuchKey' || e.$metadata?.httpStatusCode === 404;
+  // Without s3:ListBucket, S3 answers a missing key with 403 instead of 404.
+  const status = e.$metadata?.httpStatusCode;
+  return e.name === 'NotFound' || e.name === 'NoSuchKey' || status === 404 || status === 403;
 }
 
 export class S3MediaStorage implements MediaStorage {

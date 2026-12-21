@@ -45,7 +45,7 @@ Tester avec une PR sans approbation puis une modification après approbation. Co
 5. Maintenir [#43](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/43) en brouillon, sans intégration cette nuit. Consulter la [procédure de récupération](evidence/cd/README.md). Après la soutenance uniquement, Mohamed pourra supprimer la branche de démonstration SAST par `git push origin --delete demo/sast-block` après conservation des preuves. Ne jamais la fusionner.
 6. Suivre les [huit tickets](evidence/collaboration/README.md), y compris la décision mobile d’Anas et le rapprochement du registre Web par Hanane. Les fermer uniquement sur preuve.
 
-- [2026-12-21] Staging : la racine / de CloudFront r�pond 404 (seul /index.html r�pond 200). V�rifier le default root object / la route Caddy. Contournement ZAP appliqu� dans .github/zap/baseline.yaml. Fusionner la branche puis relancer scheduled-security.yml pour valider.
+- [2026-12-21] Staging : la racine / de CloudFront r�pond 404 (seul /index.html r�pond 200). V�rifier le default root object / la route Caddy. Contournement ZAP appliqu� dans .github/zap/baseline.yaml. Fusionner la branche puis relancer scheduled-security.yml pour valider.
 
 ## Protection des branches — état constaté et réglages à activer (Abdelilah)
 
@@ -65,3 +65,34 @@ La porte qualité SonarCloud échoue uniquement sur la couverture : les fichiers
 2. Ajouter `.github/ai/**` à `sonar.coverage.exclusions`.
 Détails : `docs/devsecops/evidence/sonarcloud-pr.md`.
 - Soumettre le formulaire d'usage Anthropic dans la console Amazon Bedrock (compte AWS du projet) pour activer le modèle principal eu.anthropic.claude-haiku-4-5-20251001-v1:0 de la revue IA. Sans cela, la revue utilise le modèle de repli Nova Lite (ResourceNotFoundException, reproduit le 2026-12-21).
+
+## Captures de la console AWS à réaliser (Mohamed)
+
+Les exports texte anonymisés sont dans [evidence/exports](evidence/exports/README.md). Les captures suivantes restent à faire à la main, compte et adresses masqués avant insertion dans le rapport. Nommer chaque fichier comme indiqué et le déposer dans `docs/devsecops/evidence/screenshots/`.
+
+| Fichier | Console, région | Vue à capturer | Export texte correspondant |
+|---|---|---|---|
+| config-rules.png | AWS Config, eu-north-1 | Rules : les huit règles marketplace-staging et leur conformité | [aws-config.md](evidence/exports/aws-config.md) |
+| config-rule-detail.png | AWS Config, eu-north-1 | Détail de marketplace-staging-s3-public-read-prohibited avec les quatre compartiments | idem |
+| cw-alarms-list.png | CloudWatch, eu-north-1 | All alarms filtré sur marketplace-staging (15 alarmes, état) | [cloudwatch-alarms.md](evidence/exports/cloudwatch-alarms.md) |
+| cw-alarm-cis41-history.png | CloudWatch, eu-north-1 | marketplace-staging-cis-unauthorized-api-calls, onglet History et graphe sur 24 h, repère à 13:40 UTC | [a1-late-check.md](evidence/monitoring/a1-late-check.md) |
+| cw-dashboard.png | CloudWatch, eu-north-1 | Tableau de bord marketplace-staging-overview | — |
+| cw-metric-filter.png | CloudWatch Logs, eu-north-1 | /marketplace/staging/cloudtrail, onglet Metric filters, motif unauthorized-api-calls | [apply-a1.md](evidence/monitoring/apply-a1.md) |
+| logs-insights-denials.png | CloudWatch Logs Insights, eu-north-1 | Requête de refus de [cloudtrail-denials.md](evidence/exports/cloudtrail-denials.md) sur 36 h, statut Complete | idem |
+| cloudtrail-trail.png | CloudTrail, eu-north-1 | Trails : piste marketplace-staging, journalisation active, envoi vers CloudWatch Logs | — |
+| waf-overview.png | WAF & Shield, Global (CloudFront) | Web ACL marketplace-staging-cloudfront, onglet Traffic overview (autorisées / bloquées) | [waf.md](evidence/exports/waf.md) |
+| waf-rules.png | WAF & Shield, Global (CloudFront) | Onglet Rules : rate-limit-per-ip et les trois groupes gérés | idem |
+| waf-sampled.png | WAF & Shield, Global (CloudFront) | Sampled requests avec au moins une requête BLOCK, colonne IP masquée | idem |
+| s3-evidence.png | S3, eu-north-1 | Compartiment marketplace-staging-evidence-…, dossiers par commit, puis 5121a7a…/deploy/ | [s3-evidence.md](evidence/exports/s3-evidence.md) |
+| s3-block-public.png | S3, eu-north-1 | Onglet Permissions du même compartiment : Block public access activé | — |
+| cloudfront-distribution.png | CloudFront, Global | Distribution de staging avec le web ACL associé | — |
+| sns-subscription.png | SNS, eu-north-1 | Sujet d’alerte et abonnement courriel confirmé, adresse masquée | — |
+| ec2-instance.png | EC2, eu-north-1 | Instance de staging : IMDSv2 requis, aucune paire de clés SSH | — |
+| iam-mfa.png | IAM, Global | Security recommendations : MFA root active, utilisateurs IAM (voir point Config ci-dessous) | — |
+| alert-email.png | Messagerie | Un courriel d’alarme CloudWatch reçu (expéditeur et destinataire masqués) | — |
+
+## Constats de l’export du 21/12/2026 appelant une décision
+
+1. **Alarme CIS 4.1 toujours horaire (Mohamed).** Après application du filtre, l’alarme marketplace-staging-cis-unauthorized-api-calls passe encore en ALARM chaque heure (13:49, 14:49, 15:49 UTC), à cause de refus SCP de la découverte Config sur d’autres services que ListResources. Voir [a1-late-check.md](evidence/monitoring/a1-late-check.md). Rien n’a été modifié. Options : (a) conserver tel quel et documenter le bruit résiduel ; (b) étendre l’exclusion à la session ConfigResourceCompositionSession pour tout AccessDenied en eu-north-1, au prix de ne plus détecter un abus de cette session ; (c) restreindre l’enregistrement Config aux types de ressources du projet. Chaque option change la détection : décision du propriétaire, puis plan Terraform revu avant application. Revoir aussi l’historique 24 h plus tard pour une fenêtre d’observation suffisante.
+2. **Valeurs masquées présentes dans smoke-output.txt (Abdelilah, propriétaire du workflow de déploiement).** `.github/workflows/deploy-aws.yml` exécute `infra/deploy/smoke-test.sh | tee smoke-output.txt`, puis copie ce fichier dans le compartiment de preuves et dans l’artefact GitHub. Les lignes `::add-mask::` du script y apparaissent en clair : adresse et mot de passe du compte de test généré, jeton d’accès (expiré après 10 min). Le compte de test n’est pas supprimé par le script. Correctif proposé : ne pas recopier les lignes `::add-mask::` dans le fichier (par exemple `| tee >(grep -v '^::add-mask::' > smoke-output.txt)`), puis purger les objets `*/deploy/smoke-output.txt` existants du compartiment et des artefacts, et supprimer les comptes `smoke-*` de staging. Les valeurs n’ont été recopiées dans aucun fichier du dépôt.
+3. **Règles Config en INSUFFICIENT_DATA (Mohamed).** marketplace-staging-iam-user-mfa-enabled et marketplace-staging-root-account-mfa-enabled n’ont évalué aucune ressource. Vérifier dans la console IAM que la MFA root est active et lister les utilisateurs IAM, puis consigner le constat dans le rapport. Ne pas présenter ces règles comme conformes.

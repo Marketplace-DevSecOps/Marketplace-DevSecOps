@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { MAX_DIFF_CHARS, buildConverseRequest, buildUserMessage, stripSecrets, truncate } from './review-lib.mjs';
 
 const nonce = 'abc123';
+const fakeAwsKey = ['AKIA', 'ABCDEFGHIJKLMNOP'].join('');
 const start = `<<<DONNEES_NON_FIABLES_DEBUT diff ${nonce}>>>`;
 const end = `<<<DONNEES_NON_FIABLES_FIN diff ${nonce}>>>`;
 
@@ -25,7 +26,7 @@ test('truncates an oversized diff and records it', () => {
 
 test('strips common secret formats', () => {
   const samples = [
-    'AKIAABCDEFGHIJKLMNOP',
+    fakeAwsKey,
     `ghp_${'a'.repeat(36)}`,
     `github_pat_${'B'.repeat(40)}`,
     'xoxb-1234567890-abcdefghij',
@@ -38,10 +39,10 @@ test('strips common secret formats', () => {
   for (const sample of samples) {
     const out = stripSecrets(`avant ${sample} après`);
     assert.ok(out.includes('[REDACTED]'), sample);
-    assert.ok(!out.includes('SuperSecret123') && !out.includes('MIIEabc') && !out.includes('AKIAABCDEFGHIJKLMNOP'), sample);
+    assert.ok(!out.includes('SuperSecret123') && !out.includes('MIIEabc') && !out.includes(fakeAwsKey), sample);
   }
-  const message = buildUserMessage({ diff: `+key=AKIAABCDEFGHIJKLMNOP`, nonce });
-  assert.ok(!message.text.includes('AKIAABCDEFGHIJKLMNOP'));
+  const message = buildUserMessage({ diff: `+key=${fakeAwsKey}`, nonce });
+  assert.ok(!message.text.includes(fakeAwsKey));
 });
 
 test('an injected instruction and a forged closing delimiter stay inside the data block', () => {

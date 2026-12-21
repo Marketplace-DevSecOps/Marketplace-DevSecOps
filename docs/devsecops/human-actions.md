@@ -4,7 +4,7 @@
 
 ## SonarCloud et CI — Abdelilah
 
-Dans SonarCloud, ouvrir le projet, vérifier les sept alertes signalées dans Issues sur la révision courante et leurs contrôles compensatoires. Ces propositions ne constituent aucune acceptation. Si le responsable du risque approuve, sélectionner individuellement Accepted et coller le texte correspondant. Sinon conserver l’alerte et budgéter la correction. Ne pas modifier le seuil. Dans Administration, vérifier la liaison GitHub et activer l’analyse des PR, puis joindre le résultat sur une PR. Aucun nouveau coût ni changement d’architecture autorisé.
+Dans SonarCloud, ouvrir le projet, vérifier les sept alertes signalées dans Issues sur la révision courante et leurs contrôles compensatoires. Ces propositions ne constituent aucune acceptation. Si le responsable du risque approuve, sélectionner individuellement Accepted et coller le texte correspondant. Sinon conserver l’alerte et budgéter la correction. Ne pas modifier le seuil. Dans Administration, vérifier la liaison GitHub et activer l’analyse des PR. La condition actuelle de ci.yml limite le scan aux push sur la branche par défaut. Abdelilah doit adapter cette intégration dans une PR séparée en protégeant les secrets des contributions non fiables, puis joindre la preuve de Quality Gate sur PR. Aucun nouveau coût ni changement d’architecture autorisé.
 
 | Emplacement signalé | Texte de décision proposé pour staging uniquement |
 |---|---|
@@ -34,8 +34,13 @@ Dans Settings → Rules → Rulesets créer une règle active ciblant develop et
 - Semgrep ERROR et ESLint backend et web.
 - Shared infrastructure security checks / Terraform fmt, validate, tflint (main) et (bootstrap), Shared infrastructure security checks / Trivy config scan. Employer les contextes réutilisables de la CI qui tournent même hors infra.
 
-Tester avec une PR sans approbation puis une modification après approbation. Conserver la capture des refus et la revue effective. Après autorisation de nouvelles branches par le propriétaire, découper par cherry-pick depuis develop en trois PR indépendantes. Hanane relit b12a63b (Web et STRIDE), Abdelilah relit c36568d, 288fa3d, 6ff5b98 et 186f4c0 (CI et images), Anas relit efc8145 et la documentation de preuve. Résoudre les conflits du journal cumulatif en conservant chaque entrée, reporter les correctifs ultérieurs avec leur lot et relancer les contrôles sur chaque PR. Ne jamais intégrer demo/sast-block.
+Tester avec une PR sans approbation puis une modification après approbation. Conserver la capture des refus et la revue effective.
 
-## Collaboration — responsables de composant
+## Ordre de reprise — phase A du 21/12
 
-La revue automatique a refusé la création publique de quatre tickets contenant des détails de sécurité et des assignations. Aucun ticket créé ni clôturé. Avant publication, obtenir une autorisation explicite pour le contenu et les destinataires, privilégier un suivi privé des informations sensibles. Rechercher les doublons avec `gh issue list --state all`, puis créer uniquement les éléments encore ouverts, étiquette security, avec les critères ci-dessus. Les brouillons restent locaux.
+1. Abdelilah, relire [la PR #44](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/44), notamment backend/dockerfile (UID 1001, migrations et couverture), statuer sur les résultats des contrôles, puis approuver si conforme. Vérifier les règles de revue des deux branches et le suivi Sonar. La demande de PR unique remplace le découpage initial.
+2. Mohamed, confronter indépendamment les onze entrées au [Tableau 7 p. 14](https://link.springer.com/content/pdf/10.1007/s10207-024-00914-z.pdf#page=14) et consigner la confirmation dans #39. La vérification documentaire antérieure reste acquise.
+3. Mohamed, fusionner #44 seulement après approbation et réussite des contrôles obligatoires. Ensuite lancer la validation quotidienne sur develop et ouvrir la PR de promotion avec `gh pr create --base staging --head develop --reviewer erraguibiabdelilah --title "Promotion Tier 1 vers staging" --body "Contrôles CI et validation DAST après revue. Refs #37"`. Seul Mohamed ou un mainteneur autorisé peut fusionner après approbation. Aucun push direct.
+4. Consultez [le plan détaillé](evidence/monitoring/plan-phase-a.md). La politique S3 est hors périmètre et les nouveaux contenus IAM et S3 sont indéterminés. Ne pas appliquer le plan sauvegardé. Réconcilier les écarts, regénérer un plan et réexaminer le périmètre avant toute décision.
+5. Maintenir [#43](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/43) en brouillon, sans intégration cette nuit. Consulter la [procédure de récupération](evidence/cd/README.md). Après la soutenance uniquement, Mohamed pourra supprimer la branche de démonstration SAST par `git push origin --delete demo/sast-block` après conservation des preuves. Ne jamais la fusionner.
+6. Suivre les [huit tickets](evidence/collaboration/README.md), y compris la décision mobile d’Anas et le rapprochement du registre Web par Hanane. Les fermer uniquement sur preuve.

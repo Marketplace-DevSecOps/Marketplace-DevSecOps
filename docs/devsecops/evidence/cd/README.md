@@ -17,25 +17,40 @@ bash .github/scripts/ssm-deploy.sh status
 curl -fsS "$BASE_URL/api/v1/health" | jq -e '.status == "ok"'
 ```
 
-3. Pour la revue staging uniquement, préparer sur une copie propre du dernier état staging le changement ci-dessous. Le propriétaire le fait intégrer par le circuit de revue autorisé, sans poussée directe. Ne jamais promouvoir ce changement.
+3. [PR #43](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/43), brouillon demo/rollback → staging préparé le 21/12, étiquette « Demo rollback — do not merge into develop ». Aucune demande de fusion. Le commit 27e3b83 ajoute une seule ligne après le contrôle de santé, avant les opérations métier. Syntaxe Bash validée, exercice non exécuté. Après la promotion normale, vérifier de nouveau les écarts, la santé et les contrôles de la PR. N’autoriser l’exercice qu’avec accord explicite et disponibilité simultanée du responsable et du relecteur pour la récupération.
 
 ```bash
-git fetch origin staging
-test "$(git rev-parse HEAD)" = "$(git rev-parse origin/staging)" && test -z "$(git status --porcelain)" || exit 1
-sed -i '/^step "health"$/a fail "Exercice de restauration staging approuvé"' infra/deploy/smoke-test.sh
-git diff -- infra/deploy/smoke-test.sh
-git commit -m "test(staging): exercice temporaire de restauration" -- infra/deploy/smoke-test.sh
+git fetch origin staging develop demo/rollback
+git diff --stat origin/staging...origin/demo/rollback
+git diff origin/staging...origin/demo/rollback -- infra/deploy/smoke-test.sh
+gh pr checks 43
+curl -fsS "$BASE_URL/" -o /dev/null
 ```
 
-4. Après intégration approuvée, sélectionner le run du SHA B, vérifier un déploiement SSM réussi, une erreur volontaire du smoke test puis un rollback réussi. Le run global doit échouer. Ne pas relancer B.
+4. Après accord et fusion par le mainteneur uniquement, suivre le run du SHA B. Confirmer le succès du déploiement SSM puis le refus volontaire et la réussite de la restauration automatique. Le run global doit échouer. Ne pas relancer B. Vérifier le retour au tag A, la santé et la racine Web. En cas de panne, engager immédiatement le runbook de secours et interrompre l’exercice au plus tard après dix minutes. Ne pas attendre la fin d’une CI en cas d’indisponibilité.
 
 ```bash
 gh run list -w deploy-aws.yml -b staging -L 3
-read -r -p 'Identifiant du run B : ' RUN
+read -r -p 'Run du SHA B : ' RUN
 gh run view "$RUN" --json headSha,conclusion,jobs,url
 gh run download "$RUN" -n deploy-logs -D "preuve-$RUN"
 bash .github/scripts/ssm-deploy.sh status
 curl -fsS "$BASE_URL/api/v1/health" | jq -e '.status == "ok"'
+curl -fsS "$BASE_URL/" -o /dev/null
 ```
 
-5. Confirmer le retour au tag A et la santé publique avant tout autre déploiement. Sinon, suspendre les promotions et appliquer le runbook. Archiver l’accord, les heures UTC, le lien, les SHA, les extraits expurgés de `previous-deploy.txt`, `deploy-output.txt`, `smoke-output.txt`, `rollback-output.txt` et le message d’échec sur stderr dans Actions. Annuler la seule modification temporaire par revue (`git revert <SHA-du-commit-de-test>` pour un commit simple), attendre un nouveau run vert et vérifier la santé.
+5. Annuler le changement temporaire depuis une copie propre, après intégration de #43 uniquement. Vérifier que le commit à annuler ne porte que l’assertion, avec le SHA réellement intégré en cas de squash. Pour une fusion avec deux parents, utiliser le commit simple de la branche, jamais le commit de fusion sans vérification du parent. Requérir une revue et une fusion par un mainteneur autorisé.
+
+```bash
+git fetch origin staging
+git switch --no-track -c revert/rollback-demo origin/staging
+git show --stat 27e3b83
+git revert --no-edit 27e3b83
+git diff --stat origin/staging HEAD
+git push -u origin revert/rollback-demo
+gh pr create --base staging --head revert/rollback-demo --reviewer erraguibiabdelilah --title "Rétablir le contrôle de livraison normal" --body "Retrait de la seule assertion temporaire. Refs #38"
+```
+
+6. Sur le run de récupération, vérifier le succès des étapes, la santé et la racine comme en 4. Exécuter `git fetch origin staging develop` puis `git diff --exit-code origin/develop origin/staging`. Examiner tout écart. Archiver les deux URL, les heures UTC, tags, versions et extraits expurgés de previous-deploy.txt, deploy-output.txt, smoke-output.txt et rollback-output.txt. Clôturer #38 uniquement après validation.
+
+Le 21/12, 26 contrôles de la [PR de préparation](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/43/checks) réussis sur 27e3b83, dont la [CI](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50718248097). Le statut est toujours brouillon, sans demande de revue. Aucune exécution du déploiement, de la restauration ni de la récupération de démonstration.

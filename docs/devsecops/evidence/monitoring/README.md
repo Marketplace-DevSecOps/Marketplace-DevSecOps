@@ -18,3 +18,17 @@ Après réglage **simulé**, seuls les 79 AccessDenied de cloudcontrolapi.amazon
 `python docs/devsecops/evidence/monitoring/test_filter.py` appelle TestMetricFilter sur neuf événements synthétiques sans ingestion. Résultat observé [2,3,4,5,6,7,8]. Les écarts de session, opération, service, région et code ainsi que l’absence d’ARN restent détectés. Terraform fmt, init sans backend et validate réussis.
 
 Surveillance programmée à 04:17 UTC dans scheduled-security.yml. npm et Trivy bloquent HIGH/CRITICAL, ZAP utilise un spider sans formulaires et une analyse passive hors assistant. Chaque échec actualise le ticket security du type concerné. Exécution planifiée non exécutée avant fusion sur develop.
+
+## Complément de phase A du 21/12/2026
+
+Le [plan détaillé](plan-phase-a.md) bloque toute application. Dernière lecture de describe-alarm-history, eu-north-1, sans ingestion de test. Le 21/12, OK → ALARM à 02:50:33 UTC puis ALARM → OK à 03:05:33 UTC. Il s’agit du filtre initial. Aucune conclusion sur le comportement après application.
+
+Une seule tentative de gh workflow run scheduled-security.yml --ref feature/tier1-completion. GitHub répond HTTP 404, workflow absent de develop. Dispatch, second passage en ligne et cron non exécutés.
+
+Validation complémentaire hors ligne avec Bash, jq 1.8.2 et le bloc run de l’étape de signalement extrait du workflow. Commande gh simulée sans accès réseau, une première page d’issues sans rapport puis une deuxième page initialement vide. Pour chaque catégorie, le premier passage crée une fiche simulée. Le deuxième retrouve la fiche sur la seconde page, même fermée, et émet PATCH sur son numéro. Traces observées sur deux numéros de run distincts :
+
+    npm: create,update
+    trivy: create,update
+    zap: create,update
+
+Ce test ne valide ni les autorisations du jeton Actions ni les réponses réelles de GitHub. Reprendre #42 après fusion.

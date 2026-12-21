@@ -531,3 +531,7 @@ Relevé technique individuel, sans réunion ni accord présumé. Les preuves son
 - Anas, coordonner les protections de branches avec Abdelilah et recueillir des revues indépendantes.
 
 Aucun ticket publié ni avis attribué. Les tâches de validation figurent dans [les interventions humaines](../devsecops/human-actions.md).
+
+### Actualisation de phase A du 21/12
+
+Le suivi public neutralisé est désormais ouvert. Les [huit tickets](../devsecops/evidence/collaboration/README.md) sont assignés et référencés par la PR #44. Abdelilah a reçu la demande de revue. Aucun avis ni accord présumé. Le brouillon #43 est indépendant et suspendu.

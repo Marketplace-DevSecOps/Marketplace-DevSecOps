@@ -39,3 +39,30 @@ Départ d333d26. Aucune PR de la branche au contrôle initial. develop et stagin
 - Démonstration limitée à la préparation. Brouillon https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/43 sur staging, 27e3b83, une insertion et syntaxe Bash vérifiée. Aucune demande de fusion. Aucune exécution.
 
 Après d333d26 — Phase A1. Installation initiale bloquée par esbuild actif sous Windows. Dépendances restaurées, npm ci en copie propre, lint, 94 tests et build réussis. Hook indexé et actionlint réussis. Déclencheur démo retiré. (backend/eslint.web.mjs web/eslint.config.js web/package.json web/package-lock.json .githooks/lint.mjs .github/workflows/sast.yml docs/devsecops/evidence/sast/README.md docs/devsecops/evidence/shift-left/README.md docs/devsecops/evidence/monitoring/plan-phase-a.md)
+
+A2 — 51c75fd publié, PR https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/44 vers develop. Revue demandée à erraguibiabdelilah, vérifiée par API. CI 50718495938 en cours au dépôt. Huit affectations security vérifiées. Collaboration [X], total 6/11.
+
+A4 et A5 — historique AWS actualisé sans déclenchement, dernier retour à OK à 03:05 UTC sous l’ancien filtre. Script de déduplication testé hors ligne, une création et une mise à jour simulées pour chacune des trois catégories. Aucune seconde tentative de dispatch.
+
+A2 — CI de la PR #44 sur 51c75fd. Migrations, tests et téléversement de couverture réussis dans le job 156505068053, artefact backend-coverage de 16 764 octets. Règles ESLint identiques, liens vérifiés, seules sections Tier 1 et synthèse de l’audit modifiées. Le brouillon #43 reste sans demande de revue.
+
+Sonar de PR non exécuté, étape skipped confirmée sur 156506889545. Le succès de la revue mobile ne valide pas la Quality Gate. Suivi #35 pour Abdelilah.
+
+## Point de relève du 21 décembre 2026
+
+PHASE A terminée, en attente: approbation d'Abdelilah sur la PR https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/44 et fusion par Mohamed.
+
+Score 6/11. Validées 03, 04, 06, 07, 08, 09. Partielles 01, 02, 05, 10, 11. Sur 51c75fd, 26 contrôles de PR réussis, URL dans evidence/ci/README.md. Le brouillon #43 a aussi 26 contrôles réussis, sans déploiement. Les derniers changements sont documentaires. Pour la révision courante, lire gh pr checks 44 et git log -1 --oneline. Aucune fusion automatique.
+
+- Abdelilah, examiner en premier backend/dockerfile et la preuve de couverture, les contrôles et les fichiers de workflow de #44. Traiter #35 et #36. Approuver seulement après revue indépendante satisfaisante.
+- Mohamed, confirmer séparément le Tableau 7 dans #39. Vérifier la revue et les contrôles sur le dernier SHA avant de fusionner #44. Ne pas appliquer le plan de phase A. Voir evidence/monitoring/plan-phase-a.md.
+
+### Phase B après fusion uniquement
+
+1. Vérifier gh pr view 44 --json state,mergeCommit puis la CI du SHA de develop. Lancer gh workflow run scheduled-security.yml --ref develop et relever son URL, la prochaine exécution de 04:17 UTC et le comportement du suivi #42. Distinguer le test simulé des résultats réels.
+2. Ouvrir la PR develop vers staging avec la commande de human-actions.md. Demander la revue d’Abdelilah puis confier la fusion à Mohamed ou un mainteneur autorisé. Jamais de push direct. Surveiller gh run list -w deploy-aws.yml -b staging puis gh run watch <id>. En cas d’échec, correctif via PR vers develop.
+3. Pour #37, conserver les totaux des deux rapports ZAP, les routes protégées, la preuve d’exclusion assistant et la corrélation WAF/application selon evidence/dast/triage.md. Ne rien exclure globalement.
+4. Le brouillon #43 reste suspendu. Après nouvelle autorisation et disponibilité du relecteur de récupération, appliquer la procédure de evidence/cd/README.md via PR et contre-PR vers staging. Ne jamais intégrer la modification de démonstration à develop.
+5. Vérifier les conditions de clôture de chaque fiche, joindre les preuves puis mettre à jour la matrice et uniquement les deux sections prévues de l’audit. Après la soutenance, Mohamed pourra retirer demo/sast-block.
+
+Après 51c75fd — Dossier de preuve et relève mis à jour. Consulter les contrôles du dernier commit avant toute fusion. (DEVSECOPS_AUDIT.txt docs/backend/team-sync.md docs/devsecops/evidence/cd/README.md docs/devsecops/evidence/ci/README.md docs/devsecops/evidence/collaboration/README.md docs/devsecops/evidence/monitoring/README.md docs/devsecops/evidence/review/README.md docs/devsecops/human-actions.md docs/devsecops/tier1-matrix.md)

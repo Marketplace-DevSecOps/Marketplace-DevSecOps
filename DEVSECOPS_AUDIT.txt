@@ -197,16 +197,16 @@ Les sections hors Tier 1 et synthèse décrivent toujours la situation historiqu
   Gitleaks et ESLint avant commit, CI sur PR. Hook facultatif 288fa3d. Témoin bloqué, index propre et changements réels acceptés, CI indépendante.
   Preuves dans docs/devsecops/evidence/shift-left/README.md
 
-[~] 09. Collaboration
-  Suivi GitHub et synchronisation. Étiquette et responsabilités vérifiées, suivi 59fbbe0. Publication des tickets bloquée.
+[X] 09. Collaboration
+  Suivi GitHub et synchronisation. Huit tickets #35 à #42 ouverts et assignés, API vérifiée, liens dans la PR #44.
   Preuves dans docs/devsecops/evidence/collaboration/README.md
 
 [~] 10. Continuous Deployment
-  ECR, SSM, smoke test et restauration. Livraison validée sur 5121a7a. Démonstration du retour arrière soumise à autorisation.
+  ECR, SSM, smoke test et restauration. Livraison validée sur 5121a7a. Brouillon #43 préparé, exercice non exécuté.
   Preuves dans docs/devsecops/evidence/cd/README.md
 
 [~] 11. Code Review
-  CODEOWNERS et checklist de PR. Configuration 6ff5b98. Protection et preuve de revue indépendante à produire.
+  CODEOWNERS et checklist de PR. Configuration 6ff5b98. Revue de #44 demandée à Abdelilah. Protection et approbation à produire.
   Preuves dans docs/devsecops/evidence/review/README.md
 
 ========================================
@@ -460,11 +460,11 @@ Next steps: update the register from the current pipeline outputs, commit a reda
 IMPLEMENTATION SUMMARY
 ========================================
 Actualisation du 21/12/2026. Tier 2 conservé au périmètre de l’audit du 20/12.
-Tier 1 (11) [X] 5/11 (03, 04, 06, 07, 08)   [~] 6/11 (01, 02, 05, 09, 10, 11)   [ ] 0   [?] 0
+Tier 1 (11) [X] 6/11 (03, 04, 06, 07, 08, 09)   [~] 5/11 (01, 02, 05, 10, 11)   [ ] 0   [?] 0
 Tier 2 (20) [X] 4/20   [~] 10/20   [ ] 6/20   [?] 0
-Total validé 9/31 = 29,0 % (Tier 1 45,5 %, Tier 2 20,0 %).
-Crédit partiel à 0,5 par [~] : 17/31 = 54,8 % (Tier 1 8/11, Tier 2 9/20).
-Évolution depuis le 20/12, Tier 1 de 3/7/1 à 5/6/0. Le modèle Web et le contrôle avant commit
+Total validé 10/31 = 32,3 % (Tier 1 54,5 %, Tier 2 20,0 %).
+Crédit partiel à 0,5 par [~] : 17,5/31 = 56,5 % (Tier 1 8,5/11, Tier 2 9/20).
+Évolution depuis le 20/12, Tier 1 de 3/7/1 à 6/5/0. Le modèle Web, la collaboration et le contrôle avant commit
 sont validés. La surveillance passe à partielle. Voir docs/devsecops/human-actions.md pour la suite.
 
 ========================================

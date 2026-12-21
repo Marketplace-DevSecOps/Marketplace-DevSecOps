@@ -18,3 +18,14 @@ Après 288fa3d — Contrôles quotidiens configurés, non exécutés. Valider ap
 Après 6ff5b98 — Run 50714435239, utilisateur root dans la cible ci. Passage à UID 1001, diagnostics de parsing limités aux chemins vérifiés. Actionlint réussi. IaC 50714435063 réussi. Plan 0 ajout, 4 modifications, 0 suppression. Aucun apply. (.github/semgrep.yml .github/workflows/sast.yml .github/workflows/deploy-aws.yml backend/dockerfile backend/src/contracts/openapi.yaml docs/devsecops/evidence/monitoring/README.md)
 
 Après 186f4c0 — Suite PostgreSQL vierge 1295 réussis et 1 ignoré, temps réel 35, web 94, mobile 484. SAST vert 50714965108. Démo cf27659 rouge 50715095165 puis effaf84 vert 50715207871. Tableau 7 confirmé page 14. Tickets publics bloqués. Reste à publier la matrice et le bilan. (.gitattributes docs/backend/team-sync.md docs/devsecops/human-actions.md docs/devsecops/evidence/ci docs/devsecops/evidence/tests docs/devsecops/evidence/scanning docs/devsecops/evidence/sast docs/devsecops/evidence/collaboration docs/devsecops/evidence/review)
+
+## Reprise — 21/12/2026
+
+Bilan [X] 03, 04, 06, 07, 08. [~] 01, 02, 05, 09, 10, 11. Détail de chaque preuve dans tier1-matrix.md et evidence/. Historique des fichiers par jalon ci-dessus et inventaire exact par git diff --name-status tier1-start-5121a7a..HEAD. Vérifier le dernier hash avec git rev-parse HEAD.
+
+- efc8145 filtre Config et simulation, b12a63b Web, c36568d ZAP, 288fa3d SAST et hook, 6ff5b98 calendrier et revue, 186f4c0 CI non privilégiée, 59fbbe0 preuves locales et distantes.
+- Ne pas relancer la démonstration. Branche demo/sast-block nettoyée et identique à 186f4c0. Ne pas fusionner. Le test Prisma standard reste non exécuté après refus du reset, suite validée avec migrations sur instance jetable. Résultats dans evidence/tests/local.md.
+- Plan distant non appliqué. Vérifier en premier les trois écarts non liés au filtre. Pas de déploiement ni de rollback. Les quatre brouillons de tickets sont privés, hors dépôt, fichier tier1-tickets.md dans le dossier de visualisations de la session. La publication publique avec assignations a été refusée par la revue automatique.
+- Prochaine étape, vérifier la dernière exécution avec gh run list -b feature/tier1-completion -w sast.yml -L 1, puis suivre human-actions.md pour les revues, SonarCloud, les règles, la validation du cron après fusion dans develop, la vérification DAST après promotion et le retour arrière autorisé. Aucune action humaine présumée accomplie.
+
+Après 59fbbe0 — Matrice et audit actualisés. 5/11 validées. Liens locaux contrôlés, aucun lien cassé. (DEVSECOPS_AUDIT.txt docs/devsecops/tier1-matrix.md)

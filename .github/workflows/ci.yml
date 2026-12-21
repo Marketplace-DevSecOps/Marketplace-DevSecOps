@@ -332,28 +332,28 @@ jobs:
 
       - name: Download backend coverage
         if: steps.sonar.outputs.enabled == 'true'
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v7 (Node.js 24)
         with:
           name: backend-coverage
           path: backend/coverage
 
       - name: Download mobile coverage
         if: steps.sonar.outputs.enabled == 'true'
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v7 (Node.js 24)
         with:
           name: mobile-coverage
           path: mobile/coverage
 
       - name: Download web coverage
         if: steps.sonar.outputs.enabled == 'true'
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v7 (Node.js 24)
         with:
           name: web-coverage
           path: web/coverage
 
       - name: Download operational coverage
         if: steps.sonar.outputs.enabled == 'true'
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v7 (Node.js 24)
         with:
           name: operational-coverage
           path: coverage/ops
@@ -540,7 +540,7 @@ jobs:
 
     steps:
       - name: Download application images
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7 (Node.js 24)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v7 (Node.js 24)
         with:
           name: marketplace-application-images
 

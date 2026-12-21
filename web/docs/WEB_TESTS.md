@@ -1,4 +1,12 @@
-﻿# Tests Web et contrôles sécurité
+# Tests Web et contrôles sécurité
+
+## Actualisation après réconciliation avec origin/develop (ca61de0)
+
+Le 21 décembre 2026, `npm.cmd test -- --reporter=dot` a passé 104/104 tests dans 10 fichiers; Vitest exclut `integration/**` et `e2e/**`. La suite inclut `server.test.mjs` et ses assertions HTTP locales. `npm.cmd run build` a réussi (`tsc -b` puis Vite). `npm.cmd audit --audit-level=moderate` a renvoyé zéro advisory connue.
+
+Sept tests Edge ont été exécutés sans écriture: trois tests publics (responsive, navigation, détails et GET API réels) et quatre scénarios de preuve sécurité SEC_034 à SEC_037. Le nouveau spec est `e2e/group-3-live-security-evidence.spec.ts`; il n'intercepte aucune réponse API. L'intégration multi-compte `integration/browser/shared-project.spec.ts` n'a pas été lancée car elle crée et envoie des messages.
+
+`npm.cmd run lint` a échoué car l'exécutable `eslint` manque dans `node_modules`; aucune installation n'a été faite. Les champs `dependencies` et `devDependencies` de `package.json` et du lockfile sont cohérents. Les résultats plus bas dans ce document restent l'historique d'une exécution précédente et ne décrivent pas les nouveaux tests réels.
 
 Vérification du 21 décembre 2026 depuis `web/`.
 

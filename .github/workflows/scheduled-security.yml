@@ -1,0 +1,72 @@
+name: Surveillance quotidienne
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: scheduled-security
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.ref_name == github.event.repository.default_branch
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [npm, trivy, zap]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        if: matrix.check == 'npm'
+        with:
+          node-version: '24'
+      - name: Audit npm
+        if: matrix.check == 'npm'
+        run: |
+          status=0
+          for app in backend web mobile; do
+            (cd "$app" && npm audit --audit-level=high) || status=1
+          done
+          exit "$status"
+      - name: Trivy sur les trois fichiers de verrouillage
+        if: matrix.check == 'trivy'
+        run: |
+          mkdir locks
+          for app in backend web mobile; do
+            mkdir "locks/$app"
+            cp "$app/package-lock.json" "locks/$app/"
+          done
+          docker run --rm -v "$PWD/locks:/locks:ro" \
+            aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 \
+            fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --include-dev-deps /locks
+      - name: ZAP passif sur staging
+        if: matrix.check == 'zap'
+        run: |
+          docker run --rm -v "$PWD/.github/zap/baseline.yaml:/zap/baseline.yaml:ro" \
+            ghcr.io/zaproxy/zaproxy:2.16.1@sha256:7840969c7c9fead565bf9734b12f49f6886db90b1d35b1f74d79710bbd081dab \
+            zap.sh -cmd -autorun /zap/baseline.yaml
+      - name: Signaler ou actualiser un incident
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: ${{ matrix.check }}
+        run: |
+          title="[security] Surveillance quotidienne — $CHECK"
+          link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          body="Composant $CHECK. Gravité à qualifier par Mohamed. Examiner les journaux, corriger la cause et joindre une nouvelle exécution réussie avant clôture. Dernier échec $link"
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" \
+            | jq -rs --arg t "$title" '[.[][] | select(.pull_request == null and .title == $t)] | first | .number // empty')
+          if [ -n "$ids" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$ids" -f state=open -f body="$body" -f 'labels[]=security' >/dev/null
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --label security --body "$body"
+          fi

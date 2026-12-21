@@ -20,3 +20,24 @@ Revu le 21 décembre 2026. Les tests frontend n’établissent pas la sécurité
 ## État Playwright
 
 Les 4 scénarios sécurité dédiés passent sur le serveur isolé du worktree en mode démo, sans écriture. En mode API local, le scénario d’erreur passe avec une réponse 500 interceptée (SEC_027), sans Backend appelé. SEC_005 garde le premier échec en mode démo. La vérification large pointait aussi vers `localhost:5173`, qui appartient à un autre projet (`D:\S5\NLP\arabic-news-intelligence\frontend`); aucun fichier ni processus de ce projet n’a été modifié. Ne pas compter les résultats sur cette origine comme validation Marketplace. L’erreur API du Backend réel reste à valider en staging.
+
+## Instantané de `origin/develop` (`ca61de0`)
+
+La section ci-dessous conserve les informations apportées par l’équipe dans le rapport de `develop` ([preuve de parité](../../docs/devsecops/evidence/tests/web-parity.md)). Ses tests n’ont pas été réexécutés après le merge; ils ne sont pas présentés comme résultats de cette révision.
+
+| ID | État consigné dans `develop` | Responsable / action restant |
+|---|---|---|
+| R-01 | Parcours Edge local et tests CSRF serveur consignés; attributs de cookie Secure, HttpOnly, SameSite et chemin vérifiés. | Mohamed : revérifier derrière le proxy HTTPS de staging. |
+| R-02 | Tests products-BOLA/messages-BOLA et changement de compte consignés. | Mohamed : garder les contrôles côté serveur et renouveler dans l’environnement intégré. |
+| R-03 | Serveur statique testé localement; origine distante de cette révision non vérifiée. | Mohamed/Abdelilah : vérifier origines et headers au déploiement. |
+| R-04 | Contrat média présent; tests d’upload simulés; stockage S3 réel non exécuté. | Hanane/Mohamed : vérifier le cycle complet sur staging. |
+| R-05 | Scénarios authentifiés de gestion d’annonces consignés sur données jetables. | Hanane : maintenir ces scénarios; aucun compte réel n’a été utilisé dans cette validation de merge. |
+| R-06 | Parité navigateur/services mobiles consignée sur base jetable. | Hanane/Anas : maintenir les tests de coupure/récupération; UI native hors périmètre. |
+| R-07 | Assistant testé avec fournisseur simulé; Gemini réel non exécuté. | Abdelilah : définir une validation réelle autorisée et un quota. |
+| R-08 | HSTS et Cache-Control CloudFront restent à vérifier après promotion. | Mohamed : contrôler les réponses déployées. |
+| R-09 | L’équipe renvoie aux contrôles de PR #44; un résultat antérieur ne valide pas le merge courant. | Abdelilah/Hanane : relancer les contrôles pour cette révision. |
+| R-10 | Tests d’idempotence TEAM-REAL-03 consignés. | Mohamed/Anas : conserver la même clé lors de la reprise. |
+| R-11 | Validation client alignée; l’autorisation serveur reste à la charge de l’API. | Mohamed : maintenir les schémas stricts et les cas négatifs serveur. |
+| R-12 | Distinction mode démo/API et tests API-mode consignés. | Hanane : garder les pièces de démonstration identifiées et ne pas les confondre avec les preuves API. |
+
+Les captures SEC_034–SEC_037 ajoutées pendant ce merge couvrent uniquement des états publics réels sans écriture: route privée sans session, validation syntaxique locale, champ de recherche, et réponse API 404. Elles ne lèvent pas les blocages de login, logout, expiration, sessions, 5xx ni headers de staging.

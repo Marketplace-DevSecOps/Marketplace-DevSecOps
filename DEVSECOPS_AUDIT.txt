@@ -1,0 +1,829 @@
+DEVSECOPS IMPLEMENTATION AUDIT
+==============================
+
+Project        : Secure Marketplace - AI-Augmented DevSecOps (FST Marrakech, IRISI 3, Project 3)
+Repository     : https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps
+                 (local remote: anasIRISI/Marketplace-DevSecOps, redirects to the org repo; public)
+Audit date     : 2026-12-20 (SECOND REFRESH of the 2026-12-18 audit; dates are those of the GitHub run data)
+Audited commit : origin/develop = 29524e5b63e3d1f76f73a49360d0dde8a0477383
+                 ("Merge pull request #32 ... feature/hanane-web-phase1", 2026-12-20 04:28 UTC); local develop equals it.
+                 Previous refresh baseline: 5bf47de396e03b1ea9a4eb2ee15d1bdc8bc3850c (PR #25 merge, 2026-12-18).
+                 First audit baseline: 197af419f45659fca81aee7fe07959585ebe2a65 (PR #21 merge, 2026-12-18).
+                 27 commits (incl. merges) between 5bf47de and 29524e5 (250 files, +5619/-771); 238 commits on develop
+                 now (211 before).
+Other refs     : origin/staging    = 16036f20204eb4c87b445c69aa9180c7336aa87f ("Merge pull request #31 ... develop",
+                                     2026-12-20). Its file tree is identical to develop 412df2c (git diff empty) but it
+                                     lacks the 3 commits of PR #32 and has 4 promotion merge commits develop does not have.
+                 origin/production = 774d52a1f5e04d737cc2657f5ca467107ac445d1 (unchanged, never delivered by CD)
+                 Branches: every remote branch except staging is now merged into develop (git branch -r --no-merged).
+                 The two commits of feature/hanane-security-hardening (b671eea, c5d8e8e) and the docs/ai/* files of
+                 feature/retromarket-ai-documentation, both "unmerged" at the previous refresh, are now on develop.
+Local state    : working tree on develop (equal to origin/develop); the only untracked file is this audit.
+
+CHANGES SINCE PREVIOUS AUDIT (baseline 5bf47de -> 29524e5, second refresh 2026-12-20)
+History of the audits: first audit 2026-12-18 at 197af41: Tier 1 3 full / 7 partial / 1 none, Tier 2 4 / 10 / 6
+  (22.6 % primary, 50.0 % with partial credit). First refresh 2026-12-19 at 5bf47de: counts UNCHANGED.
+  This second refresh at 29524e5: counts UNCHANGED again (see IMPLEMENTATION SUMMARY), no status changed.
+What changed in the repository (git log 5bf47de..origin/develop; git diff --stat: 250 files, +5619/-771):
+  - Abdelilah, PRs #27, #29, #30 (feature/retromarket-ai-documentation, self-authored and self-merged) plus
+    promotion PRs #28 and #31 (develop->staging): (a) Gemini assistant backend provider (efb0244): new
+    backend/src/modules/assistant/providers/gemini-provider.ts, prompts/runtime.ts, config GEMINI_API_KEY /
+    GEMINI_MODEL, registry now registers the adapter, tests/assistant/unit/gemini-provider.test.ts; docs/ai/* and
+    docs/backend/assistant-integration.md updated; (b) Web and Expo services in docker-compose.yml, web/Dockerfile,
+    mobile/Dockerfile, root .env.example, README.md, docs/devsecops/compose-apps.md, Caddy config removed
+    (8cf83ff, 9f8b400, 848ce3d, 4ada7ff, f0e2277); (c) ci.yml now builds the backend, web and mobile images and
+    Trivy-scans all three (42b7ba5), with fixes of the web image (5c6e0c8) and mobile image (cba2d53) after the
+    first scans failed; (d) CI compose env fixes (9cd2a37, 77fd74e); (e) assistant widgets in web and mobile
+    (c6fa845, e7490f5), web catalog filter fix (1e10760).
+  - Hanane, PR #32 (3f16f00, 9cb7b48; self-authored AND self-merged, 0 reviews): web interface, server.mjs static
+    server with CSP and headers, web/Dockerfile consumers, 57 web unit tests (was 12), Playwright e2e specs, shared
+    backend integration test (web/vitest.integration.config.ts), web/docs/WEB_SECURITY*.md and 5 evidence captures;
+    plus the earlier hardening commits b671eea and c5d8e8e, now on develop.
+  - Anas, 412df2c: a merge commit pushed straight to develop without a PR ("integrate team clients, messaging
+    contracts and shared validation"; parents 6d30b86, c5d8e8e, c7abbdd). Also new redacted evidence JSON under
+    docs/anas/preuves/ and docs/integration-equipe.md.
+  - backend/ DID change (13 files, +301/-68), all inside the assistant/config path: gemini-provider.ts,
+    providers/registry.ts, prompts/runtime.ts, infrastructure/config.ts, plus .env.example, openapi.yaml text,
+    server.ts/routes.ts comments, demo.ts label, a unit vitest config. The orchestrator, tool catalogue,
+    quotas, auth and every security test are unchanged. Read-only review of the Mohamed Phase 6/7 properties:
+    see Additional requirements, OWASP LLM. No guarantee was broken; the new properties are listed as gaps there.
+  - Only .github/workflows/ci.yml changed (+46/-21): permissions still contents: read, actions pins unchanged,
+    no new third-party action. cd.yaml, .gitleaks.toml, sonar-project.properties, backend/dockerfile and the
+    security register are unchanged. Still no dependabot.yml, CODEOWNERS, SECURITY.md, PR/issue templates,
+    pre-commit, Semgrep, hadolint or IaC scanning.
+Counts: previous (5bf47de) Tier 1 [X] 3 / [~] 7 / [ ] 1 / [?] 0; Tier 2 [X] 4 / [~] 10 / [ ] 6 / [?] 0; overall
+  primary 7/31 = 22.6 %; with partial credit 15.5/31 = 50.0 %. Current: IDENTICAL.
+Status changes: NONE. Evidence per area (checked against run data and files, not assumed):
+  - 04 Vulnerability Scanning stays [X] and is stronger: Trivy now scans three images (backend, web, mobile). The
+    first scans FAILED on web and mobile (runs 50511861598, 50513165529) and were fixed and re-scanned clean
+    (runs 50516268682 and later; latest 50580952863: all three "Clean (no security findings detected)"). This is
+    a real detect-fix-rescan loop in CI. The mobile image is the Expo DEV server, not a delivery artefact.
+  - 01 SAST stays [~]: the Sonar quality gate FAILED on the latest develop push (run 50580952863, commit 29524e5,
+    "QUALITY GATE STATUS: FAILED", dashboard not readable, cause unknown). PR #32 was merged by its author with
+    a green PR run because Sonar does not run on PRs, so the failing gate was seen only after merge. Develop head
+    is red. This confirms the pre-merge SAST gap rather than closing it.
+  - 02 DAST stays [~]: two more successful runs (50522450018 on staging ba985ad = tree of develop c82f205, and
+    50560265803 on staging 16036f2 = tree of develop 412df2c), identical results (Low 1, Info 1, same 4 URLs).
+    Backend only, passive, unauthenticated; the new web and mobile containers are not scanned dynamically.
+  - 10 CD stays [~]: 4 successful deliveries to GHCR now (was 2), still backend image only (web and mobile images
+    are built and Trivy-scanned in CI but never published), no deployment target, no Environments.
+  - 06 CI stays [X] but the evidence is mixed: the pipeline did its job (it blocked 2 failing image scans, 1 backend test failure and 2
+    compose env defects before merge) yet develop pushes were red twice since the baseline (run 50535833908 web
+    tests failed on the merge of PR #29, run 50580952863 Sonar gate failed). Pipeline wall clock grew by about 33 % on develop pushes (details in Pipeline performance).
+  - 11 Code Review, 09 Collaboration stay [~]: PRs 26 -> 32; the first PR by a second member (#32, Hanane) exists
+    but was self-merged with no review; non-author APPROVED reviews: still 0 (bot COMMENTED only on #27, #28, #29,
+    #31). Anas merged 412df2c straight into develop (no PR).
+  - 03 Automated Security Testing stays [X]: backend 1222 tests (82 files), mobile 480 (35 suites), web 57 (6 files,
+    71 % statements) in run 50580952863; web security testing is no longer "thin".
+  - LLM Top 10 stays [~]: a real Gemini provider adapter and docs/ai/security.md (LLM01..LLM10 table) now exist on
+    develop, but nothing ran against the real provider (tests use an injected fetch, CI sets no assistant
+    variables), the data-retention/privacy decision and budget are listed as TODO in the team's own document, and
+    there is no adversarial evaluation set.
+  - AI-generated code: the repository now has its first AI provenance marks (2 commits, 5c6e0c8 and cba2d53, carry
+    "Co-authored-by: copilot-swe-agent[bot]" trailers); still no policy and no human review of them (PR #27).
+  - Items that stayed the same: 05, 07, 08, Tier 2 (all), mobile native proof, architecture diagrams, performance
+    document (none), branch protection (API 404, not an admin).
+Regressions / new risks introduced by the 27 commits: develop head red (Sonar gate); web e2e (Playwright) and the
+  shared-backend integration test are not run in CI; web devDependency @playwright/test uses a caret range
+  (^1.66.1) while every other web dependency is pinned; CI got ~34 % slower; the new Expo image runs a development
+  server under the name "marketplace-mobile:release"; GEMINI_MODEL default "gemini-3.5-flash-lite" and the
+  OWASP "LLM Top 10 2026" label in docs/ai/security.md were not verified by this audit (see limits).
+
+METHOD
+- Read-only. Files read from origin/develop with git show/grep/ls-tree (the working tree equals it), read-only git
+  (fetch, log, diff, shortlog, branch), read-only GitHub CLI (run list, api GET on runs/jobs/artifacts/PRs/reviews,
+  run download). Downloaded artifacts and job logs went to the OS temp directory, not to the repository.
+- Refresh method: baseline hash 5bf47de taken from the previous header; git log/diff 5bf47de..origin/develop;
+  ci.yml re-read in full at 29524e5 (cd.yaml unchanged); Dockerfiles, compose, backend assistant code, docs/ai/*,
+  web security docs read; run history, job durations, test counts and Trivy/SCA results re-pulled with gh for
+  develop push 50580952863 and other runs; two new ZAP artifacts downloaded and read.
+- Nothing was installed, built, scanned or executed inside the repository.
+
+CLASSIFICATION VERIFICATION (Prates and Pereira, Int. J. Inf. Secur. 24, article 11, 2025)
+- RESULT: classification taken from the project brief, NOT verified against Table 7.
+- link.springer.com article and PDF URLs answer HTTP 303 to idp.springer.com (cookie handshake) which the audit
+  tool refuses to follow; ResearchGate answers 403; web search returned only the abstract/introduction snippet and
+  no Table 7 content. The table was therefore not seen and is not reconstructed here.
+- Indirect evidence only: docs/anas/tier1-source-et-correspondance.md (Anas, 2026-12-03) states that he read
+  section 7.1 / Table 7 on the publisher site and lists the same 11 Tier 1 practices in the same order as the
+  brief. That is a teammate claim, not an independent verification. docs/backend/tier1-prates-pereira.md (Mohamed)
+  is still a PLACEHOLDER saying the source was never supplied (contradiction between the two docs).
+- The user's 11 + 20 list is audited as given. Any difference in names, tier membership or counts against the real
+  Table 7 is unknown.
+
+NOTATION
+  [X] fully implemented   [~] partially implemented   [ ] not implemented   [?] cannot be verified
+  CONFIGURED = a file/job/script exists.
+  EXECUTED   = evidence that it actually ran (run id, commit, date, committed report, captured output).
+  VALIDATED  = it ran successfully AND findings were triaged/remediated, or a test proves the control works.
+  A tool being present never raises a status by itself. Statuses reflect what the evidence supports.
+
+LIMITS OF THE AUDIT (details at the end)
+- Branch protection / rulesets / org settings could not be read with the available token (404 / 403).
+- SonarCloud dashboard issues and GHCR packages could not be read (no scope); only CI logs were used.
+- Springer Table 7 not readable. No code was executed locally; test counts come from CI logs. The real Gemini provider is not observable (no key, never called in CI); the official OWASP LLM list could not be read.
+
+KEY FACTS USED THROUGHOUT (all verified)
+- CI workflow "Continuous Integration" (.github/workflows/ci.yml): triggers push (develop/staging/production and
+  "main", which does not exist) + pull_request on develop/staging/production + workflow_dispatch; permissions
+  contents: read; jobs: test-backend, test-mobile, test-web, sast, sca (x3), secret-scanning, build (now builds
+  backend runtime, web and mobile images and exports one tarball), container-security (Trivy matrix x3 images).
+  Sonar steps run only on a push to the default branch (develop).
+- Latest CI on develop: push run 50580952863 (2026-12-20, 29524e5) = FAILURE: all jobs green except "SAST and
+  SonarQube analysis" (Sonar quality gate FAILED, job 105 s); wall 528 s. Previous develop pushes: 50548179592
+  (412df2c) success 558 s; 50542615825 (6d30b86) success 502 s; 50535833908 (5160b94) FAILURE (web tests, 235 s);
+  50517742203 (c82f205) success 501 s. PR run 50580021451 (3f16f00, PR #32) success 549 s. Staging push 50559540446
+  (16036f2) success 447 s.
+- Run history (GitHub API totals per workflow, 2026-12-20): CI success 63, failure 148, cancelled 30 (243 runs,
+  2 not finished); CD success 4, failure 17, cancelled 2, skipped 80 (106 runs). All workflows: 356 runs.
+  (Previous refresh: CI 51/141/29 of 221; CD 2/17/2/61.)
+- CD workflow "Continuous Delivery" (cd.yaml, unchanged): workflow_run after CI, only for push events on
+  staging/production from the same repository; jobs build-image -> dast -> publish-image, backend image only.
+  FOUR successful deliveries: 49532973138 (2026-12-15, 7d86dd2), 50419530765 (2026-12-19, d2f9650), 50522450018
+  (2026-12-19, staging ba985ad, 254 s: build 105 s, dast 90 s, publish 37 s) and 50560265803 (2026-12-20, staging
+  16036f2, 261 s: build 94 s, dast 100 s, publish 39 s). 80 of 106 CD runs are "skipped" by design (CI on develop or
+  PR). No CD run exists for production or for develop head 29524e5.
+- Secrets present in repo settings (names only): SONAR_HOST_URL, SONAR_ORGANIZATION, SONAR_PROJECT_KEY, SONAR_TOKEN.
+  GEMINI_API_KEY is an application environment variable (backend/.env, git-ignored); it is NOT a repo secret and no
+  workflow reads it.
+- 32 PRs total (30 merged, 2 closed): 31 by Abdelilah, 1 by Hanane (#32). 0 APPROVED reviews. Bot COMMENTED reviews
+  (chatgpt-codex-connector): #5, #7, #10, #11, #19, #23, #27, #28, #29, #31; no review at all on #30, #32 and #22,
+  #24-#26. Collaborators: erraguibiabdelilah (admin), anasIRISI (admin), Hanane-ELFADIL, edothecreator (the auditing
+  account, not admin).
+- develop first-parent history since the baseline: 0 new direct non-merge commits (29 in total, unchanged) but 5 new
+  merge commits: 4 PR merges (#27, #29, #30, #32) and 412df2c, a direct merge push by Anas without a PR.
+  Authors of the 27 commits (no merges): Abdelilah 18, Hanane 4.
+- Missing repo files: no dependabot.yml/renovate, CODEOWNERS, SECURITY.md, PR/issue templates, pre-commit hooks,
+  Terraform/Kubernetes/Helm, SBOM/signing tooling, semgrep config. 0 GitHub issues. No GitHub environments.
+  Branch protection API 404 and rulesets [] again. security_and_analysis not readable (not admin).
+
+========================================
+TIER 1 — MANDATORY
+========================================
+Nouvelle vérification du 21/12/2026, base 5121a7a. Tableau 7 confirmé dans le PDF, page 14.
+Statuts, limites et liens de runs dans docs/devsecops/tier1-matrix.md.
+[X] exécuté et validé, [~] partiel, [ ] absent, [?] invérifiable.
+Les sections hors Tier 1 et synthèse décrivent toujours la situation historique du 20/12.
+
+[~] 01. SAST
+  Semgrep et ESLint sur push et PR. Cible CI root corrigée dans 186f4c0. Blocage puis réussite sur la démo. SonarCloud en attente.
+  Preuves dans docs/devsecops/evidence/sast/README.md
+
+[~] 02. DAST
+  ZAP après déploiement. Routes protégées atteintes. Import limité dans c36568d. Réponses HTML à qualifier et nouvelle analyse requise.
+  Preuves dans docs/devsecops/evidence/dast/triage.md
+
+[X] 03. Automated Security Testing
+  Vitest et Jest dans la CI. Échecs bloquants observés. Régression locale sur PostgreSQL vierge, Web et mobile réussis.
+  Preuves dans docs/devsecops/evidence/tests/README.md
+
+[X] 04. Vulnerability Scanning
+  npm audit, Trivy et ECR aux builds et à la publication. tar et sharp corrigés, contrôles historiques vérifiés. Aucun HIGH ou CRITICAL npm local.
+  Preuves dans docs/devsecops/evidence/scanning/README.md
+
+[~] 05. Continuous Monitoring
+  CloudTrail, Logs, SNS et cron. Alarme réelle confirmée. Filtre efc8145 simulé, plan non appliqué. Cron à valider sur develop.
+  Preuves dans docs/devsecops/evidence/monitoring/README.md
+
+[X] 06. Continuous Integration
+  Actions CI sur push et PR, barrière avant AWS. Échec bloquant et réussite sur staging vérifiés. Le refus Sonar sur develop reste à résoudre au titre du SAST.
+  Preuves dans docs/devsecops/evidence/ci/README.md
+
+[X] 07. Threat Modeling
+  STRIDE en conception et revue. Inventaire des cinq périmètres. CSP et types MIME corrigés dans b12a63b, 9 tests serveur réussis.
+  Preuves dans docs/devsecops/threat-models.md
+
+[X] 08. Shift Left Security
+  Gitleaks et ESLint avant commit, CI sur PR. Hook facultatif 288fa3d. Témoin bloqué, index propre et changements réels acceptés, CI indépendante.
+  Preuves dans docs/devsecops/evidence/shift-left/README.md
+
+[X] 09. Collaboration
+  Suivi GitHub et synchronisation. Huit tickets #35 à #42 ouverts et assignés, API vérifiée, liens dans la PR #44.
+  Preuves dans docs/devsecops/evidence/collaboration/README.md
+
+[~] 10. Continuous Deployment
+  ECR, SSM, smoke test et restauration. Livraison validée sur 5121a7a. Brouillon #43 préparé, exercice non exécuté.
+  Preuves dans docs/devsecops/evidence/cd/README.md
+
+[~] 11. Code Review
+  CODEOWNERS et checklist de PR. Configuration 6ff5b98. Revue de #44 demandée à Abdelilah. Protection et approbation à produire.
+  Preuves dans docs/devsecops/evidence/review/README.md
+
+========================================
+TIER 2 — OPTIONAL BUT REWARDED
+========================================
+
+[~] 01. Infrastructure as Code (IaC)
+Tool: Docker Compose, Dockerfiles (backend, web, mobile), GitHub Actions YAML.
+Evidence: docker-compose.yml now 5 services: web (127.0.0.1:5173->8080, depends on healthy backend), mobile (Expo dev
+      server, 127.0.0.1:8081), backend (healthcheck on /api/v1/health, loopback port, env_file backend/.env), db-dev, db-test
+      (tmpfs); required variables via ${VAR:?}; root .env.example added; docs/devsecops/compose-apps.md describes the run
+      order. backend/dockerfile (multi-stage build -> ci -> runtime, node:24.23.0-alpine3.24, npm removed, USER node);
+      web/Dockerfile (multi-stage, runtime without npm, USER node, static server web/server.mjs); mobile/Dockerfile
+      (Expo dev server, prod deps only, USER node); .dockerignore for all three. Caddy config removed (4ada7ff).
+CONFIGURED: yes. EXECUTED: yes (CI "Prepare isolated CI environment" runs docker compose config and builds/starts the
+      backend and databases; "build" builds all three images; web/mobile Compose services are not started in CI).
+VALIDATED: partly (all three images Trivy-clean in run 50580952863; the web/mobile services of Compose were not
+      started by CI, only built).
+Pipeline integration: yes for build and scan of the images, start of backend + DBs.
+Automation: automatic in CI.
+Missing: cloud/infra IaC (Terraform/Kubernetes), IaC scanning (Trivy config, Checkov, hadolint; Semgrep failed to parse
+      the dockerfile, SEC-03), compose is dev/test only (docs say so), no staging/production definition, base images
+      pinned by tag not digest, the mobile "image" is a dev server and not a deployable artefact.
+Next steps: hadolint/Trivy config in CI, a deployment manifest for the chosen target, pin images by digest, start the
+      web/mobile Compose services in a CI smoke job.
+
+[X] 02. Software Composition Analysis (SCA)
+Tool: npm audit (--audit-level=high) per component + Trivy node-pkg + lockfiles + npm overrides.
+Evidence: ci.yml job "sca" (matrix backend/mobile/web, npm ci --ignore-scripts, JSON report artifact
+      sca-<component>-audit-<sha>, 7 days). Run 50580952863 (29524e5; dependency counts below from run 50355156700): backend 1 low, mobile 22 moderate, web 0 re-read; backend 1 low (499 deps), mobile 22 moderate (1136 deps),
+      web 0 (213 deps). backend/package.json overrides (effect, ws), regression test dependency-advisories.test.ts;
+      SEC-01/SEC-02 fixed with before/after JSON.
+CONFIGURED: yes. EXECUTED: yes. VALIDATED: yes (high threshold gates; fixed findings re-scanned).
+Pipeline integration: yes. Automation: automatic on push/PR.
+Missing: no scheduled run, no Dependabot/Renovate, no SBOM (CycloneDX/syft), threshold is high only (22 moderate mobile
+      advisories open), no license check.
+Next steps: add dependabot.yml (npm x3 + github-actions + docker), SBOM artifact, weekly schedule.
+
+[ ] 03. Security Training
+Tool: none.
+Missing: no training or awareness artifact (no checklist, workshop record, secure-coding guide for the team, OWASP
+      training log). Project docs are specifications, not training.
+Recommended implementation: a short docs/devsecops/training.md (OWASP Top 10 / secure coding session notes, attendance,
+      links to the team's own tests as examples) and a PR security checklist. Effort 2-3 h.
+
+[X] 04. Version Control System (VCS)
+Tool: Git + GitHub, branch model develop/staging/production, Conventional Commit messages.
+Evidence: 238 commits on develop (211 at the previous refresh, 192 at the first audit); 4 authors; feature branches merged
+      by PR (#27, #29, #30, #32 since the baseline) plus one direct merge commit (412df2c); .gitignore excludes .env,
+      .env.*, coverage, dist (rewritten with CRLF line endings in 412df2c, same patterns plus /web/__layout-edge-profile/).
+      Two commits carry AI co-author trailers (see AI-generated code).
+CONFIGURED: yes. EXECUTED: yes. VALIDATED: yes (history is complete and scanned by Gitleaks in CI with fetch-depth 0,
+      run 50580952863 "no leaks found").
+Pipeline integration: yes (all workflows keyed on branches). Automation: n/a.
+Missing (does not change the rating): signed commits (only GitHub web merges are signed), branch protection, tag/release
+      process, staging has diverged from develop (4 commits only on staging, 3 only on develop).
+Next steps: protect branches, enable vigilant mode/commit signing, promote by fast-forward or tag.
+
+[ ] 05. Penetration Testing
+Tool: none (no scoped, documented penetration test).
+Evidence of adjacent work: scripted attack-style campaigns by Anas (docs/anas/campagne-securite-messagerie.md,
+      backend/scripts/run-messaging-security.ts, docs/anas/preuves/securite-messagerie-*.json) and the security test
+      suites. They are automated tests against a test server, not a penetration test with scope, method and report.
+Missing: scope/rules of engagement, manual testing of auth/session/BOLA/WebSocket/assistant on a running instance,
+      report with findings and retest.
+Recommended implementation: authenticated ZAP active scan + a short manual test plan (Burp/ZAP, OWASP WSTG, OWASP API
+      checklist) on the ephemeral DAST target, report in docs/devsecops/pentest.md. Effort 1-2 days.
+
+[ ] 06. Continuous Compliance
+Tool: none.
+Evidence of adjacent work: manual compliance matrices (docs/backend/acceptance-matrix.md, owasp-mapping.md,
+      security-matrix.md, generated and checked by tests/security/security-matrix-doc.test.ts, which keeps one document
+      in sync with code).
+Missing: automated, repeated compliance checks against a baseline (policy as code, CIS/Docker bench, OWASP ASVS
+      checklist tracking), compliance status produced by the pipeline.
+Recommended implementation: extend the security-matrix pattern to pipeline policy tests (e.g. a test that fails when
+      actions are not pinned or permissions widen) and run Trivy config / hadolint on schedule. Effort 1 day.
+
+[~] 07. Logging
+Tool: pino + pino-http (backend), correlation id middleware, redaction.
+Evidence: backend/src/infrastructure/logger.ts, middlewares/correlationId.ts, modules/auth/session-events.ts;
+      events auth.login.failed, auth.refresh.reuse_detected, auth.session.revoked, security.access.denied,
+      security.quota.exceeded; tests tests/security/log-redaction.test.ts, log-hygiene.test.ts, messaging-logs.test.ts,
+      correlation-id.test.ts; docs/backend/operations-guide.md section 5. Mobile: no console in production code
+      (MOB-SEC-09). CI keeps job logs.
+CONFIGURED: yes (application level). EXECUTED: yes in tests. VALIDATED: yes for redaction and hygiene (tests).
+Pipeline integration: no (no log shipping, retention or review in the DevSecOps process).
+Automation: automatic emission in the app.
+Missing: central collection/retention/search, Socket.IO refusals not logged (RISK-02), no log review process, no
+      audit logging for GitHub/pipeline actions.
+Next steps: ship logs to a free aggregator when deployed, log socket refusals (Anas), define retention.
+
+[ ] 08. Interactive Application Security Testing (IAST)
+Tool: none. No instrumented agent during tests or DAST (searched).
+Missing: any runtime instrumentation correlating tests with code paths.
+Recommended implementation: low priority; if wanted, run the existing integration tests with a Node IAST agent
+      (e.g. Contrast Community or OpenTelemetry-based sink tracing) in a non-blocking job. Effort 1-2 days, Hard.
+
+[X] 09. Secure Coding
+Tool: TypeScript strict, Zod strict schemas, Argon2id, Helmet, parameterized Prisma, express-rate-limit; written
+      conventions.
+Evidence: docs/backend/api-conventions.md (24 KB), docs/backend/owasp-mapping.md (each control linked to code and
+      tests: validation, BOLA filters, JWT claims, HttpOnly/Secure/SameSite cookies, CSRF double submit, neutral errors,
+      least-privilege DB role prisma/sql/app-role.sql); mobile SecureStore with WHEN_UNLOCKED_THIS_DEVICE_ONLY and
+      memory-only private data (MOB-SEC-06/07); web token in memory + HttpOnly refresh (web/README.md).
+CONFIGURED/EXECUTED/VALIDATED: yes, validated by 1222 backend and 480 mobile tests in CI (run 50580952863).
+Pipeline integration: partial (tests yes, lint not in CI). Automation: tests automatic.
+Missing (does not remove the rating): ESLint not enforced in CI, web coverage 71 %, no secure-coding checklist in PRs.
+Next steps: enforce lint and a PR checklist.
+
+[~] 10. Configuration Management
+Tool: .env.example files (root, backend, mobile, web), typed config with startup validation, lockfiles, Compose variable
+      interpolation.
+Evidence: backend/src/infrastructure/config.ts + tests/security/startup-config.test.ts (rejects placeholders in production,
+      unsafe CORS, TRUST_PROXY=true in production); new fields ASSISTANT_MODE=mock|provider, GEMINI_API_KEY (optional,
+      min length 1, never in the adapter config object) and GEMINI_MODEL (regex-validated identifier, default in
+      config.ts); backend/.env.example shortened (comments about DB roles, CORS, TRUST_PROXY and the app-role removed, a
+      commented GEMINI_API_KEY placeholder added); mobile/.env.example, web/.env.example (VITE_* are public);
+      package-lock.json x3 with npm ci; docs/backend/operations-guide.md section 2; docs/devsecops/compose-apps.md.
+CONFIGURED/EXECUTED/VALIDATED: yes for app config (tests); the provider-mode startup path (missing GEMINI_API_KEY ->
+      ConfigError) is implemented but has no test of its own. No per-environment configuration for staging/production
+      exists because nothing is deployed.
+Pipeline integration: partial (CI copies .env.example files for tests). Automation: automatic in CI.
+Missing: environment-specific config store, drift detection, documented config change process, a documented way to
+      provision GEMINI_API_KEY to a deployed backend, restoration of the explanatory comments dropped from backend/.env.example.
+Next steps: GitHub Environments with variables/secrets per environment, document promotion config, add a test for the
+      provider-mode missing-key refusal.
+
+[~] 11. Environment Hardening
+Tool: Docker runtime hardening, Helmet/CORS/cookie settings, web CSP server, PostgreSQL least privilege.
+Evidence: backend/dockerfile runtime stage (non-root USER node, no npm/npx, apk upgrade, prod deps only); NEW web/Dockerfile
+      runtime (npm/corepack removed, USER node, no secrets in build args) serving through web/server.mjs which emits
+      CSP (script-src 'self', connect-src limited to the API origin and its websocket origin, frame-ancestors 'none'),
+      nosniff, X-Frame-Options DENY, Referrer-Policy, COOP and Permissions-Policy, tested in web/server.test.mjs and
+      refusing a non-HTTPS API origin except local HTTP; NEW mobile/Dockerfile (USER node, apk upgrade); compose binds all
+      ports to 127.0.0.1 and the backend now has a compose healthcheck; docs/backend/db-roles.md (marketplace_app:
+      NOSUPERUSER, no DDL, tested by tests/integration/app-role.test.ts); CI jobs run with contents: read only.
+CONFIGURED: yes. EXECUTED: yes (images built/scanned; server.test.mjs in the web test job). VALIDATED: partly (Trivy
+      clean, header unit tests, DB role test); headers of the container were not probed by ZAP or any live check.
+Pipeline integration: partial (image scanned; hardening not checked).
+Automation: build automatic.
+Missing: Dockerfile HEALTHCHECK, read-only filesystem, cap_drop/no-new-privileges, resource limits, HSTS/TLS termination
+      (documented as proxy duty), a hardened deployment target, CIS/hadolint checks, digest pinning, a production-grade
+      mobile artefact.
+Next steps: add HEALTHCHECK and hardening flags to the deployment manifest, hadolint in CI, DAST of the web container.
+
+[~] 12. Risk Assessment
+Tool: STRIDE scoring scale + risk registers.
+Evidence: docs/backend/stride.md section 3 (scale) and section 5 (open risks), docs/backend/security-register.md RISK-01..03
+      with STRIDE category, owner, mitigation, residual risk; docs/anas/stride.md.
+CONFIGURED/EXECUTED: yes. VALIDATED: partly (risks tied to tests but not formally accepted or re-assessed).
+Pipeline integration: no. Automation: manual.
+Missing: project-wide register incl. web, pipeline and AI; likelihood/impact sign-off; open RISK items have no tracked issue.
+Next steps: one consolidated register, owners and due dates, track as GitHub issues.
+
+[X] 13. Security Requirement Gathering
+Tool: individual specifications with security sections.
+Evidence: docs/responsibilities/{Khanfaf_ELKHANFAF,Anas_HALLOUMI,Abdelillah_ERRAGUIBI,Hannane_ELFADIL}.md each have
+      "Securite et referentiels", STRIDE, measurable acceptance criteria and checklists; traced back in
+      docs/backend/acceptance-matrix.md (34 criteria: 24 reached, 9 partial, 1 not reached) and docs/anas/suivi.md.
+CONFIGURED/EXECUTED/VALIDATED: yes (requirements exist, are traced and checked against tests).
+Pipeline integration: no. Automation: manual.
+Missing (does not remove rating): traceability for web and pipeline requirements; acceptance-matrix CI snapshot is dated
+      2026-12-06 and stale.
+Next steps: add web and pipeline rows to a single traceability matrix.
+
+[ ] 14. Runtime Application Self-Protection (RASP)
+Tool: none. Rate limiting, quotas and Helmet are in-app controls, not RASP.
+Missing: runtime agent that detects and blocks attacks inside the process.
+Recommended implementation: optional; document as out of scope, or add an Express runtime protection module (e.g.
+      OpenRASP/Contrast) in a non-production profile. Effort 1-2 days, Hard, low priority.
+
+[~] 15. Security Policies
+Tool: written policies.
+Evidence: docs/backend/session-policy.md (token lifetimes, rotation, revocation), docs/backend/db-roles.md,
+      api-conventions.md (logging, quotas), docs/devsecops/ci.md (Trivy fail policy, no continue-on-error). New: docs/ai/security.md (LLM trust boundaries, limits, mandatory controls, TODO list before a remote LLM goes to production) and web/docs/WEB_SECURITY.md (client rules); written by their authors, not enforced by CI, no SECURITY.md added.
+CONFIGURED: yes. EXECUTED/VALIDATED: session and DB policies are tested; others not.
+Pipeline integration: partial. Automation: partial.
+Missing: SECURITY.md (vulnerability reporting), branch/merge policy, secrets handling policy, dependency update policy,
+      release approval policy, severity thresholds document (only implicit in CI).
+Next steps: SECURITY.md, docs/devsecops/policies.md (thresholds: high for SCA, HIGH/CRITICAL for Trivy, ZAP WARN rules).
+
+[~] 16. Patch Management
+Tool: npm update/overrides, apk upgrade in Dockerfile, Trivy/npm audit.
+Evidence: web and mobile image findings fixed within hours of the new scans (5c6e0c8, cba2d53; re-scan green in run 50516268682); SEC-01 and SEC-02 fixed within the audit cycle (commits b5c1b72, f9391a4) with a regression test; mobile
+      cross-spawn and ws fixed (docs/anas/revue-securite-mobile.md); backend/package.json overrides; Dockerfile
+      "apk upgrade --no-cache" in both stages.
+CONFIGURED/EXECUTED/VALIDATED: yes for reactive patching.
+Pipeline integration: partial (detection in CI, patching manual). Automation: detection automatic.
+Missing: Dependabot/Renovate, scheduled scans, SLA per severity, decision/deadline for 22 moderate mobile advisories,
+      ZAP image flagged out of date.
+Next steps: dependabot.yml, weekly schedule workflow, severity SLA in policies.
+
+[ ] 17. Security Incident Management
+Tool: none.
+Evidence of adjacent work: security events exist in logs (see 07) but no process.
+Missing: incident response runbook, severity classification, contacts, secret-leak and token-compromise procedure,
+      post-incident review template.
+Recommended implementation: docs/devsecops/incident-response.md (detect, triage, contain, eradicate, recover, review;
+      secret rotation steps; JWT secret rotation, session mass-revocation procedure that the code already supports).
+      Effort 3-4 h, Easy.
+
+[~] 18. Identity and Access Management (IAM)
+Tool: application auth (JWT HS256 via jose, Argon2id, sessions with refresh rotation), roles, PostgreSQL roles; GitHub
+      token scopes.
+Evidence: backend/src/modules/auth/*, middlewares/requireAuth.ts, prisma enum Role, docs/backend/security-matrix.md
+      (generated role/route matrix checked by tests/security/security-matrix.test.ts and route-inventory.test.ts),
+      docs/backend/session-policy.md, docs/backend/db-roles.md; workflows use permissions contents: read,
+      packages: write only in CD, no long-lived cloud credentials.
+CONFIGURED/EXECUTED/VALIDATED: yes at application level (tests). Platform IAM is not demonstrated.
+Pipeline integration: partial (least-privilege workflow permissions).
+Automation: n/a.
+Missing: GitHub access control (2 admins of 4 collaborators observed, no branch protection or Environments, no
+      evidence of MFA or access review), no OIDC for deployment, production secret rotation.
+Next steps: protect branches, Environments with reviewers, CODEOWNERS, document access roles for the team.
+
+[~] 19. Secrets Management
+Tool: .env (git-ignored) + .env.example, GitHub Actions secrets, Gitleaks.
+Evidence: .gitignore (.env, .env.*, !.env.example); no .env added in history; config validation refuses placeholder
+      secrets in production; CI uses fake example values; Sonar credentials in Actions secrets (4 secrets); DAST JWT
+      secret generated per run; Gitleaks full-history scan 0 findings (run 50580952863: "no leaks found"); git grep for
+      the Google API key prefix on origin/develop: 0 hits. NEW LLM key handling: GEMINI_API_KEY is read only from
+      process.env inside createGeminiAssistantProviderFromEnv (gemini-provider.ts), sent only in the x-goog-api-key request
+      header (not in the URL, not in the body; asserted by gemini-provider.test.ts), absent from the frozen adapter
+      config (assistantProviderConfig; provider-registry.test.ts checks that JWT/DB secrets do not reach it), documented
+      as backend-only (docs/ai/security.md, README), only a commented placeholder in backend/.env.example, redacted by
+      the logger because "apikey" is one of SECRET_KEY_FRAGMENTS (logger.ts); the adapter throws only generic
+      messages ("gemini request failed"), never the response body.
+CONFIGURED/EXECUTED/VALIDATED: yes for detection and hygiene; the key path is validated with fake values only.
+Pipeline integration: yes. Automation: automatic.
+Missing: secrets manager/rotation plan (also for GEMINI_API_KEY: no rotation, no budget cap, no restriction note), GitHub
+      push protection / secret scanning not confirmed (security_and_analysis not readable), .gitleaks.toml allowlist
+      is path-wide for rule generic-api-key on 5 paths (docs/anas/preuves/*.json, docs/backend/security-register.md,
+      docs/responsibilities/Anas_HALLOUMI.md, 2 backend test files): legitimate per register SEC-04..08 but a real key
+      added to those paths would be ignored (file unchanged); cd.yaml hard-coded ephemeral DAST database password
+      literal (fake, throw-away network); no test that a missing/blank GEMINI_API_KEY refuses startup in provider mode.
+Next steps: allowlist by fingerprint (.gitleaksignore) instead of path, enable push protection, document rotation of
+      JWT/Sonar/Gemini secrets and a provider quota/budget.
+
+[~] 20. Security Auditing
+Tool: manual audits and registers; CI artifacts.
+Evidence: docs/backend/security-register.md (8 findings with triage and fix commits), docs/anas/revue-securite-mobile.md
+      (13 findings MOB-SEC-01..13, audit before/after JSON), docs/backend/acceptance-matrix.md, CI artifacts per commit; NEW web/docs/WEB_SECURITY_AUDIT.md and WEB_SECURITY_EVIDENCE.md (15 web controls with tests/captures, 5 PNG evidence captures, dated 2026-12-20; PASS states are limited to the web client).
+CONFIGURED/EXECUTED: yes. VALIDATED: findings fixed and re-scanned (SEC-01/02, MOB-SEC-01..03).
+Pipeline integration: partial. Automation: manual.
+Missing: backend register not updated since 2026-12-01 (does not cover Sonar, Trivy, ZAP, the new image scans or CI-era Gitleaks; web has its own risk list in web/docs/WEB_REMAINING_RISKS.md), no independent audit,
+      no audit of GitHub settings, evidence not preserved after artifact expiry.
+Next steps: update the register from the current pipeline outputs, commit a redacted evidence snapshot per release.
+
+========================================
+IMPLEMENTATION SUMMARY
+========================================
+Actualisation du 21/12/2026. Tier 2 conservé au périmètre de l’audit du 20/12.
+Tier 1 (11) [X] 6/11 (03, 04, 06, 07, 08, 09)   [~] 5/11 (01, 02, 05, 10, 11)   [ ] 0   [?] 0
+Tier 2 (20) [X] 4/20   [~] 10/20   [ ] 6/20   [?] 0
+Total validé 10/31 = 32,3 % (Tier 1 54,5 %, Tier 2 20,0 %).
+Crédit partiel à 0,5 par [~] : 17,5/31 = 56,5 % (Tier 1 8,5/11, Tier 2 9/20).
+Évolution depuis le 20/12, Tier 1 de 3/7/1 à 6/5/0. Le modèle Web, la collaboration et le contrôle avant commit
+sont validés. La surveillance passe à partielle. Voir docs/devsecops/human-actions.md pour la suite.
+
+========================================
+REMAINING WORK
+========================================
+Owners are suggestions. Effort in hours (h) or days (d) of one person.
+
+PRIORITY 1 - Missing mandatory Tier 1
+P1-1 Continuous Monitoring (05)
+  Description: scheduled security workflow (cron) with npm audit, Trivy, Gitleaks, issue on failure; deploy GHCR image
+  to one free target; health checks + log alerts on auth/security events (RISK-01).
+  Difficulty: Medium. Tools: GitHub Actions schedule, Render/Fly/VM, Better Stack or Grafana Loki, Uptime check.
+  Dependencies: P2-3 (deployment target) for the runtime part; the scheduled workflow has none.
+  Effort: scheduled workflow 3-4 h; deployed monitoring 1-2 d. Owner: Abdelilah (pipeline), Mohamed (alert events).
+
+PRIORITY 2 - Incomplete Tier 1
+P2-1 SAST completion (01): FIRST restore a green develop by finding and fixing (or consciously accepting) the failed Sonar quality gate of run 50580952863 (1-2 h, Abdelilah with Hanane, whose PR #32 preceded it); then Semgrep job (SARIF + artifact) that also runs on PRs (Sonar no longer does since f286ef3),
+  ESLint (backend, add web lint) in CI, Sonar triage record.
+  Difficulty: Easy-Medium. Tools: Semgrep, ESLint, eslint-plugin-security. Dependencies: none. Effort: 4-6 h.
+  Owner: Abdelilah (CI), Mohamed (backend lint rules), Hanane (web lint).
+P2-2 DAST completion (02): zap-api-scan with openapi.yaml, authenticated test user, run on develop/PR or schedule
+  (the baseline already ran four times, 2026-12-15 to 2026-12-20, with identical 4-URL results; add the web container as a second target; the "re-run on current
+  head" item is done, the coverage item is not). Difficulty: Medium. Tools: ZAP API scan, ZAP auth context. Dependencies: stable DAST
+  environment (exists). Effort: 1 d. Owner: Abdelilah with Mohamed (test user/seed).
+P2-3 CD completion (10): GitHub Environments + required reviewers, deployment target, smoke test, rollback note,
+  cosign signing, deploy production once (the build/dast/publish job split and four backend deliveries are done; web and mobile images are built and scanned but never delivered). Difficulty: Medium-Hard. Tools: GitHub Environments, cloud/VM, cosign.
+  Dependencies: target choice, credentials. Effort: 1-2 d. Owner: Abdelilah.
+P2-4 Code Review (11) + Collaboration (09): branch protection with required reviews and status checks, CODEOWNERS,
+  PR template with security checklist, issues for RISK-01..03, PR-based flow for all four members.
+  Difficulty: Easy. Dependencies: repo admin (Abdelilah or Anas). Effort: 2-3 h. Owner: Abdelilah/Anas; all follow.
+P2-5 Threat Modeling (07): web STRIDE and pipeline STRIDE, consolidated index. Difficulty: Easy. Effort: 4-6 h.
+  Owner: Hanane (web), Abdelilah (pipeline).
+P2-6 Shift Left (08): pre-commit (gitleaks, lint), required PR flow (from P2-4). Easy, 2 h. Owner: Abdelilah.
+P2-7 Vulnerability Scanning (04) hardening: Trivy config+secret scanners, SARIF, scheduled run, mobile moderate
+  advisories decision. Easy-Medium, 3-5 h. Owner: Abdelilah, Anas (mobile).
+
+PRIORITY 3 - Easy Tier 2 with security value
+P3-1 Dependabot + SBOM (02, 16): dependabot.yml (3 npm dirs, actions, docker), CycloneDX SBOM artifact. Easy, 2 h. Abdelilah.
+P3-2 Incident response runbook (17): Easy, 3-4 h. Mohamed (JWT/session procedures) + Abdelilah.
+P3-3 SECURITY.md and policies doc (15): Easy, 2 h. Abdelilah.
+P3-4 Security training record (03): Easy, 2-3 h. Whole team (one session, attendance note).
+P3-5 Gitleaks allowlist by fingerprint + push protection (19): Easy, 1-2 h. Abdelilah.
+P3-6 hadolint / Trivy config for IaC and Dockerfile HEALTHCHECK (01, 11): Easy, 2-3 h. Abdelilah.
+P3-7 Update docs: docs/devsecops/ci.md (stale since PR #21, now also CD split and Sonar branch policy), acceptance-matrix CI snapshot, security-register (20), Tier 1 placeholder
+  docs/backend/tier1-prates-pereira.md. Easy, 3 h. Abdelilah/Mohamed.
+P3-8 Performance analysis document (additional requirement): Easy, 2 h, using the numbers in this audit (updated for 29524e5; see the Pipeline performance section). Abdelilah.
+
+PRIORITY 4 - Advanced Tier 2
+P4-1 Penetration test with report (05): Medium-Hard, 1-2 d. ZAP active/Burp, OWASP WSTG. Owner: Abdelilah + Mohamed.
+P4-2 Continuous compliance (06): policy tests for the pipeline and scheduled checks. Medium, 1 d. Abdelilah.
+P4-3 IAST (08) / RASP (14): Hard, 1-2 d each, optional; consider documenting a justified deferral. Abdelilah.
+P4-4 Log aggregation and retention (07), socket refusal logging (RISK-02): Medium, 1 d. Mohamed, Anas.
+P4-5 Real LLM provider integration and LLM Top 10 mapping: PARTLY DONE (Gemini adapter efb0244, docs/ai/security.md on develop). Remaining: run the adapter against the real provider once in a controlled environment with a dedicated key, quota and budget; decide and document provider data retention; adapter error-path tests (non-2xx, invalid JSON, missing key, abort); injection/exfiltration evaluation set in CI; check the model identifier and the OWASP LLM list naming. Medium, 1-2 d. Abdelilah with Mohamed.
+P4-6 Native mobile build and device test evidence (MOB-SEC-13): Hard, 1-2 d. Anas. Still open: docs/anas/finalisation-mission.md
+  (2026-12-18) reports 0 authorised ADB devices, no APK, and a local web install failure (ENOTCACHED); only Hermes/web
+  JS exports and a Node-level real-API campaign (27 server + 7 client cases, PostgreSQL 18.3) were done.
+
+========================================
+ADDITIONAL ACADEMIC REQUIREMENTS
+========================================
+
+[~] OWASP Top 10:2025 (web)
+Status evidence: docs/backend/owasp-mapping.md section 2 maps A01..A10 (2025 labels as defined in the team's spec) to
+      code, tests and limits; backend tests in CI. NEW: web/docs/WEB_SECURITY_EVIDENCE.md maps 15 web controls (SEC-01..15)
+      to A01..A10 with the code, the test and an evidence capture (12 PASS limited to the web client, 3 explicitly
+      "NON TESTABLE": server-side authorization, CORS/cookies on a real host, assistant quotas); web/docs/
+      WEB_SECURITY_AUDIT.md; web/server.mjs CSP and headers with unit tests; runtime DTO validation. The category labels
+      used there (A05 Injection, A03 Supply Chain, A07 Authentication Failures, A10 errors) look consistent with the 2025
+      list as the auditor knows it, but were not checked against the official page.
+Gaps: ZAP is passive, unauthenticated, backend only (four runs, identical 4-URL result); the web container is never
+      scanned dynamically; the web matrix is a team self-assessment with demo-mode captures, not CI evidence; the
+      Playwright e2e that produce the captures are not in CI; mapping A03 in the backend file still says Gitleaks/Semgrep
+      "locally"; backend mapping not updated for the pipeline changes.
+Next steps: link the web matrix from owasp-mapping.md, run the e2e security specs in CI, add authenticated ZAP results.
+
+[~] OWASP Mobile Top 10 (2024)
+Status evidence: docs/anas/revue-securite-mobile.md (13 findings MOB-SEC-01..13), SecureStore, release policy script,
+      docs/anas/stride.md; spec says analysis uses M1..M10 as grid (Anas_HALLOUMI.md).
+Second refresh (29524e5): new redacted evidence JSON files (integration-mobile-locale-2026-12-19T22-*.json, revue-securite-mobile-audit.json updated, revue-securite-mobile-audit-bloque-2026-12-19.json, i.e. an audit run that was blocked) and an assistant widget in the app (mobile/src/components/AssistantWidget.tsx, services/assistant.ts, test assistant-integration.test.tsx); still no M1..M10 table, no native proof. Earlier refresh: 260b09d added docs/anas/finalisation-mission.md, redacted JSON evidence (docs/anas/preuves/cloture-2026-12-18.json,
+      integration-mobile-locale-2026-12-18T19-18-31-115Z.json status "passed", nativeMobileValidated false,
+      secureStoreNativeValidated false) and a re-run of the source review (125 files, 17 test/mock candidates, 0 blocks).
+Gaps: no explicit M1..M10 mapping table found (re-checked); no native build, no device/emulator test, no APK/AAB/IPA, signing and
+      merged manifest unchecked (MOB-SEC-13 "Livraison non validee"); `security:release`/`security:audit` scripts are not
+      in CI; no MASVS checklist.
+Next steps: M1..M10 table linking MOB-SEC items and tests; EAS build + manifest inspection; run security:release in CI.
+
+[X] OWASP API Security Top 10 (2023)
+Evidence: docs/backend/owasp-mapping.md section 1 (API1..API10 each with control, code, tests, proof, limit);
+      tests/security/*; contracts/openapi.yaml with route inventory test; quotas; BOLA tests for products,
+      conversations, messages.
+Gaps: dynamic proof is weak (ZAP baseline reached 4 URLs); API9 inventory is test-checked but no live DAST; mapping
+      measures a test server, not a deployment (acknowledged in docs).
+Next steps: authenticated zap-api-scan with openapi.yaml.
+
+[~] OWASP Top 10 for LLM Applications (2025)
+Evidence: backend/src/modules/assistant (orchestrator service, tool catalogue with one read-only searchProducts tool,
+      strict schemas, quotas; unchanged since the baseline per git diff) now with TWO providers: the deterministic mock
+      and, NEW, a real Gemini adapter (efb0244): backend/src/modules/assistant/providers/gemini-provider.ts
+      (createGeminiAssistantProvider, createGeminiAssistantProviderFromEnv, buildAugmentedPrompt), registered in
+      providers/registry.ts as REMOTE_PROVIDER_FACTORY, prompts/runtime.ts (ASSISTANT_SYSTEM_PROMPT, functional context,
+      ASSISTANT_PROMPT_VERSION "retromarket-runtime-v1"), config ASSISTANT_MODE/GEMINI_API_KEY/GEMINI_MODEL.
+      docs/ai/{security,system-prompt,retromarket-context}.md and docs/backend/assistant-integration.md (updated) describe
+      trust boundaries and an LLM01..LLM10 risk/control table; tests: tests/assistant/security/chat-security.test.ts,
+      orchestrator, provider-registry (updated) and gemini-provider.test.ts (3 tests, injected fetch).
+      Read-only review of the properties Mohamed's Phase 6/7 required:
+      - No client-controlled prompt/tool/model: HTTP schema and orchestrator unchanged; the system prompt is a server
+        constant sent in systemInstruction; the model id comes from GEMINI_MODEL (regex ^[A-Za-z0-9._-]{1,100}$, URL-
+        encoded); the destination host is the constant generativelanguage.googleapis.com; openapi.yaml states clients
+        never send prompt, model, provider URL or key. OK.
+      - Tool allowlist: tools are passed only as static descriptors in the prompt text (no native function calling);
+        proposals still go through the unchanged orchestrator validation and the single searchProducts tool. OK.
+      - Output validation: complete() returns the parsed JSON as unknown (strips a ```json fence, otherwise throws on
+        non-JSON); validation stays in the unchanged orchestrator (providerProposalSchema, product-id filtering,
+        neutral 503 on failure). OK by construction; no new test exercises the adapter output against the orchestrator.
+      - Quotas/limits: unchanged (30/min/IP, 10/min/user, one in-flight turn, 2 provider calls, deadline); maxOutputTokens
+        800 and temperature 0.2 added; no token/cost budget (docs/ai/security.md lists it as TODO).
+      - No prompt logging: the adapter imports no logger and throws only generic messages ("gemini request failed",
+        "gemini response is not valid JSON"); GEMINI_API_KEY is redacted by the logger ("apikey" fragment). OK.
+      - Signal/timeout: options.signal is passed to fetch (asserted present by a test); no retries; the orchestrator
+        deadline (default 8 s) still bounds the turn. An actual abort of an in-flight call is not tested.
+      - Config narrowing: assistantProviderConfig freezes a copy with NODE_ENV, ASSISTANT_MODE, ASSISTANT_TIMEOUT_MS,
+        GEMINI_MODEL only (provider-registry.test.ts asserts the key set and that JWT/DB secrets are absent); the key is
+        read from process.env inside the factory. OK.
+CONFIGURED: yes (adapter, prompt, config, docs). EXECUTED: mock and injected-fetch tests in CI only; CI and CD set no
+      ASSISTANT_MODE/GEMINI_* variables, so no pipeline run, DAST included, ever exercised provider mode; no evidence
+      that the adapter was called against the real Gemini API (web/docs/WEB_REMAINING_RISKS.md R-07 and docs/ai/security.md
+      section 6 both say the real provider is still to be tested). VALIDATED: no for the real provider.
+Gaps (new with a real provider): user text, bounded history and public product descriptions leave the system to a third
+      party; the retention/usage policy of the provider is not decided (TODO in docs/ai/security.md) and no privacy
+      notice exists; no token or cost budget or alerting; prompt-injection resistance rests on delimiters in one user
+      message plus server-side validation, with no adversarial/evaluation corpus in CI (listed as TODO); no safety settings
+      configured on the Gemini request; no cap on the provider response body beyond maxOutputTokens; adapter error
+      paths (non-2xx, invalid JSON, fenced JSON, missing key at startup) have no tests; the default model id
+      "gemini-3.5-flash-lite" was not verified to exist; docs/ai/security.md calls its list "OWASP Top 10 for LLM
+      Applications 2026" and numbers it differently (LLM03 Excessive Agency, LLM08 Hidden Context...) from the 2025 list as
+      the auditor knows it (LLM03 Supply Chain, LLM06 Excessive Agency, LLM07 System Prompt Leakage, LLM10 Unbounded
+      Consumption); neither the name nor the numbering was verified (the official page could not be read), and
+      docs/backend/assistant-integration.md uses another LLM01..07 labelling; backend/scripts/demo.ts step 9 is now
+      labelled "fournisseur reel" although the default mode is mock (misleading label).
+Effect of the real provider on the assessment: it closes the "mock-only, no adapter, mapping not delivered" gaps and
+      makes the requirement applicable in practice, but because it is unexercised, unbudgeted and without a data
+      policy, the status stays [~].
+Next steps: one controlled call against Gemini with a dedicated key and budget, adapter error-path tests, injection
+      evaluation set in CI, privacy/retention decision, verify the LLM list naming, fix the demo label.
+
+[X] Secret Scanning
+Evidence: ci.yml job "secret-scanning": Gitleaks v8.30.1 container, full history (fetch-depth 0), config .gitleaks.toml,
+      --redact, SARIF artifact secret-scanning-gitleaks-<sha> (7 days), exit-code 1. Run 50580952863 (29524e5, includes the Gemini key handling code and docs): "no leaks found" (job 13 s); git grep for the Google API key prefix on origin/develop: 0 hits.
+      Run 50345827095 failed on 9 historic false positives and was fixed by dbf15d9 (allowlist).
+      Local evidence docs/backend/evidence/gitleaks-*.json (redacted, 9 findings triaged as false positives SEC-04..08).
+Gaps: path-wide allowlist (see Tier 2 #19); image tagged not digest-pinned; no push protection; no pre-commit scan.
+Next steps: fingerprint-based ignore, enable GitHub push protection, pre-commit hook.
+
+[~] Security verification of AI-generated code
+Evidence: still no documented process or policy. NEW provenance marks: two commits, 5c6e0c8 (web image fixes) and cba2d53
+      (mobile image fixes), carry "Co-authored-by: copilot-swe-agent[bot]" and "Agent-Logs-Url" trailers (git log --grep over
+      origin/develop: 2 matches, 0 before); both were merged through PR #27 by their own author with only a Codex bot
+      COMMENTED review, so no human review of AI-written changes is recorded. The Gemini adapter, the widgets and the Docker
+      work in the same PRs have no AI marking either way (unknown). Docs mention Codex only as an execution environment
+      limit (docs/anas/campagne-securite-messagerie.md, interoperabilite-mobile-web.md). The .agents/ directory is git-ignored.
+      Generic gates do apply to all code: 1222 backend + 480 mobile + 57 web tests, typecheck, Gitleaks, Trivy on three
+      images (the image fixes by the agent were validated by exactly this rescan), SCA, and the Sonar quality gate only after
+      merge to develop (it FAILED on 29524e5). Codex bot comments appear on PRs #5, #7, #10, #11, #19, #23, #27, #28, #29,
+      #31. docs/ai/security.md governs the in-product assistant (LLM risks), not review of AI-written source code.
+Gaps: no policy stating how AI-assisted code is reviewed, no human review records, provenance marking is inconsistent
+      (2 commits of 238), no Semgrep or AI-specific checks (hallucinated dependencies, insecure defaults), no PR checklist.
+      The new web devDependency @playwright/test is a caret range (^1.66.1), unlike the pinned others, and nothing checks
+      new dependencies beyond npm audit.
+Next steps: add an "AI-assisted code" section to a PR template and docs/devsecops/ai-code-policy.md (human reviewer
+      required, tests plus Semgrep must pass, dependency additions checked by npm audit and manual lookup, mandatory
+      trailer), record reviewers in PRs.
+
+[~] Web frontend
+Evidence: web/ React + Vite + TypeScript; Zod DTO validation, 10 s timeout, token in memory, CSRF header for refresh/logout,
+      text rendering of assistant output; NEW since the baseline (PR #32 and earlier hardening, now on develop): redesigned
+      UI, assistant widget, message history/realtime hardening (web/src/services/messageHistory.ts, realtime.ts), static
+      server web/server.mjs with CSP and security headers (web/server.test.mjs), web/Dockerfile, 57 unit tests in 6 files
+      (71.14 % statements, 63.37 % branches in run 50580952863), Playwright e2e specs under web/e2e (not in CI), a shared
+      backend integration test (web/vitest.integration.config.ts), security docs (web/docs/WEB_SECURITY.md,
+      WEB_SECURITY_AUDIT.md, WEB_SECURITY_EVIDENCE.md with 5 PNG captures, WEB_REMAINING_RISKS.md with 12 open risks, WEB_TESTS.md,
+      WEB_INTEGRATION.md, WEB_FINAL_REPORT.md). CI: test-web, SCA web 0 vulnerabilities, build, Trivy on the web image
+      (clean). The two previously unmerged hardening commits (b671eea, c5d8e8e) are merged, so that risk is gone.
+Gaps: no web STRIDE (git grep: 0 hits), no lint in CI, e2e and integration tests not run in CI, no DAST of the web
+      container, the PASS states in the evidence matrix come from demo mode/fixtures (the document says so) and the
+      server-side items (authorization, cookies/CORS, quotas) are "NON TESTABLE"; the PR was self-merged without review and
+      the Sonar gate failed on the merge; web/package.json adds @playwright/test with a caret range; web/docs claims such
+      as "0 vulnerabilities at the 20-12-2026 check" are consistent with the CI SCA (0) but not independently produced.
+Next steps: web STRIDE, run e2e/integration in CI, web lint, pin @playwright/test, DAST on the web container, fix the Sonar
+      condition.
+
+[~] Mobile application
+Evidence: Expo/React Native app in mobile/ (assistant widget added in e7490f5), 35 suites / 480 tests, 93.25 % statements (run 50580952863; was 34 / 478 / 93.88 %), mobile/Dockerfile and a Compose service "mobile" (Expo development server, loopback port; Trivy-clean image; not an APK/IPA),
+      typecheck, web export in CI, SecureStore, security scripts, 13 documented findings, interop evidence JSON
+      (docs/anas/preuves). New since the previous audit (260b09d, 2026-12-18, claims in committed documents/JSON, not
+      in CI): real-API integration campaign backend/scripts/validate-mobile-local.mjs run locally in 4 attempts
+      (first two timed out/failed on tooling, third failed on a recette-script defect, fourth "passed": 7 MOBILE-REAL
+      cases + 27 backend campaign cases on an isolated PostgreSQL 18.3 with an in-memory store);
+      docs/anas/preuves/cloture-2026-12-18.json (status local_checks_passed_native_and_ui_interop_open); session
+      regression after extracting SecureStorageError; button contrast 3.42 -> 6.18 computed from theme colours;
+      Android Hermes and web exports done offline. The JSON itself states nativeMobileValidated false,
+      secureStoreNativeValidated false, realWebUiValidated false.
+Gaps: no native build/device run (0 authorised ADB devices at the last check; Android validation was tester-reported),
+      no APK/AAB, 22 moderate dependency advisories, security:release and security:audit not in CI (only
+      security:source runs in the "sast" job), store-ready delivery not demonstrated; the real-integration run proves
+      services against PostgreSQL 18.3, not the delivery target PostgreSQL 16, and not SecureStore/UI.
+Next steps: EAS build, add the two scripts to CI, close or accept moderate advisories.
+
+[X] REST or GraphQL API (REST)
+Evidence: versioned /api/v1, backend/src/contracts/openapi.yaml 1.0.0 (validated by tests/unit/openapi*.test.ts),
+      route inventory test, error contract, pagination, docs/backend/api-conventions.md; Socket.IO events documented in
+      realtime-contract.md.
+Gaps: no live contract test against a deployed instance.
+
+[X] Backend
+Evidence: Express 5 + Prisma 7 + PostgreSQL 16, Docker image, 82 test files (1 skipped) / 1222 tests passing in CI (run 50580952863), DB least-privilege
+      role, Helmet/CORS/quotas, graceful shutdown, health endpoint, DAST-tested image delivered four times (staging 7d86dd2, d2f9650, ba985ad, 16036f2). The assistant now has a Gemini provider adapter (mock default).
+Gaps: the Gemini adapter was never run against the real provider and has no error-path tests, production not deployed, 2 tests skipped, backend lint not in CI, the backend change set of the 27 commits (13 files, assistant/config only) got no recorded backend-owner review.
+
+[~] Architecture diagrams
+Evidence: Mermaid data-flow diagram with trust zones in docs/backend/stride.md; 3 Mermaid diagrams in docs/anas/flux.md;
+      docs/anas/architecture.md (text), docs/integration-equipe.md and README.md (tables and text), docs/devsecops/compose-apps.md (run order, no diagram). No new Mermaid diagram in the 27 commits (git grep mermaid: docs/anas/README.md, docs/anas/flux.md, docs/backend/stride.md only). No image/draw.io files.
+Gaps: no overall system architecture diagram (web/mobile/API/DB/assistant/CI-CD/GHCR), no CI/CD pipeline diagram (a core
+      deliverable for a DevSecOps project), no deployment diagram, no web diagrams.
+Next steps: one pipeline diagram (jobs, gates, artifacts) and one system diagram in docs/devsecops/.
+
+[~] Security reports and pipeline execution evidence
+Evidence: per-commit CI artifacts (latest develop run 50580952863; not expired at refresh time; expiry 2026-12-20 to
+      2026-12-27): gitleaks SARIF (redacted), trivy-backend/web/mobile text, npm audit JSON x3, coverage lcov,
+      marketplace-application-images; CD artifacts dast-zap-<sha> (html/json/md + logs), dast-services-<sha> and
+      backend-images-<sha> (455 MB, 1 day) for runs 50522450018 and 50560265803 (dast-zap expire 2027-01-02 and
+      2027-01-03, dast-services 2026-12-26 and 2026-12-27). Committed evidence: docs/backend/evidence/* (2026-12-01),
+      docs/anas/preuves/*.json (new JSON, one "audit bloque"), web/docs/WEB_SECURITY_EVIDENCE.md with 5 captures under
+      web/captures/security (161 capture files under web/captures in total), web/docs/WEB_TESTS.md.
+      Artifacts are keyed by commit SHA; Gitleaks output is redacted.
+Gaps: retention is 1 day for coverage/images, 7 days for CI reports, 14 days for ZAP, so the evidence disappears before a
+      jury; no committed per-release evidence bundle tied to a revision (the web evidence is dated but not tied to a
+      commit hash); Semgrep absent from CI; the Sonar report (including the failure of 29524e5) lives only on the external
+      dashboard; the GHCR image content/digest was not verifiable (no read:packages scope); the web evidence captures are
+      demo/fixture renders by design.
+Next steps: commit a dated, redacted evidence bundle (docs/devsecops/evidence/<sha>/) with the ZAP, Trivy x3, npm audit,
+      Gitleaks and Sonar summary; extend retention for tagged runs.
+
+[~] Vulnerability detection and remediation
+Evidence: register with 8 findings, owners, fix commits and re-scan (docs/backend/security-register.md); critical and
+      high advisories fixed and re-verified (SEC-01/02, MOB-SEC-03); regression test pins fixed versions; PR #5 fixed
+      Sonar gate findings; ZAP Low/Info only. NEW: the image scans added by 42b7ba5 found HIGH/CRITICAL findings in the web and
+      mobile images (runs 50511861598, 50513165529 failed), which were remediated by 5c6e0c8 and cba2d53 and re-scanned
+      clean within the same afternoon (run 50516268682, then every later run); all three images are clean in run
+      50580952863. This is the first remediation cycle driven by the pipeline itself rather than by local scans.
+Gaps: no open-findings tracker for pipeline-era findings (22 mobile moderate, 1 backend low, ZAP low "out of date" (2.16.1
+      vs 2.17.1, repeated in four runs), ZAP informational, the failing Sonar gate of 29524e5 whose content is unknown); the
+      content of the failed Trivy reports was not read and is not recorded in the security register; no GitHub issues,
+      no SLA; no HIGH finding is open in the data the audit could see.
+Next steps: one register covering all tools (add the image findings and the Sonar failure), owners and dates, issues per
+      open finding.
+
+[ ] Pipeline performance impact analysis
+Evidence: no document exists (Abdelilah's spec DEV-10 and Section 16 require duration measurements; git ls-tree finds no
+      performance file). Raw numbers from GitHub (measured by the auditor, not by the team; durations from the Actions
+      jobs API, completed_at - started_at):
+      SECOND REFRESH 2026-12-20 (head 29524e5), after the build and scan of all three images was added (42b7ba5):
+      CI run 50580952863 (develop push, Sonar runs and FAILED at the gate): wall clock 528 s (8 m 48 s); backend tests 213 s,
+      build 201 s, SAST + Sonar 105 s, container scans 50 s (backend) + 57 s (web) + 91 s (mobile), mobile tests 68 s,
+      SCA 36 s (mobile) + 17 s + 10 s, web tests 18 s, secret scanning 13 s; sum of job time 879 s (14.7 min).
+      Other develop pushes: 50548179592 (412df2c) wall 558 s, job time 895 s; 50542615825 (6d30b86) 502 s / 849 s;
+      50517742203 (c82f205) 501 s / 847 s. Mean of these four green-or-sonar runs: wall 522 s, job time 868 s.
+      CI run 50580021451 (PR #32, Sonar skipped): wall 549 s (9 m 09 s); backend 253 s, build 189 s, mobile 93 s, container
+      scans 46/52/83 s, SAST 29 s, SCA 15/37/8 s, web 22 s, secret scanning 13 s; job time 840 s (14.0 min).
+      CI run 50559540446 (staging push 16036f2): wall 447 s; job time 708 s.
+      CD runs: 50522450018 254 s (build 105, dast 90, publish 37); 50560265803 261 s (build 94, dast 100, publish 39); the
+      previous CD run 50419530765 took 266 s, so CD did not change (still backend only).
+      COMPARISON with the previous refresh (head 5bf47de, three images not yet built): develop push 50413568222 394 s wall /
+      640 s job time -> mean 522 s / 868 s now (+33 % wall, +36 % job time); PR run 50415765413 363 s / 494 s ->
+      549 s / 840 s (+51 % / +70 %); staging push 50418709841 403 s / 569 s -> 447 s / 708 s (+11 % / +24 %). CI is therefore
+      slower. Causes: the build job went from about 83 s to 190-200 s (web build, mobile image, three docker builds and one
+      tarball; it needs the three test jobs first) and the container scan went from one 27 s job to three jobs that add
+      about 170-200 s of job time, with the mobile scan the longest (83-96 s); backend tests (194-259 s) stay the biggest
+      single job and the critical path is test-backend -> build -> container-security (about 450-550 s).
+      Security-specific cost: on PR run 50580021451 secret scanning 13 s + SCA 60 s + Trivy 181 s + SAST 29 s = 283 s of
+      840 s job time (34 %; was 28 %); on develop push 50580952863 the same plus Sonar = 379 s of 879 s (43 %). Public
+      repository, so Actions minutes are not billed.
+      PREVIOUS AUDIT figures kept for comparison: CI run 50413568222 (develop push, 5bf47de): wall 394 s; backend tests
+      253 s, SAST + Sonar 117 s, build 83 s, mobile 66 s, SCA mobile 35 s, container scan 27 s, web 19 s, SCA backend 17 s,
+      secret scanning 14 s, SCA web 9 s; job time 640 s. PR run 50415765413: 363 s / 494 s; staging 50418709841: 403 s / 569 s;
+      CD 50419530765: 266 s (previous single-job CD 148 s: the split costs about 92 s of job time and 118 s of wall clock
+      in exchange for an explicit DAST gate and the same image tarball for scan and publish). First audit: CI run
+      50355156700 wall 7 m 16 s, job time 674 s; PR 50349030413 6 m 44 s.
+      Failure rate since the baseline (20 CI runs created after run 50418709841): 12 success, 7 failure, 1 cancelled; the
+      failures were 2 compose-env defects (50527877166, 50531329134; fixed by 9cd2a37/77fd74e; the first also failed web
+      tests), 1 backend test failure on a branch (50509560775), 2 Trivy image findings (50511861598, 50513165529), 1
+      develop web test regression (50535833908) and 1 develop Sonar gate failure (50580952863). Totals: CI success 63, failure 148,
+      cancelled 30 of 243 runs.
+Gaps: no baseline "without security jobs" comparison, no trend table across many runs, no failure-rate analysis, no
+      cost/benefit discussion, no analysis of the slower build, no caching of Docker layers (docker build --pull on every
+      run), no measure of time-to-feedback for developers.
+Next steps: docs/devsecops/performance.md with these numbers, a per-job table across 10 runs, a with/without security
+      comparison, and conclusions (Docker layer caching, building the images in parallel with the tests, running the mobile
+      dev-server scan only when mobile/ changes).
+
+========================================
+CRITICAL FINDINGS (jury risks)
+========================================
+1. Develop head is red and the SAST gate is post-merge only: run 50580952863 (29524e5) failed at the Sonar quality gate
+   after PR #32 was merged by its own author with a green PR run (Sonar does not run on PRs, staging or production). The
+   failing condition is unknown (dashboard unreadable) and nobody has triaged it. The previous develop push before it
+   (5160b94) was also red (web tests). Semgrep, promised by the specification, is still not in the pipeline; ESLint is not
+   in CI.
+2. No effective code review or merge control: 0 approving human reviews on 32 PRs (31 by one member, #32 by Hanane and
+   self-merged, promotion PRs self-merged), Anas merged 412df2c straight into develop, branch protection not
+   demonstrated (API 404, auditor not admin), no CODEOWNERS, no PR template; the AI-assisted commits (5c6e0c8, cba2d53)
+   and the new Gemini adapter have no recorded human review.
+3. The real LLM provider is untested in reality: the Gemini adapter exists but was never called against the provider; CI/CD
+   never run provider mode; user text leaves the system to a third party with no decided retention policy, privacy notice,
+   token/cost budget or adversarial test corpus; adapter error paths are untested. (Mohamed's structural guarantees were
+   not broken: the orchestrator, quotas, tool allowlist, validation and key/config narrowing hold.)
+4. DAST is thin: four successful CD runs (all backend only, passive, unauthenticated, the same 4 URLs and the same 2
+   low/info findings), no PR/develop trigger, the new web and mobile containers are not dynamically scanned, production
+   never delivered, and CD does not deliver the web or mobile images at all.
+5. Continuous monitoring, incident management, security training, penetration test and continuous compliance have no
+   implementation; no deployed environment exists and CD ends at GHCR.
+6. Documentation and evidence drift: docs/devsecops/ci.md describes the old CI (no CD split, no Sonar branch policy, no
+   three-image scan), docs/backend/tier1-prates-pereira.md is a placeholder, the backend register stops at 2026-12-01,
+   Table 7 was never verified, CI/ZAP artifacts expire in 1-14 days with no committed evidence bundle, there is still no
+   pipeline or system architecture diagram and no performance document although CI got about 33-51 % slower.
+Additional: web e2e and integration tests are not in CI; web has no threat model; mobile has 22 open moderate advisories and
+no native build proof; the Expo "mobile" image is a dev server scanned as ":release"; Dependabot and GitHub secret/code
+scanning are disabled or unavailable; staging has diverged from develop.
+
+========================================
+CONFIDENCE AND LIMITS
+========================================
+- Table 7 of the paper could not be accessed (Springer 303 to idp.springer.com refused by the tool, ResearchGate 403,
+  search returned no table text). Classification is the project brief's list, NOT verified. High confidence that no
+  other statement in this file depends on the table.
+- High confidence (direct evidence): workflow contents (ci.yml read in full at 29524e5, cd.yaml unchanged), run results
+  and durations, test counts and Trivy/SCA/Gitleaks results of run 50580952863, the two new ZAP reports, PR/review
+  data, the Gemini adapter, registry, config and prompt source, Dockerfiles and compose, file existence searches on
+  origin/develop (git ls-tree / git grep).
+- Medium confidence: absence of branch protection (API 404 on develop/staging/production and rulesets [] again on
+  2026-12-20; the account is not admin, so it may be hidden), SonarCloud issue state (only "quality gate FAILED" and
+  "PASSED" seen in logs; the reason for the failure of 29524e5 is unknown), whether the CD-published GHCR image exists
+  (CD logged success; packages API not readable), the content of the failed Trivy scans of 42b7ba5 (only the failing
+  steps were read, not the findings), whether older failed CD runs all failed in ZAP (4 of 17 sampled).
+- Not verified: GitHub org/repo security settings (secret scanning, push protection, 2FA), Table 7 membership, the
+  category names of OWASP Top 10:2025 and the OWASP LLM Top 10 against the official pages (the official LLM page could
+  not be read; docs/ai/security.md names its list "2026" with its own numbering), that the model id
+  "gemini-3.5-flash-lite" exists, any behaviour of the real Gemini API (never called in CI, no key available to the
+  auditor), the real Sonar dashboard state, local-only files, anything outside the repository.
+- Test counts and coverage come from the CI logs of run 50580952863 (backend, mobile, web re-read; dependency counts of
+  the backend SCA from run 50355156700 earlier, backend 1 low re-read in the latest run); nothing was re-executed locally.
+- Status ratings are judgement calls on the evidence: a stricter jury could downgrade Tier 1 #03/#04/#06 to [~] because
+  the pipeline is not an enforced gate (develop red at the audited head), or upgrade Tier 1 #07/#10 to [X] if only the
+  existing scope is graded.
+- Refresh limits: the two new ZAP reports were read (same size and alerts as the earlier ones, URLs not re-listed one by
+  one); the claims of docs/anas/finalisation-mission.md, web/docs/* and the preuves JSON (local campaigns, exports, ADB
+  state, Playwright captures) are teammate-reported local runs that the auditor did not execute; the first-parent
+  commit analysis and reviews of PRs #27-#32 were done with git and gh api only; the review of the Gemini adapter is a
+  read-only reading of source and tests, not an execution; CD "skipped" runs (80) were counted, not individually
+  inspected.
+- The file contains no secret values; only variable names (GEMINI_API_KEY, GEMINI_MODEL, SONAR_*) are cited; fixture/test
+  values and the DAST literal are named but not reproduced.
+

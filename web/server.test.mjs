@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -62,6 +62,11 @@ describe('production static server', () => {
     expect(() => createStaticServer(root, 'http://api.example.test')).toThrow(/HTTPS origin/);
     expect(() => createStaticServer(root, 'https://api.example.test/api/v1')).toThrow(/HTTPS origin/);
   });
+  it('rejects wildcards and CSP separators in the configured API host', () => {
+    for (const host of ['*.example.test', '%2A.example.test', 'a;b.test', 'a,b.test']) {
+      expect(() => createStaticServer(root, `https://${host}`)).toThrow(/HTTPS origin/);
+    }
+  });
 
   it('serves product JPEGs with a renderable image MIME type and security headers', async () => {
     const response = await request('/images/product.jpg');
@@ -89,6 +94,7 @@ describe('production static server', () => {
     expect(route.status).toBe(200);
     expect(route.headers['content-type']).toContain('text/html');
     expect(missingAsset.status).toBe(404);
+    expect(missingAsset.headers['content-type']).toBe('text/plain; charset=utf-8');
     expect(missingAsset.body.toString()).toBe('Not found');
   });
 
@@ -98,6 +104,10 @@ describe('production static server', () => {
     expect(unsupported.status).toBe(405);
     expect(unsupported.headers.allow).toBe('GET, HEAD');
     expect(traversal.status).toBe(400);
+    expect(traversal.headers['content-type']).toBe('text/plain; charset=utf-8');
+    const malformed = await request('/%zz');
+    expect(malformed.status).toBe(400);
+    expect(malformed.headers['content-type']).toBe('text/plain; charset=utf-8');
   });
 });
 describe('media upload origin in the CSP', () => {
@@ -125,8 +135,9 @@ describe('media upload origin in the CSP', () => {
     expect(policy).toMatch(/connect-src [^;]*https:\/\/bucket\.s3\.eu-north-1\.amazonaws\.com/);
     expect(policy).toContain("img-src 'self' data:;");
   });
-  it('refuses a non-https or path-bearing origin', () => {
-    for (const bad of ['http://bucket.example.test', 'https://bucket.example.test/path', 'https://user@bucket.example.test']) {
+  it('requires a single concrete HTTPS origin for media uploads', () => {
+    for (const bad of ['http://bucket.example.test', 'https://bucket.example.test/path', 'https://user@bucket.example.test',
+      'https://*.example.test', 'https://a;b.test', 'https://a,b.test']) {
       process.env.MEDIA_UPLOAD_ORIGIN = bad;
       expect(() => createStaticServer(root, 'https://api.example.test')).toThrow('MEDIA_UPLOAD_ORIGIN');
     }

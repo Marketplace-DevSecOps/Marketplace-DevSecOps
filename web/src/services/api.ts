@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  accessResponseSchema, assistantResponseSchema, categoryListSchema, conversationPageSchema,
+  accountEmail, loginPassword, newPassword, publicName, accessResponseSchema, assistantResponseSchema, categoryListSchema, conversationPageSchema,
   conversationSchema, loginResponseSchema, messagePageSchema, messageSchema, ownProductPageSchema,
   productPageSchema, productResponseSchema, ownProductResponseSchema, type ApiCategory, type Product, type User,
   userSchema, productImageSchema, type ProductImage,
@@ -21,10 +21,11 @@ export class ApiError extends Error {
 }
 
 function messageFor(status: number, code: string, retryAfter?: number): string {
+  if (code === 'INVALID_CREDENTIALS') return 'Adresse e-mail ou mot de passe incorrect.';
   if (status === 401) return 'Votre session a expiré. Connectez-vous de nouveau.';
   if (status === 403) return 'Cette action n’est pas autorisée.';
   if (status === 404) return 'Cette ressource n’est plus disponible.';
-  if (status === 409) return 'Cette annonce a été modifiée. Rechargez-la avant de réessayer.';
+  if (status === 409) return 'Cette action entre en conflit avec une modification récente. Réessayez.';
   if (status === 429) return retryAfter
     ? `Trop de demandes. Réessayez dans ${retryAfter} seconde${retryAfter === 1 ? '' : 's'}.`
     : 'Trop de demandes. Réessayez après le délai indiqué.';
@@ -65,6 +66,12 @@ async function parseFailure(response: Response): Promise<ApiError> {
   return new ApiError(response.status, code, requestId, seconds);
 }
 
+// Network exceptions may include request URLs. Keep only cancellation details.
+function publicRequestError(error: unknown, message: string): Error {
+  if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) return error;
+  return new Error(message);
+}
+
 async function rawRequest<T>(path: string, schema: z.ZodType<T>, options: {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string | number | undefined>;
   signal?: AbortSignal; bearer?: string | null; csrf?: boolean; authenticated?: boolean;
@@ -87,8 +94,7 @@ async function rawRequest<T>(path: string, schema: z.ZodType<T>, options: {
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch (error) {
-    if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) throw error;
-    throw new Error('Le serveur est inaccessible. Vérifiez votre connexion.');
+    throw publicRequestError(error, 'Le serveur est inaccessible. Vérifiez votre connexion.');
   }
   if (!response.ok) throw await parseFailure(response);
   if (response.status === 204) {
@@ -104,7 +110,7 @@ async function rawRequest<T>(path: string, schema: z.ZodType<T>, options: {
 }
 
 export function setAccessToken(token: string | null): void {
-  accessToken = token && token.length <= 4096 && !/[\s\u0000-\u001f\u007f]/.test(token) ? token : null;
+  accessToken = token && token.length <= 4096 && !/[\s\p{Cc}]/u.test(token) ? token : null;
 }
 export function getAccessToken(): string | null { return accessToken; }
 export function onSessionExpired(listener: () => void): () => void { expiredListeners.add(listener); return () => expiredListeners.delete(listener); }
@@ -125,7 +131,7 @@ async function refreshAccessToken(): Promise<string> {
 async function getFreshAccessToken(): Promise<string> {
   if (!refreshFlight) {
     const epoch = sessionEpoch;
-    const flight = refreshAccessToken().catch((error: unknown) => { if (epoch === sessionEpoch) clearSession(); throw error; }).finally(() => { if (refreshFlight === flight) refreshFlight = null; });
+    const flight = refreshAccessToken().catch((error: unknown) => { if (epoch === sessionEpoch && error instanceof ApiError && error.status === 401) clearSession(); throw error; }).finally(() => { if (refreshFlight === flight) refreshFlight = null; });
     refreshFlight = flight;
   }
   return refreshFlight;
@@ -145,16 +151,16 @@ async function request<T>(path: string, schema: z.ZodType<T>, options: {
     if (options.authenticated) assertSession(epoch);
     if (!(error instanceof ApiError) || error.status !== 401 || options.allowRefresh === false || options.authenticated === false) throw error;
     if (!usedToken || (options.method && options.method !== 'GET' && !options.retryAfterRefresh)) throw error;
+    const renewed = accessToken && accessToken !== usedToken ? accessToken : await getFreshAccessToken();
+    assertSession(epoch);
     try {
-      const renewed = accessToken && accessToken !== usedToken ? accessToken : await getFreshAccessToken();
-      assertSession(epoch);
       const result = await rawRequest(path, schema, { ...options, bearer: renewed });
       assertSession(epoch);
-      setAccessToken(renewed);
       return result;
-    } catch (refreshError) {
-      if (epoch === sessionEpoch) clearSession();
-      throw refreshError;
+    } catch (retryError) {
+      assertSession(epoch);
+      if (retryError instanceof ApiError && retryError.status === 401 && accessToken === renewed) clearSession();
+      throw retryError;
     }
   }
 }
@@ -181,14 +187,21 @@ export function safeMediaUrl(raw: string): string | null {
     return url.href;
   } catch { return null; }
 }
-const loginInput = z.strictObject({ email: z.email().max(254), password: z.string().min(1).max(128) });
-const registerInput = z.strictObject({ email: z.email().max(254), displayName: z.string().trim().min(1).max(50), password: z.string().min(12).max(128) });
+const loginInput = z.strictObject({ email: accountEmail, password: loginPassword });
+const registerInput = z.strictObject({ email: accountEmail, displayName: publicName, password: newPassword });
 
 export const api = {
   async restore(): Promise<User | null> {
     const epoch = sessionEpoch;
     if (!document.cookie.split(';').some((part) => part.trim().startsWith(`${csrfCookie}=`))) return null;
-    try { await getFreshAccessToken(); assertSession(epoch); return await this.me(); } catch { if (epoch === sessionEpoch) clearSession(); return null; }
+    try {
+      if (!accessToken) await getFreshAccessToken();
+      assertSession(epoch);
+      return await this.me();
+    } catch (error) {
+      if (epoch !== sessionEpoch || (error instanceof ApiError && error.status === 401)) return null;
+      throw error;
+    }
   },
   async register(body: z.input<typeof registerInput>, signal?: AbortSignal): Promise<User> {
     const user = userSchema.parse(await request('/auth/register', userSchema, { method: 'POST', body: registerInput.parse(body), signal, authenticated: false, allowRefresh: false }));
@@ -213,7 +226,7 @@ export const api = {
     return request('/products', productPageSchema, { query, authenticated: false, signal });
   },
   product(id: string, signal?: AbortSignal) { return request(`/products/${id}`, productResponseSchema, { authenticated: false, signal }); },
-  myProducts(cursor?: string, signal?: AbortSignal) { return request('/users/me/products', ownProductPageSchema, { query: { cursor, limit: 20 }, authenticated: true, signal }); },
+  myProducts(cursor?: string, signal?: AbortSignal, status?: 'ACTIVE' | 'REMOVED') { return request('/users/me/products', ownProductPageSchema, { query: { cursor, limit: 20, status }, authenticated: true, signal }); },
   createProduct(body: { title: string; description: string; categoryId: string; price: string }, signal?: AbortSignal) {
     return request('/products', ownProductResponseSchema, { method: 'POST', body: { ...body, price: canonicalPrice(body.price), currency: 'MAD' }, authenticated: true, signal });
   },
@@ -239,8 +252,7 @@ export const api = {
     try {
       response = await fetch(slot.upload.url, { method: 'POST', body: form, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([signal, AbortSignal.timeout(60000)].filter((value): value is AbortSignal => Boolean(value))) });
     } catch (error) {
-      if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) throw error;
-      throw new Error('Le transfert de la photo a échoué. Vérifiez votre connexion.');
+      throw publicRequestError(error, 'Le transfert de la photo a échoué. Vérifiez votre connexion.');
     }
     if (!response.ok) throw new Error('Le transfert de la photo a été refusé.');
     onStep?.('confirm');

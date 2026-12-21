@@ -1,4 +1,12 @@
-﻿# Audit de sécurité du frontend Web
+# Audit de sécurité du frontend Web
+
+## Revalidation après réconciliation avec develop
+
+Le worktree réconcilié a passé 104/104 tests Vitest dans 10 fichiers, le build (`tsc -b && vite build`), et `npm audit` (zéro advisory connue au moment de l'exécution). Sept tests Edge ont passé: responsive/public, pages restantes en mode API, lectures GET locales et quatre états UI de sécurité SEC_034 à SEC_037. Aucun appel API d'écriture n'a été observé dans ces parcours.
+
+Les captures SEC_034 à SEC_037 proviennent de l'application réelle en mode API local, sans mock/interception: redirection `/profil` vers `/connexion` (assertion d'URL dans le test), rejet syntaxique d'un e-mail sans POST, valeur HTML inerte dans le champ de recherche, puis vrai GET HTTP 404 d'un produit inexistant présenté sans détails techniques. Elles ne prouvent pas un login refusé par le Backend, une session authentifiée, logout/expiration, un 500 réel, des cookies après login, ni les headers du déploiement.
+
+`npm run lint` n'a pas pu s'exécuter: `eslint` est absent de `node_modules`; aucune installation n'a été faite. Le test multi-compte/temps réel de `integration/browser/shared-project.spec.ts` a été exclu car il écrit des messages et dépend d'identifiants secrets. L'ancien inventaire SEC_001 à SEC_033 conserve ses marqueurs `SIMULÉ` et ses limites.
 
 Date: 21 décembre 2026. Périmètre limité à `web/`, y compris tests du serveur statique local `web/server.mjs`. Méthode de classement: OWASP Top 10 2025, ASVS et WSTG. Ce document n’est ni un pentest complet ni une certification.
 

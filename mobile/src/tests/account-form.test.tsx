@@ -8,7 +8,7 @@ const email = 'fictif@example.invalid';
 const password = 'aaaaaaaaaaaa';
 async function fill(register = false, secret = password) {
   if (register) await fireEvent.changeText(screen.getByLabelText(/^Nom public/), ' Compte fictif ');
-  await fireEvent.changeText(screen.getByLabelText(/^Adresse courriel/), ' FICTIF@example.invalid ');
+  await fireEvent.changeText(screen.getByLabelText(/^Adresse e-mail/), ' FICTIF@example.invalid ');
   await fireEvent.changeText(screen.getByLabelText(/^Mot de passe/), secret);
   if (register) await fireEvent.changeText(screen.getByLabelText(/^Confirmation du mot de passe/), secret);
 }
@@ -18,15 +18,15 @@ it('associates invalid registration fields and confirmation with accessible erro
   const submit = jest.fn(async () => undefined);
   await render(<AccountForm mode="register" submit={submit} onSuccess={jest.fn()} />);
   await fireEvent.changeText(screen.getByLabelText('Nom public'), 'Nom\ninterdit');
-  await fireEvent.changeText(screen.getByLabelText('Adresse courriel'), 'invalide');
+  await fireEvent.changeText(screen.getByLabelText('Adresse e-mail'), 'invalide');
   await fireEvent.changeText(screen.getByLabelText('Mot de passe'), 'court');
   await fireEvent.changeText(screen.getByLabelText('Confirmation du mot de passe'), 'autre');
   await userEvent.setup().press(screen.getByRole('button', { name: 'Créer mon compte' }));
   expect(submit).not.toHaveBeenCalled();
-  expect(screen.getByLabelText(/^Adresse courriel/)).toHaveProp('accessibilityHint', expect.stringContaining('valide'));
-  expect(screen.getByLabelText(/^Mot de passe/)).toHaveProp('accessibilityHint', expect.stringContaining('12 et 128'));
+  expect(screen.getByLabelText(/^Adresse e-mail/)).toHaveProp('accessibilityHint', expect.stringContaining('valide'));
+  expect(screen.getByLabelText(/^Mot de passe/)).toHaveProp('accessibilityHint', expect.stringContaining('au moins 12'));
   expect(screen.getByLabelText(/^Confirmation du mot de passe/)).toHaveProp('accessibilityLabelledBy', expect.any(Array));
-  expect(screen.getByRole('alert', { name: /La confirmation doit correspondre/ })).toBeVisible();
+  expect(screen.getByRole('alert', { name: /Les mots de passe ne correspondent pas/ })).toBeVisible();
   expect(screen.getByRole('alert', { name: /Indiquez un nom/ })).toBeVisible();
 });
 
@@ -38,7 +38,7 @@ it('uses exactly the registration policy, strips confirmation and preserves ever
   await fill(true, exact);
   expect(screen.getByLabelText('Mot de passe')).toHaveProp('secureTextEntry', true);
   expect(screen.getByLabelText('Confirmation du mot de passe')).toHaveProp('secureTextEntry', true);
-  expect(screen.getByLabelText('Adresse courriel')).toHaveProp('keyboardType', 'email-address');
+  expect(screen.getByLabelText('Adresse e-mail')).toHaveProp('keyboardType', 'email-address');
   await fireEvent.press(screen.getByRole('button', { name: 'Créer mon compte' }));
   expect(submit).toHaveBeenCalledWith({ displayName: 'Compte fictif', email, password: exact }, { signal: expect.any(AbortSignal) });
   expect(success).toHaveBeenCalledTimes(1);
@@ -62,7 +62,7 @@ it('shows a refused login without exposing internal details or retaining the pas
   await render(<AccountForm mode="login" submit={submit} onSuccess={success} />);
   await fill();
   await userEvent.setup().press(screen.getByRole('button', { name: 'Se connecter' }));
-  expect(screen.getByText(/Courriel ou mot de passe incorrect/)).toBeVisible();
+  expect(screen.getByText(/Adresse e-mail ou mot de passe incorrect/)).toBeVisible();
   expect(success).not.toHaveBeenCalled();
   expect(screen.getByLabelText('Mot de passe')).toHaveProp('value', '');
 });
@@ -127,7 +127,7 @@ it('maps server validation to its field using local text, ignoring unknown paths
   await render(<AccountForm mode="register" submit={submit} onSuccess={jest.fn()} />);
   await fill(true);
   await fireEvent.press(screen.getByRole('button', { name: 'Créer mon compte' }));
-  expect(screen.getByLabelText(/^Adresse courriel/)).toHaveProp('accessibilityHint', 'Adresse courriel : valeur refusée par le serveur.');
+  expect(screen.getByLabelText(/^Adresse e-mail/)).toHaveProp('accessibilityHint', 'Adresse e-mail : valeur refusée par le serveur.');
   expect(screen.queryByText(/raw/)).toBeNull();
 });
 

@@ -3,7 +3,7 @@ import { ApiError, type ServiceMode } from '../../services/errors';
 
 export type ConversationView = {
   id: string; productId: string; role: 'BUYER' | 'SELLER'; counterpart: { id: string; displayName: string };
-  preview: string; lastMessageSeq: number;
+  preview: string; lastMessageAt?: string; lastMessageSeq: number;
 };
 export function conversationView(raw: ConversationWire, userId: string, source: ServiceMode): ConversationView {
   const failure = () => new ApiError('invalid_response', { source });
@@ -17,5 +17,6 @@ export function conversationView(raw: ConversationWire, userId: string, source: 
   const text = c.lastMessage?.body;
   return { id: c.id, productId: c.productId, role: buyer ? 'BUYER' : 'SELLER',
     counterpart: buyer ? c.seller : c.buyer, lastMessageSeq: c.lastMessageSeq,
+    ...(c.lastMessage ? { lastMessageAt: c.lastMessage.createdAt } : {}),
     preview: text ? [...text].slice(0, 160).join('') + ([...text].length > 160 ? '…' : '') : 'Aucun message.' };
 }

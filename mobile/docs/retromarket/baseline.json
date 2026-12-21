@@ -1,0 +1,16 @@
+{
+  "platform": "Expo Web Chromium Windows",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "mode": "mock development",
+  "secureStore": "unavailable; no bypass",
+  "firstCard": {
+    "x": 24,
+    "y": 1485,
+    "width": 342,
+    "height": 130
+  },
+  "sha": "581d4da68433832f837bd4f55ee7dedfa391ecd7"
+}

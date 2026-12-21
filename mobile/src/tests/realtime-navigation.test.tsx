@@ -51,6 +51,7 @@ it('closes A on account change and clears all transport state on logout from a p
   await act(async () => { await f.service.login(LOGIN_B); });
   expect(old.close).toHaveBeenCalledTimes(1); expect(old.listenerCount()).toBe(0);
   expect(manager.getSnapshot().joinedConversationId).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Options du compte' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Se déconnecter' }));
   expect(manager.getSnapshot()).toMatchObject({ desiredConversationId: null, joinedConversationId: null, status: 'offline' });
   expect(screen.queryByText('Temps réel connecté')).toBeNull();
@@ -64,7 +65,7 @@ it('removes app-state observers on unmount and pauses the shared transport in ba
   const { view, sockets } = await setup();
   await act(async () => { handlers.forEach((fn) => fn('background')); });
   expect(sockets[0]!.close).toHaveBeenCalledTimes(1);
-  expect(screen.getByText('Temps réel hors ligne')).toBeVisible();
+  expect(screen.getByText('Connexion interrompue.')).toBeVisible();
   await act(async () => { handlers.forEach((fn) => fn('active')); });
   expect(sockets).toHaveLength(2);
   await view.unmount(); expect(handlers.size).toBe(0);

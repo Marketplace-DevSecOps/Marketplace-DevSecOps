@@ -6,7 +6,7 @@ import { ActionButton } from '../../components/ActionButton';
 import { ActionLink } from '../../components/ActionLink';
 import { AppText } from '../../components/AppText';
 import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState';
-import { LogoutButton } from '../../components/LogoutButton';
+import { AccountMenu } from '../../components/AccountMenu';
 import { ServiceModeNotice } from '../../components/ServiceModeNotice';
 import { SessionNotice } from '../../components/SessionNotice';
 import { Screen } from '../../components/Screen';
@@ -42,18 +42,19 @@ function AccountConversations({ load, userId, source }: { load: LoadConversation
     <FlatList testID="conversations-list" accessibilityLabel="Conversations du compte connecté"
       data={state.items} keyExtractor={(item) => item.id.toLowerCase()} contentContainerStyle={styles.content}
       ListHeaderComponent={<View style={styles.section}><ServiceModeNotice /><SessionNotice />
-        <AppText variant="title">Mes conversations</AppText>
-        <ActionLink href="/" label="Consulter le catalogue" /><LogoutButton />
+        <View style={styles.heading}><AppText variant="title" style={{ flex: 1 }}>Mes conversations</AppText><AccountMenu /></View>
         <ActionButton label="Actualiser les conversations" variant="secondary" disabled={state.phase === 'initial' || state.phase === 'refresh' || remaining > 0}
           onPress={() => { void controller.refresh(); }} />
         {error?.scope !== 'more' ? errorPanel : null}
       </View>}
       ListEmptyComponent={state.phase === 'initial' || state.phase === 'refresh' ? <LoadingState label="Chargement des conversations…" />
-        : state.initialized && !error ? <EmptyState title="Aucune conversation" message="Ouvrez un produit pour contacter son vendeur." /> : undefined}
+        : state.initialized && !error ? <View style={styles.section}><EmptyState title="Aucune conversation" message="Trouvez une annonce et écrivez à son vendeur." />
+          <ActionLink href="/" label="Explorer les annonces" /></View> : undefined}
       ListFooterComponent={footer ?? undefined} ListFooterComponentStyle={styles.section}
       renderItem={({ item }) => <View style={styles.card}>
         <ActionLink href={{ pathname: '/conversations/[id]', params: { id: item.id } }} label={'Conversation avec ' + item.counterpart.displayName} />
-        <AppText>{item.role === 'BUYER' ? 'Vous êtes acheteur.' : 'Vous êtes vendeur.'}</AppText>
+        <AppText variant="muted">Annonce · {item.productId.slice(0, 8)}</AppText>
+        {item.lastMessageAt ? <AppText variant="muted">{new Date(item.lastMessageAt).toLocaleTimeString('fr-MA', { hour: '2-digit', minute: '2-digit' })}</AppText> : null}
         <AppText numberOfLines={2}>{item.preview}</AppText>
       </View>}
       refreshing={state.phase === 'refresh'} onRefresh={() => { void controller.refresh(); }}
@@ -69,7 +70,8 @@ export function ConversationsList({ load = configuredLoad, source = configuredSe
   return <AccountConversations key={state.generation + ':' + state.user.id} userId={state.user.id} load={load} source={source} />;
 }
 const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: theme.colors.background },
-  content: { flexGrow: 1, padding: theme.space.lg, gap: theme.space.md, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  content: { flexGrow: 1, padding: 16, gap: theme.space.md, width: '100%', maxWidth: 680, alignSelf: 'center' },
   section: { gap: theme.space.md }, card: { gap: theme.space.sm, padding: theme.space.md,
-    borderRadius: theme.radius, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border },
+    borderBottomWidth: 1, borderColor: theme.colors.border },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

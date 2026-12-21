@@ -15,7 +15,7 @@ it('opens a public product detail from its accessible catalogue card and returns
   const first = (await api.products.list()).items[0]!;
   await userEvent.setup().press(screen.getByRole('link', { name: new RegExp(first.title) }));
   expect(screen).toHavePathname('/products/' + first.id);
-  expect(screen.getByRole('header', { name: 'Détail du produit' })).toBeVisible();
+  expect(screen.getByRole('header', { name: first.title })).toBeVisible();
   expect(f.auth.login).not.toHaveBeenCalled();
   await testRouter.back();
   expect(screen).toHavePathname('/');

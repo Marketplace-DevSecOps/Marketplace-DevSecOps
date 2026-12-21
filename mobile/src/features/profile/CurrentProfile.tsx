@@ -1,5 +1,7 @@
 import { useForegroundEffect } from '../../hooks/useForegroundEffect';
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { theme } from '../../theme/theme';
 import { ActionButton } from '../../components/ActionButton';
 import { ActionLink } from '../../components/ActionLink';
 import { AppText } from '../../components/AppText';
@@ -34,6 +36,7 @@ function ProfileForm({ users, identity, source }: {
   useForegroundEffect(useCallback(() => { void controller.start(); return controller.pause; }, [controller]));
   const remaining = useRetryRemaining(Math.max(state.readError?.retryAt ?? 0, state.mutationError?.retryAt ?? 0) || undefined);
   const busy = state.phase !== 'idle';
+  const [editing, setEditing] = useState(false);
   const denied = state.readError && ['unauthorized', 'forbidden'].includes(state.readError.kind);
   return <>
     {state.phase === 'loading' ? <LoadingState label="Chargement du profil…" /> : null}
@@ -42,13 +45,17 @@ function ProfileForm({ users, identity, source }: {
       <ActionButton label="Réessayer le profil" disabled={busy || remaining > 0} onPress={() => { void controller.reload(); }} />
     </> : null}
     {state.profile ? <>
-      <AppText>Nom public actuel : {state.profile.displayName}</AppText>
+      <View style={styles.identity}><View style={styles.initial}><AppText variant="section">{[...state.profile.displayName][0]?.toUpperCase()}</AppText></View>
+        <AppText variant="section">{state.profile.displayName}</AppText></View>
+      {!editing ? <ActionButton label="Modifier le nom public" variant="secondary" onPress={() => setEditing(true)} /> : <>
       <FormField label="Nom public" value={state.draft} onChangeText={controller.edit} error={state.fieldError}
         hint="Seul le nom public est modifiable : 1 à 50 caractères, sans caractère de contrôle."
         autoComplete="nickname" autoCapitalize="words" editable={state.phase !== 'saving'}
         returnKeyType="done" onSubmitEditing={() => { void controller.save(); }} />
       <ActionButton label="Enregistrer le nom public" disabled={busy || remaining > 0 || state.draft.trim() === state.profile.displayName}
         accessibilityState={{ busy: state.phase === 'saving' }} onPress={() => { void controller.save(); }} />
+      <ActionButton label="Annuler" variant="secondary" disabled={state.phase === 'saving'} onPress={() => { controller.edit(state.profile!.displayName); setEditing(false); }} />
+      </>}
       {state.phase === 'saving' ? <LoadingState label="Enregistrement du profil…" /> : null}
       {state.mutationError ? <>
         <ErrorState title="Modification non confirmée" message={state.mutationError.message} />
@@ -61,6 +68,8 @@ function ProfileForm({ users, identity, source }: {
     {remaining > 0 ? <AppText>Nouvelle tentative possible dans {remaining} secondes.</AppText> : null}
   </>;
 }
+const styles = StyleSheet.create({ identity: { alignItems: 'center', gap: 12 }, initial: { width: 72, height: 72, borderRadius: 36,
+  alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.accentSurface } });
 function mutationAdvice(error: ApiError) {
   return ['network', 'timeout', 'invalid_response', 'server', 'cancelled'].includes(error.kind)
     ? 'Le résultat peut être indéterminé. Rechargez le profil pour vérifier avant une nouvelle tentative. Votre saisie est conservée.'

@@ -16,7 +16,7 @@ it.each(['/profile', '/conversations', '/conversations/00000000-0000-4000-8000-0
   async (initialUrl) => {
     await renderRouter(routes(), { initialUrl });
     expect(screen).toHavePathname('/login');
-    expect(screen.getByLabelText('Adresse courriel')).toBeVisible();
+    expect(screen.getByLabelText('Adresse e-mail')).toBeVisible();
     expect(screen.queryByRole('header', { name: 'Conversation' })).toBeNull();
   },
 );
@@ -73,7 +73,7 @@ it('submits credentials without persisting a password and opens a validated sess
   const f = fixture();
   await renderRouter(routes(f), { initialUrl: '/login' });
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText('Adresse courriel'), LOGIN_A.email);
+  await user.type(screen.getByLabelText('Adresse e-mail'), LOGIN_A.email);
   await user.type(screen.getByLabelText('Mot de passe'), LOGIN_A.password);
   await user.press(screen.getByRole('button', { name: 'Se connecter' }));
   expect(screen).toHavePathname('/profile');
@@ -99,7 +99,7 @@ it('navigates to login after a simulated registration without opening a session 
   const register = jest.spyOn(api.auth, 'register');
   await renderRouter(routes(f), { initialUrl: '/register' });
   await fireEvent.changeText(screen.getByLabelText('Nom public'), 'Inscrit fictif');
-  await fireEvent.changeText(screen.getByLabelText('Adresse courriel'), 'inscrit@example.invalid');
+  await fireEvent.changeText(screen.getByLabelText('Adresse e-mail'), 'inscrit@example.invalid');
   await fireEvent.changeText(screen.getByLabelText('Mot de passe'), MOCK_PASSWORD);
   await fireEvent.changeText(screen.getByLabelText('Confirmation du mot de passe'), MOCK_PASSWORD);
   await userEvent.setup().press(screen.getByRole('button', { name: 'Créer mon compte' }));

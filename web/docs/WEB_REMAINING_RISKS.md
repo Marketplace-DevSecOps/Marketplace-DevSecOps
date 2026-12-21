@@ -1,18 +1,17 @@
-# Risques Web encore ouverts
+# Risques Web restant à lever
 
-| ID | Risque | Impact | Responsable | Action recommandée | État |
-|---|---|---|---|---|---|
-| R-01 | Flags de cookie, rotation refresh, révocation/logout et CSRF serveur non vérifiés | Session volée, forgée ou non révoquée si configuration serveur déficiente | Mohamed | Spécifier et vérifier les cookies/CSRF en environnement d’intégration HTTPS avec compte de test | Bloqué / non vérifié |
-| R-02 | Les routes UI protégées ne prouvent pas l’autorisation serveur | Accès/modification d’objets d’autrui si Backend manque un contrôle objet | Mohamed | Vérifier BOLA/contrôles propriétaires sur routes utilisateurs, produits, messages | À valider côté Backend |
-| R-03 | Origine CORS et headers production inconnus | Exposition cross-origin/clickjacking/config faible | Mohamed + Abdelilah | Capturer réponses du vrai hôte HTTPS; CORS allowlist, CSP, HSTS, nosniff, frame, referrer, permissions | Nécessite staging |
-| R-04 | DTO produit sans image structurée | Pas d’image API fiable; URLs arbitraires à venir peuvent introduire abus | Mohamed | Approuver contrat image et règles stockage/type/host/alt/ordre | Bloqué contrat |
-| R-05 | Session test authentifiée manquante | Profil, listings et historique réel non validés en E2E | Mohamed | Fournir compte sandbox non sensible et durée de validité via canal sécurisé | Bloqué accès |
-| R-06 | Réconciliation et temps réel multi-client non exécutés dans cette phase | Messages perdus/doublons, reprise ou révocation incorrecte | Anas + Backend | Définir sandbox isolé, exécuter suite d’intégration avec données jetables autorisées | Non vérifié; suite existante écrit |
-| R-07 | Assistant API non appelé | Quota, erreurs provider/mock, sécurité prompts et réponses non vérifiés | Abdelilah | Contrat/test quota isolé, comptes/données synthétiques et limites documentées | Non vérifié |
-| R-08 | HSTS et `Cache-Control` API privés non vérifiés | Downgrade TLS ou cache de données sensibles sur proxy/client | Mohamed + Abdelilah | Contrôler TLS/HSTS et `no-store` des réponses privées sur staging/production | Dépend environnement |
-| R-09 | SCA/SAST sont des instantanés locaux | Nouvelle advisory ou issue de code peut apparaître après cette date | Abdelilah + Web | Rejouer npm audit et contrôles automatisés lors du build d’intégration | 0 vulnérabilité déclarée au contrôle du 20-12-2026 |
-| R-10 | Retry de message explicitement autorisé après refresh dépend de l’idempotence Backend | Doublon si la clé client n’est pas appliquée atomiquement | Mohamed + Anas | Confirmer persistance/idempotence pour `clientMessageId` et couvrir par sandbox | Contrat à confirmer |
-| R-11 | Les sorties UI et validations restent bypassables par client modifié | Entrées ou actions non valides traitées si serveur fait confiance au navigateur | Mohamed | Validation, limites, auth et authz côté API sur chaque mutation | Contrôle serveur requis |
-| R-12 | Captures démo et fixtures locales peuvent être confondues avec des données réelles | Présentation erronée des preuves | Hanane / relecteur | Garder le bandeau démo, nommer le mode et exclure ces captures des preuves d’intégration réelle | Documenté |
+État au 21 décembre 2026. Les tests du client ne remplacent pas les contrôles serveur. Aucun scénario de compte, d’annonce, de message ou d’IA n’a été exécuté avec écriture.
 
-Pas de vulnérabilité critique confirmée dans les contrôles Web exécutés; cela ne signifie pas absence de vulnérabilité dans l’application complète. L’intégration sur `develop` doit attendre les validations d’équipe et l’examen du diff.
+| Risque / dépendance | Statut | Action requise | Responsable | Preuve actuelle |
+|---|---|---|---|---|
+| Autorisation API par compte et par objet | ACTION REQUISE | Valider avec comptes sandbox que le Backend protège les annonces, profils et conversations d’autres utilisateurs. | Mohamed | SEC_002 prouve seulement la redirection UX sans session. |
+| Cookie refresh, flags, rotation et révocation | NON VALIDÉ | Vérifier une session de test autorisée sans exposer de secrets. | Mohamed | Tests unitaires simulés SEC_006, SEC_008, SEC_009. |
+| Application serveur de CSRF et CORS | NON VALIDÉ | Inspecter et tester les réponses de l’API de staging avec autorisation. | Mohamed | SEC_007 porte uniquement sur le garde client. |
+| Headers du Web publié, TLS/HSTS et cache privé | ACTION REQUISE | Contrôler les vraies réponses HTTPS de l’hébergement. | DevSecOps / Mohamed | SEC_018–020 vérifient seulement le serveur statique local isolé. |
+| Journaux et télémétrie sans secrets/données personnelles | NON VALIDÉ | Examiner la configuration et les exemples de logs autorisés. | Mohamed / DevSecOps | Pas d’accès aux logs de déploiement. |
+| Validation/scanning upload et autorisation image serveur | ACTION REQUISE | Tester limites, MIME, scan et accès objet sur sandbox média. | Mohamed | SEC_013–015 sont simulés par tests client. |
+| ACK, historique et autorisation conversation en direct | ACTION REQUISE | Valider le protocole Socket.IO et les droits sur sandbox, sans écrire hors accord. | Anas | SEC_016–017 sont tests unitaires simulés. |
+| Authentification, quotas et données IA | ACTION REQUISE | Fournir sandbox et règles de quota avant d’appeler le service. | Abdelilah | Aucun endpoint IA n’a été appelé. |
+| Vulnérabilités npm futures / intégrité supply chain | ACTION REQUISE | Rejouer `npm audit` avant release et vérifier provenance/SBOM au niveau du dépôt/pipeline. | DevSecOps | SEC_021 : zéro vulnérabilité connue à l’instant de l’audit. |
+
+Les captures et détails par contrôle sont dans [`WEB_SECURITY_EVIDENCE.md`](WEB_SECURITY_EVIDENCE.md). Les statuts sont limités à `VALIDÉ RÉELLEMENT`, `SIMULÉ`, `NON VALIDÉ` et `ACTION REQUISE`.

@@ -1,8 +1,8 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { access, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const captureDir = path.resolve('captures/security');
+const captureDir = path.resolve('docs/security-evidence/screenshots');
 async function captureUnique(page: import('@playwright/test').Page, filename: string) {
   await mkdir(captureDir, { recursive: true });
   const stem = path.basename(filename, path.extname(filename));
@@ -29,7 +29,7 @@ test('catalogue API error is rendered neutrally without exposing response detail
   await expect(page.getByRole('alert')).toContainText('Le service est temporairement indisponible.');
   await expect(page.getByText(/SECRET_TEST_SENTINEL|fixture-only internal stack/)).toHaveCount(0);
   await expect(page.getByText('Aucune annonce')).toHaveCount(0);
-  await captureUnique(page, 'SEC_005_catalogue-erreur-api-neutre-1280x800.png');
+  await captureUnique(page, 'SEC_005_API_ERROR_NEUTRALIZATION_SIMULATED.png');
   expect(apiRequests.length).toBeGreaterThan(0);
   expect(writes).toEqual([]);
 });

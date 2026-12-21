@@ -1,45 +1,83 @@
 # Client Web Marketplace
 
-Client React + TypeScript des parcours WEB-01 à WEB-10. Le mode local de démonstration reste activé par défaut ; le mode API utilise les contrats `/api/v1` du backend présent dans ce dépôt.
+Application frontend de la marketplace construite avec React, TypeScript et Vite. Le client prend en charge les parcours publics, le catalogue et les détails produit, les formulaires d’authentification, les espaces profil/annonces, la messagerie et l’assistant. Le mode de démonstration est local et doit être distingué des données API.
 
-## Démarrage
+## Architecture
+
+- `src/app/` : routes, pages, composants et styles de l’application.
+- `src/services/` : client API, session, médias, messages, temps réel et démonstration locale.
+- `src/domain.ts` : schémas et types de données.
+- `e2e/` : scénarios Playwright.
+- `scripts/` : outils locaux, dont le rendu des preuves de sécurité.
+- `docs/` : procédures, rapports, risques et matrice des preuves.
+- `server.mjs` : serveur statique Node utilisé dans certains tests et déploiements locaux.
+
+## Technologies
+
+React 19, TypeScript 5, Vite 7, React Router, Zod, Vitest, Testing Library et Playwright Test. Le navigateur Edge est utilisé par la configuration Playwright (`channel: "msedge"`). Les versions résolues sont consignées dans `package-lock.json`.
+
+## Installation et lancement
+
+Depuis ce dossier :
 
 ```powershell
-cd web
-npm.cmd ci
-npm.cmd run dev
+npm ci
+npm run dev
 ```
 
-`web/.env.example` décrit les options publiques de configuration. Pour utiliser l'API, copier le fichier en `.env.local`, régler `VITE_DEMO_MODE=false` et `VITE_API_BASE_URL` vers l'API. Ouvrir `http://localhost:5173` avec l'API locale `http://localhost:3000/api/v1` : ne pas mélanger `localhost` et `127.0.0.1`, car les cookies sont liés au nom d'hôte et à SameSite. Configurer exactement l'origine du Web dans CORS. HTTP n'est admis que sur le loopback, en développement ou avec l'option explicite `VITE_ALLOW_LOCAL_HTTP=true` du Compose local. Cette option est désactivée par défaut pour l'image compilée ; une livraison distante utilise HTTPS. Une variable `VITE_*` ne doit jamais contenir un secret.
+Le serveur Vite s’ouvre normalement sur `http://localhost:5173`. Pour le build de production :
 
-## Parcours
+```powershell
+npm run build
+npm run preview
+```
 
-- Authentification réelle par `/auth/register`, `/auth/login`, `/auth/refresh` et `/auth/logout`. Le token d'accès reste en mémoire ; le refresh est porté par le cookie HttpOnly du backend et les opérations de refresh/logout ajoutent le jeton CSRF.
-- Catalogue API avec catégories, recherche, filtres de prix, tri, pagination par curseur et détail. Les recherches obsolètes sont annulées.
-- Profil, nom public, annonces personnelles et mutations persistées. Le serveur fournit l'autorisation ; le client ne transmet ni propriétaire ni rôle. Les conflits de version et erreurs HTTP sont rendus sans exposer le corps interne.
-- Conversations par REST, historique paginé et Socket.IO selon le contrat final d'Anas. Les événements entrants sont validés par Zod, les doublons sont filtrés par identifiant, et l'historique REST sert à rattraper les coupures. Un envoi non confirmé conserve son brouillon et sa clé d'idempotence.
-- Assistant par `/assistant/chat`. Les réponses et produits associés sont validés puis affichés en texte, jamais interprétés comme HTML.
-- `VITE_DEMO_MODE=true` conserve les écrans et les données fictives pour démonstration/captures ; ce mode n'est pas une preuve d'intégration serveur.
+## Configuration API
 
-## Sécurité côté client
+Créer une configuration locale à partir de `.env.example` et ne jamais commiter de fichier `.env*` contenant des secrets. L’URL frontend est une configuration publique, pas un emplacement pour credentials. Le client exige HTTPS pour une origine distante; HTTP est réservé au développement local avec les restrictions du code de configuration. `VITE_DEMO_MODE` permet le mode de démonstration local; celui-ci ne doit pas être présenté comme un résultat réel du Backend.
 
-`src/services/api.ts` valide les DTO avec Zod, impose un délai de 10 secondes, relaie l'annulation, construit les chemins sous la base API autorisée, normalise les erreurs et regroupe les renouvellements concurrents après 401. Aucun jeton n'est placé dans `localStorage`, `sessionStorage` ou une URL. L'API doit toujours vérifier identité, propriétaire, participant et permissions ; les gardes React ne sont qu'une aide d'interface.
+Les contrats API restent ceux fournis par le Backend. Le frontend ne remplace pas l’autorisation, la validation, le CSRF ni les contrôles de quota côté serveur.
 
-`src/services/realtime.ts` ouvre une socket sur l'origine API, au chemin `/socket.io`, avec le jeton seulement dans `auth.accessToken`. Les accusés sont validés contre la conversation, l'expéditeur, `clientMessageId` et le texte normalisé ; les erreurs conservent code, corrélation et délai 429. Après une nouvelle autorisation de room, `messageHistory.ts` reprend à la dernière séquence contiguë puis suit uniquement les curseurs opaques. Un trou empêche l'affichage d'une synchronisation réussie. La reconnexion est explicite ; un envoi non confirmé conserve son identifiant pour une reprise manuelle. Le serveur revérifie session et participation à chaque opération et livraison.
+## Fonctionnalités et protections présentes
 
-Les réponses privées tardives sont refusées après changement de session. Les vues de conversation et d'assistant sont isolées par compte. Le service IA partage la limite serveur de 8 000 points de code pour la question et son historique ; les tours récents complets sont conservés dans cette limite. `mode: mock` du fournisseur reste visible même quand l'API est réelle.
+- Validation de formulaires et de DTO côté client avec schémas stricts.
+- Rendu React de texte utilisateur sans rendu HTML arbitraire constaté dans les parcours testés.
+- Jeton d’accès conservé en mémoire; garde client avant refresh/logout lorsque le cookie CSRF requis manque ou est mal formé.
+- Réutilisation d’un refresh concurrent et rejet d’une réponse de session obsolète; requêtes non idempotentes non rejouées automatiquement.
+- Destinations de retour d’authentification limitées à une destination interne sûre.
+- Allowlist client des images produit et validation locale des images avant upload; ces contrôles ne remplacent pas la validation serveur.
+- Validation de messages/ACK de temps réel et séquence d’historique dans les fonctions Web.
+- Le serveur statique définit CSP, anti-frame, `nosniff`, Referrer Policy, COOP et Permissions Policy dans le code testé.
 
-La commande racine `node backend/scripts/validate-mobile-local.mjs --team` teste les modules Web réels contre le backend et PostgreSQL temporaires. Son adaptateur de cookies sous Node ne valide ni un navigateur ni les attributs natifs des cookies. Voir `docs/integration-equipe.md` pour les preuves et limites.
+Ces contrôles ont des portées différentes. Voir les statuts et limites détaillés dans [`docs/WEB_SECURITY_EVIDENCE.md`](docs/WEB_SECURITY_EVIDENCE.md); aucune conformité ASVS globale n’est revendiquée.
 
-## Vérification
+## Tests et audit
 
-Depuis `web/` : `npm.cmd run build`, `npm.cmd test` et `npm.cmd run security:audit`. Les captures d'interface se reproduisent avec `npm.cmd run evidence:capture` après lancement du serveur Vite. Les parcours qui exigent une base partagée et deux comptes doivent être validés sur l'environnement d'intégration de l'équipe.
+```powershell
+npm test
+npm run build
+npx playwright test
+npm run security:audit
+```
 
-Les scans Semgrep et Gitleaks actuellement archivés dans `docs/backend/evidence/` couvrent le backend, pas le nouveau client Web. Un scan client ciblé, une revue clavier/lecteur d'écran/zoom/contraste, ainsi qu'un DAST OWASP ZAP contre un backend de test restent à exécuter avant la validation finale.
+Résultats de la passe documentée du 21 décembre 2026 : 93/93 tests Vitest, 4/4 scénarios Playwright de sécurité, build TypeScript/Vite réussi et `npm audit` avec zéro vulnérabilité connue à l’instant de l’audit. Les E2E de sécurité étaient exécutés en local avec mode démo ou réponse fixture; ils ne prouvent pas la sécurité du Backend. Résultats source : [`docs/security-evidence/reports/`](docs/security-evidence/reports/).
 
+## Preuves de sécurité
 
-## Serveur statique et captures locales
+L’index complet est [`docs/security-evidence/README.md`](docs/security-evidence/README.md). Il relie chaque identifiant à un test, un statut et une capture technique dans [`docs/security-evidence/screenshots/`](docs/security-evidence/screenshots/). Les rapports source sont sous `docs/security-evidence/reports/`.
 
-Le serveur de fichiers (`server.mjs`) applique une CSP et des en-t?tes navigateur. `API_ORIGIN` doit ?tre d?fini ? l?origine HTTPS exacte de l?API lors du d?ploiement ; sa valeur locale par d?faut est `http://localhost:3000` et doit correspondre ? `VITE_API_BASE_URL`. La terminaison TLS et HSTS rel?vent de l?infrastructure de d?ploiement.
+- **SIMULÉ** : test avec mock, fixture, données locales ou UI de démonstration.
+- **VALIDÉ RÉELLEMENT** : contrôle observé par exécution/HTTP locale dans le périmètre explicite.
+- **NON VALIDÉ** : la preuve nécessaire n’est pas disponible.
+- **ACTION REQUISE** : dépendance ou vérification à planifier avec le responsable nommé.
 
-Le script `npm run evidence:capture` ?crit dans un nouveau dossier de session sous `Hanane/captures/application/`, sans remplacer d?images existantes. Ses dimensions PNG sont en pixels et ne constituent pas une mesure du viewport CSS. Il ne cr?e pas de preuves de s?curit? ni de r?sultats de scan.
+Les 26 captures techniques ne contiennent pas de token, mot de passe ni donnée personnelle. Elles ne sont pas des captures décoratives de l’interface. Les images SEC_001–SEC_005 sont des captures Playwright de scénarios locaux; SEC_006–SEC_026 sont des rendus des résultats techniques sourcés, pas des captures de la boutique.
+
+## Limites et responsables
+
+- Sessions/cookies, CSRF serveur, CORS et autorisation par compte/objet : Backend (Mohamed).
+- Contrat et comportement réel Socket.IO/messagerie : Anas.
+- Authentification, quotas et endpoint IA : Abdelilah.
+- Headers du déploiement, TLS/HSTS, cache, journaux, provenance/SBOM : responsables Backend/DevSecOps.
+
+Les parcours authentifiés n’ont pas été prouvés avec un vrai compte de test; aucun compte n’a été créé. Aucun message, annonce ou requête IA n’a été envoyé dans cette passe. Les risques ouverts sont listés dans [`docs/WEB_REMAINING_RISKS.md`](docs/WEB_REMAINING_RISKS.md). Les captures antérieures générales sont indexées séparément dans [`docs/WEB_SCREENSHOTS.md`](docs/WEB_SCREENSHOTS.md).

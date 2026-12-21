@@ -1,15 +1,16 @@
-﻿# Index des captures Web
+# Captures Web
 
-## Groupe 2
+L’index des preuves de sécurité est [`security-evidence/README.md`](security-evidence/README.md); la matrice détaillée est [`WEB_SECURITY_EVIDENCE.md`](WEB_SECURITY_EVIDENCE.md).
 
-Captures historiques accueil, catalogue, navigation, détail, authentification, redirections invité et états API : `../captures/group-2/`. Plusieurs exécutions sont conservées; lire le nom et le bandeau de mode avant d’interpréter les données.
+## Preuves techniques
 
-## Groupe 3
+Dossier : [`security-evidence/screenshots/`](security-evidence/screenshots/).
 
-Captures démo responsive (360 × 800, 390 × 844, 768 × 1024, 1280 × 800) et API publique : `../captures/group-3/`. Les fichiers `g3-live-api-*` montrent des réponses issues d’appels API, sans prouver qu’il s’agit de données de production.
+- `SEC_001` à `SEC_005` : captures Playwright d’applications locales, données de démonstration ou réponse fixture; statut **SIMULÉ** vis-à-vis des services distants.
+- `SEC_006` à `SEC_017` et `SEC_022` à `SEC_026` : rendus de résultats Vitest enregistrés; les tests emploient des mocks/fixtures et restent **SIMULÉS**.
+- `SEC_018` à `SEC_020` : résultats des tests HTTP du serveur statique local isolé; ils ne prouvent pas la configuration d’un hébergement distant.
+- `SEC_021` : résumé réel du JSON `npm audit`, zéro vulnérabilité connue au moment de l’exécution.
 
-## Groupe 4 — sécurité
+Les 26 PNG ont été vérifiés : SEC_001–SEC_005 mesurent 1280 × 800; SEC_006–SEC_026 mesurent 1440 × 1000. Les dernières images sont des rendus de rapports techniques, pas des captures décoratives de l’interface. Les rapports sources sont dans `security-evidence/reports/`.
 
-Les preuves visuelles de sécurité sont indexées dans [`../captures/security/README.md`](../captures/security/README.md). Cinq fichiers SEC_001 à SEC_005 sont conservés et reliés à un scénario Playwright. Les captures 001–004 sont en démonstration locale; 005 utilise une fixture 500 interceptée, pas le Backend. Les contrôles invisibles (CSRF, jeton, headers, dépendances) sont reliés à des tests/sorties plutôt qu’à des images UI.
-
-Les noms de capture sont uniques; les captures antérieures ne sont pas écrasées. Les anciennes captures navbar du Lot 1 ne sont pas présentes dans `web/captures` et ne sont pas inventées ici.
+Les autres captures historiques sous `captures/` ont été préservées et ne sont pas utilisées comme preuve de sécurité dans cette matrice.

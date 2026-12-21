@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { access, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const captureDir = path.resolve('captures/security');
+const captureDir = path.resolve('docs/security-evidence/screenshots');
 
 async function captureUnique(page: Page, filename: string) {
   await mkdir(captureDir, { recursive: true });
@@ -41,12 +41,12 @@ test('untrusted assistant text stays inert and protected routes redirect unauthe
   expect(await page.evaluate(() => (window as Window & { __marketplaceXss?: number }).__marketplaceXss)).toBeUndefined();
   expect(await page.evaluate(() => (window as Window & { __marketplaceSvgXss?: number }).__marketplaceSvgXss)).toBeUndefined();
   expect(await page.evaluate(() => (window as Window & { __marketplaceUrlXss?: number }).__marketplaceUrlXss)).toBeUndefined();
-  await captureUnique(page, 'SEC_001_assistant-texte-inerte-1280x800.png');
+  await captureUnique(page, 'SEC_001_XSS_ASSISTANT.png');
 
   await page.goto('/profil');
   await expect(page).toHaveURL(/\/connexion$/);
   await expect(page.getByRole('heading', { name: /Le plaisir de/ })).toBeVisible();
-  await captureUnique(page, 'SEC_002_profil-redirige-sans-session-1280x800.png');
+  await captureUnique(page, 'SEC_002_UNAUTHENTICATED_PRIVATE_ROUTE.png');
 
   expect(writes).toEqual([]);
   expect(errors).toEqual([]);
@@ -63,6 +63,6 @@ test('auth form rejects malformed email and keeps password entry masked without 
   await page.getByRole('button', { name: /Se connecter/ }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByLabel('Mot de passe')).toHaveAttribute('type', 'password');
-  await captureUnique(page, 'SEC_003_auth-validation-invalide.png');
+  await captureUnique(page, 'SEC_003_AUTH_INPUT_VALIDATION.png');
   expect(writes).toEqual([]);
 });

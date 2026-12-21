@@ -14,9 +14,9 @@ export function GlobalSearch() {
   const [text, setText] = useState('');
   useEffect(() => setText(''), [pathname]);
   if (pathname === '/catalogue') return null;
-  return <form role="search" className="global-search" onSubmit={event => {
+  return <form role="search" className="global-search" onSubmit={async event => {
     event.preventDefault();
-    navigate(text.trim() ? '/catalogue?q=' + encodeURIComponent(text.trim()) : '/catalogue');
+    await navigate(text.trim() ? '/catalogue?q=' + encodeURIComponent(text.trim()) : '/catalogue');
   }}>
     <Search size={19}/>
     <input value={text} onChange={event => setText([...event.target.value].slice(0, 100).join(''))}

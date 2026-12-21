@@ -128,7 +128,7 @@ jobs:
 
       - name: Upload build reports
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v6 (Node.js 24)
         with:
           name: build-reports
           path: reports/
@@ -136,7 +136,7 @@ jobs:
           retention-days: 30
 
       - name: Upload scanned images
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v6 (Node.js 24)
         with:
           name: scanned-images
           path: ${{ runner.temp }}/images/*.tar
@@ -281,7 +281,7 @@ jobs:
 
       - name: Upload deploy logs
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v6 (Node.js 24)
         with:
           name: deploy-logs
           path: |
@@ -374,7 +374,7 @@ jobs:
           fi
       - name: Upload ZAP reports
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6 (Node.js 24)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v6 (Node.js 24)
         with:
           name: zap-reports
           path: |

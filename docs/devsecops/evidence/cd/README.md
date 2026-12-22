@@ -2,9 +2,37 @@
 
 Nouvelle fiche du 21 décembre 2026. [Déploiement 50704621118](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50704621118) sur `5121a7a318fe2a7a0e09493289805a2d1f89c7c5`. Les étapes GitHub Actions confirment le succès de la construction, de Trivy, du contrôle CI sur ce SHA, de la publication ECR, du déploiement SSM, du test CloudFront et du DAST. L’étape de restauration a été ignorée. Le [run 50702591693](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50702591693) a échoué au scan API après le déploiement. Il ne démontre pas un retour arrière.
 
+## Retour arrière automatique réel du 21/12/2026 (run 50910910758)
+
+Le retour arrière a été exécuté pour de vrai, sans démonstration provoquée, lors du déploiement de la promotion [#71](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/71) (SHA B `113ae542fe96650b0cfe0f1f10dde25b77d7f6f8`) par le [run 50910910758](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50910910758).
+
+| Heure UTC | Tentative 1 ([job de déploiement](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50910910758/job/157161257787)) |
+|---|---|
+| 22:08:43–22:11:43 | Build, scan, SBOM : succès |
+| 22:11:50–22:18:14 | Require shared CI for the exact staging revision : succès (CI [50910910724](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50910910724) verte sur le même SHA) |
+| 22:18:21–22:21:54 | Enregistrement du tag précédent, push ECR (tags immuables), signature, déploiement SSM : succès |
+| 22:21:59 | Smoke test through CloudFront : **échec**, `POST /assistant/chat: expected HTTP 200, got 503`. Le journal applicatif de la même seconde indique « assistant turn failed » : défaillance passagère du fournisseur de l’assistant |
+| 22:22:00 | Roll back to the previous tag : commande SSM `6e9f551a-…` envoyée (tag: rollback) |
+| 22:22:40 | Sortie SSM : `deployed 5121a7a318fe2a7a0e09493289805a2d1f89c7c5 (previous: 113ae542fe96650b0cfe0f1f10dde25b77d7f6f8)` et `health check passed through the proxy`. Statut SSM `Success` |
+| 22:22:51 | DAST ignoré, run en échec comme attendu |
+
+Tentative 2 (« re-run failed jobs » par edothecreator) : [déploiement](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50910910758/job/157173473107) de B réussi de 22:37:42 à 22:40:12 avec smoke test complet (`smoke OK`), puis [DAST](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50910910758/job/157175075896) réussi. Conclusion du run : `success`.
+
+Preuves relues le 22/12/2026 :
+
+- `gh api repos/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50910910758/attempts/1/jobs` et `/attempts/2/jobs` : conclusions ci-dessus, étapes 14 (smoke) `failure` et 15 (rollback) `success` à la tentative 1.
+- Artefact `deploy-logs` de la tentative 1 (id 17485809839) : `smoke-output.txt` s’arrête à « smoke: assistant chat ». `rollback-output.txt`, `previous-deploy.txt` et `deploy-output.txt` contiennent seulement `None None` : le script n’y recopie pas la sortie SSM. Le tag restauré provient donc de `aws ssm list-command-invocations --command-id 6e9f551a-6f65-448b-89bd-f6ad58fd7274 --details` (lecture seule, eu-north-1).
+- Journal du job : `ssm command status: Success` à 22:22:44.
+
+Limite : la santé après retour arrière est celle du contrôle local `deploy.sh` via le proxy, sans smoke test CloudFront complet sur A. Le redéploiement de B a ensuite été validé par le smoke test complet.
+
+La [PR #43](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/43) (démonstration de retour arrière) est **remplacée** par cette exécution réelle. Elle reste ouverte en l’état, sans fusion ni fermeture par cette mise à jour. Les procédures ci-dessous sont conservées pour l’historique et ne sont plus nécessaires pour la preuve.
+
+## Mécanisme
+
 Dans `.github/workflows/deploy-aws.yml`, le job de déploiement dépend de `build-scan` et `ci-gate`. Le shell explicite `bash` active `-eo pipefail` pour propager les erreurs malgré `tee`. Dans `infra/deploy/deploy.sh`, Compose attend les services avec `--wait`, puis le proxy local doit répondre sur `/api/v1/health` en 45 tentatives au plus (délai HTTP de 3 s, pause de 2 s). Si la nouvelle version échoue, le script tente de rétablir la version courante. Après succès SSM, `infra/deploy/smoke-test.sh` contrôle notamment la santé, HSTS, les catégories, les sessions et la création puis la suppression d’un produit. Si ce test échoue, Actions lance `.github/scripts/ssm-deploy.sh rollback`. Le schéma reste inchangé lors de la restauration.
 
-## Exercice réservé à Mohamed, non exécuté
+## Historique : exercice prévu avec la PR #43 (remplacé, non exécuté)
 
 1. Obtenir l’accord explicite du propriétaire, une fenêtre sans autre déploiement et une revue de la modification temporaire. Limiter la cible à staging. Vérifier la disponibilité des images du tag courant, l’absence de changement de schéma et la procédure de secours dans [le runbook](../../../aws/RUNBOOK.md). Arrêter en cas de doute.
 2. Dans un terminal Bash autorisé pour staging, relever le tag courant A et la santé initiale.
@@ -55,7 +83,7 @@ gh pr create --base staging --head revert/rollback-demo --reviewer erraguibiabde
 
 Le 21/12, 26 contrôles de la [PR de préparation](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/43/checks) réussis sur 27e3b83, dont la [CI](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50718248097). Le statut est toujours brouillon, sans demande de revue. Aucune exécution du déploiement, de la restauration ni de la récupération de démonstration.
 
-## Procédure du matin (démonstration du retour arrière)
+## Historique : procédure du matin (remplacée par le run 50910910758, non exécutée)
 
 Statut de la PR #43 vérifié le 21/12 : brouillon ouvert, `MERGEABLE`, état `CLEAN` face au `staging` courant (`5121a7a`). Le différentiel `origin/staging...origin/demo/rollback` ne contient qu'une ligne dans `infra/deploy/smoke-test.sh`. Aucune branche `demo/rollback-v2` n'est nécessaire. Cette procédure n'a pas été exécutée. Elle suppose l'accord de Mohamed et la présence d'un relecteur.
 

@@ -182,7 +182,7 @@ La recette tourne sur AWS (région `eu-north-1`) via Terraform dans `infra/`. Pr
 
 - DevSecOps : [matrice palier 1](docs/devsecops/tier1-matrix.md), [matrice palier 2](docs/devsecops/tier2-matrix.md), [modèles de menaces](docs/devsecops/threat-models.md), [avancement](docs/devsecops/progress.md), [actions humaines](docs/devsecops/human-actions.md), [Compose](docs/devsecops/compose-apps.md).
 - Modèles de menaces STRIDE : [backend](docs/backend/stride.md), [Web](docs/web/stride.md), [mobile](docs/anas/stride.md), [cloud](docs/aws/threat-model-cloud.md).
-- Correspondances OWASP : [backend](docs/backend/owasp-mapping.md), [Web (Top 10 2025)](docs/web/owasp-top10-2025.md).
+- Correspondances OWASP : [backend](docs/backend/owasp-mapping.md), [API Top 10 2023](docs/backend/owasp-api-top10-2023.md), [Mobile Top 10 2024](docs/mobile/owasp-mobile-top10-2024.md), [Web (Top 10 2025)](docs/web/owasp-top10-2025.md).
 - Contrôles : [matrice de sécurité backend](docs/backend/security-matrix.md), [registre](docs/backend/security-register.md), [politique de session](docs/backend/session-policy.md), [rôles de base de données](docs/backend/db-roles.md), [contrôles AWS](docs/aws/security-controls-matrix.md), [politiques AWS](docs/aws/security-policies.md), [réponse aux incidents](docs/aws/incident-response-runbook.md), [sécurité de l'assistant](docs/ai/security.md).
 - Politique de divulgation : [SECURITY.md](SECURITY.md).
 

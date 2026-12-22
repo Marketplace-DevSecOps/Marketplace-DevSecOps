@@ -52,7 +52,7 @@ Restent ouverts sans effet sur le score : la première exécution planifiée (cr
 | B4 Dependabot, SECURITY.md, matrice Tier 2 | Fichiers ajoutés, première exécution Dependabot attendue | [tier2-matrix](tier2-matrix.md) | configuré |
 | B5 exports AWS | Exports en lecture seule anonymisés, captures manuelles à faire | [exports](evidence/exports/README.md) | exécuté |
 | B6 performance | Mesures extraites de gh, limites signalées | [performance](evidence/performance/README.md) | exécuté (partiel) |
-| B7 OWASP et architecture | Cartographie et schémas, seule l’existence des chemins est vérifiée | docs | documenté |
+| B7 OWASP et architecture | Cartographie et schémas, seule l’existence des chemins est vérifiée | docs ; [API Top 10 2023](../backend/owasp-api-top10-2023.md), [Mobile Top 10 2024](../mobile/owasp-mobile-top10-2024.md) | documenté |
 | B8 README racine | Étendu, commandes non exécutées | README.md | documenté |
 | B9 | Aucun livrable identifié dans l’historique | n/a | non exécuté |
 

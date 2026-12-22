@@ -1,5 +1,7 @@
 # Documentation mobile et messagerie — Anas
 
+Cartographie OWASP Mobile Top 10 (2024) : [docs/mobile/owasp-mobile-top10-2024.md](../mobile/owasp-mobile-top10-2024.md).
+
 Actualisation du 18 décembre 2026 : [corrections, contrôles relancés, état des essais réels et actions restantes](finalisation-mission.md). Le Web est désormais présent ; les constats historiques ci-dessous restent datés. Aucune validation native ou interopérabilité des interfaces n’est ajoutée sans preuve.
 
 

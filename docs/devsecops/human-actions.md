@@ -47,7 +47,9 @@ Tester avec une PR sans approbation puis une modification après approbation. Co
 
 - [2026-12-21] Staging : la racine / de CloudFront r�pond 404 (seul /index.html r�pond 200). V�rifier le default root object / la route Caddy. Contournement ZAP appliqu� dans .github/zap/baseline.yaml. Fusionner la branche puis relancer scheduled-security.yml pour valider.
 
-## Protection des branches — état constaté et réglages à activer (Abdelilah)
+## Protection des branches — FAIT le 21/12/2026
+
+**Fait.** Protection appliquée le 21/12/2026 par l’administrateur edothecreator sur `develop` et `staging` : 1 approbation, revues périmées rejetées, approbation du dernier push, enforce_admins, 13 contrôles requis, ni force push ni suppression. Exports dans [evidence/review](evidence/review/README.md). Effet observé sur neuf PR approuvées par anasIRISI avant fusion (#62, #63, #64, #65, #66, #68, #69, #70, #71). Le texte ci-dessous est l’historique du constat initial.
 
 Constat du 21/12/2026 par lecture seule (`gh api GET`) : `develop` et `staging` ne sont pas protégées (`protected: false`, la route `branches/<branche>/protection` répond 404, aucun ruleset de dépôt). Un push direct et une fusion sans approbation y sont donc possibles. Seul un administrateur du dépôt peut corriger cela ; rien n'a été modifié.
 
@@ -103,11 +105,11 @@ Statuts : exécuté et validé seulement avec preuve ; sinon configuré ou non e
 
 1. **Fusion de la PR #47 (promotion develop vers staging), Mohamed ou mainteneur autorisé.** Ouverte, non fusionnée, aucun déploiement. Le contrôle SonarCloud Code Analysis et le job SAST and SonarQube analysis y sont en échec (couverture du nouveau code). Lever cet échec avant fusion (voir point 2). Statut : configuré.
 2. **Couverture SonarCloud des PR #47 et #48 (Abdelilah).** La porte du projet est OK (couverture 81,7 %) et les sept alertes sont WONTFIX (vérifié par l’API publique), mais la porte des PR reste en échec. Appliquer l’une des deux options de la section « SonarCloud sur la PR #48 ». Sans modification de seuil.
-3. **Surveillance quotidienne (Mohamed).** Fusionner la correction d’URL ZAP (`/index.html`) puis relancer `gh workflow run scheduled-security.yml --ref develop`. Relever le cron de 04:17 UTC le 22/12 (`gh run list -w scheduled-security.yml -e schedule`). Aujourd’hui : deux dispatchs, zap en échec, ticket #46 dédoublonné. Statut : exécuté, non validé.
+3. **Surveillance quotidienne (Mohamed).** Correction d’URL ZAP fusionnée (796301c). Dispatch manuel du 22/12 à 00:44 UTC réussi ([run 50937972870](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50937972870)). Reste à relever le premier cron de 04:17 UTC le 22/12 (`gh run list -w scheduled-security.yml -e schedule`), puis clôturer #46 sur cette preuve. Statut : exécuté et validé (dispatch), cron à observer.
 4. **Racine staging en 404** : voir l’entrée du 21/12 plus haut (CloudFront ou Caddy).
-5. **Retour arrière (Mohamed, accord explicite).** Non exécuté. La procédure du matin est dans [evidence/cd](evidence/cd/README.md). PR #43 à ne jamais fusionner dans develop.
-6. **Protection des branches (Abdelilah, administrateur).** Constat : develop et staging non protégées. Appliquer la section « Protection des branches » puis conserver les preuves de refus. Tant que ce n’est pas fait, Code Review reste [~].
+5. **Retour arrière.** **Fait** : retour arrière automatique réel par le run 50910910758, le 21/12 à 22:22 UTC ([evidence/cd](evidence/cd/README.md)). La démonstration #43 est remplacée. Elle reste ouverte en brouillon, à ne jamais fusionner dans develop. Sa fermeture est laissée à Mohamed.
+6. **Protection des branches.** **Fait** le 21/12/2026 (voir la section « Protection des branches »). Code Review passe à `[X]`.
 7. **Modèle principal de la revue IA (Mohamed).** Formulaire Anthropic dans Bedrock non soumis. Repli Nova Lite validé.
 8. **Dependabot.** Fichier ajouté, première exécution et premières PR non observées. Statut : configuré.
-9. **Alarme CIS 4.1.** Décision (a), (b) ou (c) du constat 1 de l’export, historique 24 h à relire.
+9. **Alarme CIS 4.1.** **Décidé** : option (a), alarme gardée stricte. Le bruit Config est documenté, avec une procédure de triage dans [evidence/monitoring](evidence/monitoring/README.md). Aucune modification AWS.
 10. **Captures de console AWS** : liste ci-dessus, non réalisées.

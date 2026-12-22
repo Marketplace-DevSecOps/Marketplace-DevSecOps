@@ -85,3 +85,15 @@ Base develop ca61de0 (#44 et #45 fusionnées). Score Tier 1 inchangé, 6/11 : va
 - A6. develop et staging non protégées (lecture seule de l’API). Réglages consignés dans human-actions.md, rien modifié.
 - B1 à B8. Revue IA validée sur #48 avec le modèle de repli ([ai-pipeline](evidence/ai-pipeline/README.md)), politique de code généré par IA, tests adverses LLM 18/18 sur staging, Dependabot et SECURITY.md (configurés, non exécutés), exports AWS en lecture seule, mesures de performance, cartographie OWASP et architecture, README racine (commandes non exécutées). B9 : aucun livrable identifié dans l’historique.
 - Voir [tier2-matrix.md](tier2-matrix.md) et DEVSECOPS_AUDIT.txt (Tier 1 et Tier 2).
+
+## Clôture Tier 1 — 22 décembre 2026, branche docs/tier1-closure
+
+Base develop 543c98a (#70 fusionnée). **Score 11/11** : les pratiques 01, 02, 05, 10 et 11 passent à `[X]`. Détail dans [tier1-matrix.md](tier1-matrix.md).
+
+- Code Review : protection active depuis le 21/12, neuf PR approuvées par anasIRISI avant fusion (#62 à #66, #68 à #71). Voir [evidence/review](evidence/review/README.md).
+- CI et scans : la SCA staging en échec (run 50903384644) bloque le déploiement 50903384704. Les correctifs #69 (plist) et #70 (parse5, mysql2), puis la promotion #71, ramènent la CI au vert ([ci](evidence/ci/README.md), [scanning](evidence/scanning/README.md)).
+- CD : retour arrière automatique réel dans le run 50910910758, tentative 1. La tentative 2 redéploie avec succès ([cd](evidence/cd/README.md)). #43 est remplacée.
+- DAST : 0 High. Les 150 Low « Content-Type » sont expliqués par le WAF (146) et CloudFront (4). Aucun appel assistant ([triage](evidence/dast/triage.md)).
+- SAST : porte SonarCloud develop OK après #68, Semgrep ERROR vert ([sast](evidence/sast/README.md)).
+- Monitoring : incident #64, décision CIS 4.1 option (a) documentée, surveillance quotidienne verte par dispatch manuel 50937972870 ([monitoring](evidence/monitoring/README.md)).
+- Ouverts : premier cron de 04:17 UTC à relever, ticket #46 à clôturer sur preuve, image ZAP à mettre à jour (PR dédiée), Tableau 7 (#39), captures de console.

@@ -8,6 +8,9 @@ Date : 2026-12-21. Dépôt : Marketplace-DevSecOps/Marketplace-DevSecOps. Branch
 |---|---|---|---|---|---|
 | 1 | https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50813837557 | succès | succès | échec | échec |
 | 2 | https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50817837926 | succès | succès | échec | échec |
+| 3 (22/12 00:44 UTC, SHA 543c98a, après 796301c) | https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50937972870 | succès | succès | succès | **succès** |
+
+L’exécution 3 est un dispatch manuel (`gh workflow run scheduled-security.yml --ref develop`), lancé parce qu’aucune exécution `schedule` n’avait encore eu lieu. Le job zap démarre bien sur `/index.html`, trouve 4 URL et termine par « Automation plan succeeded! », donc aucune alerte Medium ou plus. Ce n’est pas encore la preuve du cron.
 
 ## Cause racine de l'échec ZAP
 
@@ -33,4 +36,4 @@ Les composants npm et trivy n'ont créé aucun incident (succès).
 
 Cron `17 4 * * *` (UTC). Prochaine exécution attendue : 2026-12-22 à 04:17 UTC (05:17 heure du Maroc),
 avec un retard possible de quelques minutes à une heure dû à la file GitHub. Elle ne s'exécute que depuis `develop`
-et ne réussira pour ZAP qu'après fusion de la correction. Preuve à relever : `gh run list --workflow scheduled-security.yml --event schedule`.
+La correction est fusionnée dans develop (796301c, vérifié par `git merge-base --is-ancestor`). Le 22/12 à 00:44 UTC, aucune exécution planifiée n'était encore visible. Preuve à relever : `gh run list --workflow scheduled-security.yml --event schedule`.

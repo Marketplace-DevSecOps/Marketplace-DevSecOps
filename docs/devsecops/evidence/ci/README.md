@@ -18,6 +18,15 @@ Nouvelle vérification du 21 décembre 2026 sur `5121a7a318fe2a7a0e09493289805a2
 
 Pour reproduire la lecture, lancer `gh run view 50704614660 --json headSha,conclusion,jobs,url` puis remplacer le numéro par celui de chaque lien. Pour un journal ciblé, utiliser `gh run view 50699471153 --job 156445598334 --log-failed` et expurger les données sensibles avant archivage.
 
+## Barrière CI qui bloque un déploiement réel — 21/12/2026
+
+1. Fusion de la promotion [#66](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/66) sur staging (SHA `cb6dc162ee58839735b32abc25d1a97f7dd2506d`, 21:28:37 UTC).
+2. La [CI staging 50903384644](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50903384644) échoue sur [SCA - backend](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50903384644/job/157129348211), [SCA - web](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50903384644/job/157129348101) et [SCA - mobile](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50903384644/job/157129348198). De nouveaux avis HIGH sont apparus (voir [la fiche des scans](../scanning/README.md)).
+3. Le [déploiement 50903384704](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50903384704) échoue au job [Require shared CI for the exact staging revision](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50903384704/job/157130948263) (« Required CI failed for this staging revision », 21:37:11 UTC). Les jobs « Push to ECR and deploy » et « DAST (authenticated ZAP) » sont `skipped` : rien n’est publié dans ECR ni déployé.
+4. Correctif par la [PR #70](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/70) vers develop ([CI develop 50908516181](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50908516181) verte), puis promotion [#71](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/71). La [CI staging 50910910724](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50910910724) est verte sur `113ae54`, et le [déploiement 50910910758](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50910910758) franchit la barrière.
+
+Lecture : `gh run view 50903384704 --json jobs`, `gh run view 50903384644 --json jobs`, `gh run view 50903384704 --log-failed --job 157130948263`.
+
 ## Phase A du 21 décembre 2026 — PR de validation
 
 [PR #44](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/44) vers develop, commit applicatif 51c75fd. Le [job backend](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50718495938/job/156505068053) est réussi en 4 min 46 s. Les étapes de migration, de typage, de test avec couverture et de publication ont réussi avec la cible ci non privilégiée. Artefact backend-coverage de 16 764 octets confirmé par API. Aucun retour à root.

@@ -17,4 +17,11 @@ Les deux erreurs de lecture YAML ont disparu après clarification des chaînes d
 - mobile/Dockerfile et web/Dockerfile, déclarations ENV multilignes, contrôlées par les builds et Trivy.
 - web/src/app/App.tsx et LiveMessages.test.tsx, expressions de types TypeScript, contrôlées par ESLint, TypeScript et Vitest.
 
+## État du 22/12/2026 : Semgrep et SonarCloud verts sur develop
+
+- **Semgrep ERROR** : job [réussi](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50908516159/job/157146859107) sur le push develop `543c98a` (run SAST [50908516159](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50908516159), ESLint backend et web réussi aussi). Contrôle requis par la protection de branche.
+- **SonarCloud, porte develop OK** : `GET https://sonarcloud.io/api/qualitygates/project_status?projectKey=Marketplace-DevSecOps_Marketplace-DevSecOps&branch=develop` renvoie `OK` le 22/12/2026. Conditions : fiabilité, sécurité et maintenabilité du nouveau code notées 1/1, couverture 80,3 % pour un seuil de 80, duplication 0,0 % pour un seuil de 3, points chauds revus 100 %. Le job « SAST and SonarQube analysis » de la [CI develop 50908516181](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50908516181) est réussi.
+- **Détection et correction** : la porte develop échouait sur `new_reliability_rating` (3 > 1) à cause d’un bug S7727 dans `docs/devsecops/evidence/performance/analyze.mjs:46`. Correctif d’une ligne dans la [PR #68](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/pull/68), approuvée par anasIRISI à 20:42:52 UTC et fusionnée à 20:44:36 UTC. Aucun seuil ni exclusion modifié.
+- **Exceptions** : `api/issues/search?issueStatuses=ACCEPTED` renvoie exactement 7 alertes Terraform acceptées (WONTFIX) par le propriétaire : S6258 ×4 (media.tf, compliance.tf, cloudfront.tf, bootstrap/main.tf), S6327 (audit.tf), S6413 (monitoring.tf), S6329 (ec2.tf). Justifications dans [human-actions](../../human-actions.md).
+
 Scan Docker local complet interrompu sur montage Windows lent, code 137. Les conclusions ci-dessus proviennent des artefacts GitHub. Le [contrôle Sonar historique](https://github.com/Marketplace-DevSecOps/Marketplace-DevSecOps/actions/runs/50704614660) reste à traiter séparément.
